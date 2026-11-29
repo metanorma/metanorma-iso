@@ -21970,7 +21970,8 @@
 	</xsl:template>
 
 	<xsl:template name="getDoctypeTitle">
-		<xsl:variable name="doctype_i18n" select="normalize-space(/mn:metanorma/mn:bibdata/mn:ext/mn:doctype[@language = $lang])"/>
+		<xsl:variable name="contextNode" select="xalan:evaluate($bibdataContextNode)"/>
+		<xsl:variable name="doctype_i18n" select="normalize-space($contextNode/mn:ext/mn:doctype[@language = $lang])"/>
 		<xsl:value-of select="$doctype_i18n"/>
 		<xsl:if test="$doctype_i18n = ''">
 			<xsl:variable name="doctype"><xsl:call-template name="getDoctype"/></xsl:variable>
