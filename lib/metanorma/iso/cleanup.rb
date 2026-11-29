@@ -7,6 +7,21 @@ module Metanorma
         super + %i[amd vocab]
       end
 
+      def cleanup(xmldoc)
+        super
+        example_collapsible_cleanup(xmldoc)
+      end
+
+      # ISO deliverables are print-oriented: the %collapsible example
+      # option exists for interactive HTML in the source flavor, and its
+      # <details> structure leaks confusingly into ISO DOCX/PDF
+      # (metanorma-iso#1920, metanorma-pdfa#117).
+      def example_collapsible_cleanup(xmldoc)
+        xmldoc.xpath("//example[@collapsible = 'true']").each do |x|
+          x.delete("collapsible")
+        end
+      end
+
       PRE_NORMREF_FOOTNOTES = "//preface//fn | " \
                               "//clause[@type = 'scope']//fn".freeze
 
