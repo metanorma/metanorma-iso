@@ -10,6 +10,7 @@ module Metanorma
       def cleanup(xmldoc)
         super
         example_collapsible_cleanup(xmldoc)
+        xmldoc
       end
 
       # ISO deliverables are print-oriented: the %collapsible example
