@@ -1774,3 +1774,20 @@ RSpec.describe Metanorma::Iso do
       .and_return("spec/assets/boilerplate.adoc")
   end
 end
+
+RSpec.describe Metanorma::Iso do
+  it "strips the %collapsible option from examples in ISO output" do
+    input = <<~INPUT
+      #{ASCIIDOC_BLANK_HDR}
+      == Section
+
+      [example%collapsible]
+      ====
+      Example text.
+      ====
+    INPUT
+    xml = strip_guid(Asciidoctor.convert(input, *OPTIONS))
+    expect(xml).to include("<example")
+    expect(xml).not_to include("collapsible")
+  end
+end
