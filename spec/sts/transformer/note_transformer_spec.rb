@@ -45,6 +45,12 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
       expect(doc.root["content-type"]).to eq("warning")
     end
 
+    it "passes the note designation guideline after transformation" do
+      xml = "<standard><body>#{doc.root.to_xml}</body></standard>"
+      errors = Metanorma::Iso::Sts::Validator.new.validate(xml).errors
+      expect(errors.map(&:rule_id)).not_to include("iso-gdg-5.6-2")
+    end
+
     it "keeps trailing title digits out of the label" do
       expect(note_xml("AdmonitionBlock", "a2").at_xpath("//label").text).to eq("WARNING")
     end

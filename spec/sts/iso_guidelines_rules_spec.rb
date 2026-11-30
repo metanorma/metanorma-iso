@@ -282,6 +282,15 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
   rule("iso-gdg-5.6-2") do
     [sec("<non-normative-note><p>n</p></non-normative-note>"), sec(note)]
   end
+
+  it "rejects a CAUTION designation (Guidelines 5.6)" do
+    expect(ids_for(sec(note(label: "CAUTION")))).to include("iso-gdg-5.6-2")
+  end
+
+  it "accepts a WARNING designation (Guidelines 5.6)" do
+    expect(ids_for(sec(note(label: "WARNING")))).not_to include("iso-gdg-5.6-2")
+  end
+
   rule("iso-gdg-5.6-3") do
     [sec("<non-normative-note><label>NOTE</label></non-normative-note>"), sec(note)]
   end
@@ -365,6 +374,18 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
   end
   rule("iso-gdg-7.1-2") do
     [sec(%(<disp-formula id="formula_1">#{mml}</disp-formula>)), sec(disp_formula(mml))]
+  end
+
+  %w[for-1 for-A-1 formula_1 formulaA_1].each do |id|
+    it "requires a label on numbered formula #{id} (Guidelines 7.1)" do
+      formula = %(<disp-formula id="#{id}">#{mml}</disp-formula>)
+      expect(ids_for(sec(formula))).to include("iso-gdg-7.1-2")
+    end
+
+    it "accepts a label on numbered formula #{id} (Guidelines 7.1)" do
+      formula = %(<disp-formula id="#{id}"><label>(1)</label>#{mml}</disp-formula>)
+      expect(ids_for(sec(formula))).not_to include("iso-gdg-7.1-2")
+    end
   end
   # IEC Guidelines 7.1 (ed 2.1, the unnumbered-formula annotation): "Generally,
   # <disp-formula> is used for unnumbered block formulae" and their IDs take the
