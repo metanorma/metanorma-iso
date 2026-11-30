@@ -9,11 +9,14 @@ module Metanorma
     module Html
       autoload :Renderer, "#{__dir__}/html/renderer"
 
+      # The flavor's full theme directory: theme.yaml, custom.css,
+      # assets/ and templates/ under themes/iso/.
+      THEMES_DIR = File.expand_path("themes", __dir__).freeze
+      THEME_DIR = File.join(THEMES_DIR, "iso").freeze
+
       # The ISO flavor owns its presentation theme: register it so
       # metanorma-document resolves Theme.load(:iso) to this gem's copy.
-      Metanorma::Html::Theme.register_themes_dir(
-        File.expand_path("themes", __dir__),
-      )
+      Metanorma::Html::Theme.register_themes_dir(THEMES_DIR)
     end
   end
 end
