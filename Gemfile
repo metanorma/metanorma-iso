@@ -12,7 +12,11 @@ gem "metanorma-standoc", "~> 3.5.7" # Standoc::Document split + the pubid-dispat
 # Dev pin: golden capture and the engine-delegation parity runs execute
 # against the released engine (metanorma-document#165); the gemspec
 # floor is raised in the engine-delegation wave.
-gem "metanorma-document", "~> 0.5.15"
+# TEMPORARY branch pin: the logo records schema (metanorma-document
+# theme-logo-contract wave) ships on that branch; flip to the released
+# engine once it lands.
+gem "metanorma-document", github: "metanorma/metanorma-document",
+                          branch: "feat/theme-logo-contract"
 gem "rake"
 # relaton-bib is retired; its successors ship in the relaton 3.1 line.
 gem "rspec"
