@@ -14,6 +14,9 @@ gem "metanorma-standoc", "~> 3.5.7" # Standoc::Document split + the pubid-dispat
 # floor is raised in the engine-delegation wave.
 gem "metanorma-document", "~> 0.5.21" # the logo records schema wave
 gem "rake"
+# isodoc-i18n 1.5.5's rhoella-cldr integration requires twitter_cldr at
+# spec load time (spec/sts/golden_spec.rb); the gem does not declare it.
+gem "twitter_cldr"
 # relaton-bib is retired; its successors ship in the relaton 3.1 line.
 gem "rspec"
 gem "rubocop"
