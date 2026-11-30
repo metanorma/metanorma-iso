@@ -14,16 +14,12 @@ files:
     iso: 54ccf047d93878cb9825c2421575de27ac83b489a76cc51eef411bff30eae20e
     oiml: 54ccf047d93878cb9825c2421575de27ac83b489a76cc51eef411bff30eae20e
   html_renderer/assets/oiml-logo-dark.svg:
-    iso: 968a30f47862d540ca0bf76d4aa04f0d4bdf43eef0c97813edfb9b247a96b5cc
     oiml: 968a30f47862d540ca0bf76d4aa04f0d4bdf43eef0c97813edfb9b247a96b5cc
   html_renderer/assets/oiml-logo.svg:
-    iso: 73f1a7fc0a6ee7a38f284e9418060c3d43e8688cdd54b71541c30c7ecb2581eb
     oiml: 73f1a7fc0a6ee7a38f284e9418060c3d43e8688cdd54b71541c30c7ecb2581eb
   html_renderer/assets/oiml-smart-logo-dark.svg:
-    iso: 6344c9fd3f85c4de0cdd287fdd7e9d0195dfd262d288f8868b44eac65b36bc59
     oiml: 6344c9fd3f85c4de0cdd287fdd7e9d0195dfd262d288f8868b44eac65b36bc59
   html_renderer/assets/oiml-smart-logo.svg:
-    iso: 73f1a7fc0a6ee7a38f284e9418060c3d43e8688cdd54b71541c30c7ecb2581eb
     oiml: 73f1a7fc0a6ee7a38f284e9418060c3d43e8688cdd54b71541c30c7ecb2581eb
   html_renderer/assets/page.js:
     iso: 44eed0a88a36aa5e1502adbc8044ee1ba70f9caed16f875627db4b289508d199
@@ -174,4 +170,4 @@ files:
     iso: 0ddbcf7f71413158b3d94bffb80786446fd87237b653add1984e54dfcce09f94
     oiml: 1631ccc7fb2344050a6ec3fa18e1d10e205cbf54a45c032842946bae1b0de41e
   version.rb:
-    oiml: 86dd4b60ad0e95224076b07728c151e2335a56f3f6d8025437133049fae83783
+    oiml: 4e97517363199286d91aa4a9ae5984c03bfc4420f485994557dbbad139021b11
