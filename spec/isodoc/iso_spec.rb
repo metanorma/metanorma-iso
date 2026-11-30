@@ -83,11 +83,11 @@ RSpec.describe IsoDoc::Iso do
       INPUT
     html = File.read("test.html", encoding: "utf-8")
     expect(html)
-      .to match(%r[\bpre[^{]+\{[^{]+font-family: Andale Mono;]m)
+      .to match(%r[\bpre[^{]+\{[^{]+font-family: "?Andale Mono"?;]m)
     expect(html)
-      .to match(%r[blockquote[^{]+\{[^{]+font-family: Zapf Chancery;]m)
+      .to match(%r[blockquote[^{]+\{[^{]+font-family: "?Zapf Chancery"?;]m)
     expect(html)
-      .to match(%r[\.h2Annex[^{]+\{[^{]+font-family: Comic Sans;]m)
+      .to match(%r[\.h2Annex[^{]+\{[^{]+font-family: "?Comic Sans"?;]m)
   end
 
   it "processes isodoc as ISO: Word output" do
