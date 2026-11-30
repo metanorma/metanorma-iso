@@ -1261,7 +1261,7 @@
 							<xsl:when test="$layoutVersion = '1972' or $layoutVersion = '1979' or $layoutVersion = '1987' or ($layoutVersion = '1989' and $revision_date_num &lt;= 19981231)"><!-- copyright renders in the footer footer-preface-first_1987-1998--></xsl:when>
 							<xsl:otherwise>
 
-								<xsl:call-template name="inner-cover-page">
+								<xsl:call-template name="inner-cover-pages">
 									<xsl:with-param name="num" select="$num"/>
 								</xsl:call-template>
 
@@ -4366,7 +4366,7 @@
 	<!-- ============================= -->
 
 	<!-- element with title -->
-	<xsl:template match="*[mn:title or mn:fmt-title]" mode="contents">
+	<xsl:template match="*[mn:title or mn:fmt-title]" mode="contents" name="title_contents">
 		<xsl:variable name="level">
 			<xsl:call-template name="getLevel">
 				<xsl:with-param name="depth" select="mn:fmt-title/@depth | mn:title/@depth"/>
@@ -8279,6 +8279,13 @@
 	<xsl:template name="cover-pages">
 		<xsl:param name="num"/>
 		<xsl:call-template name="cover-page">
+			<xsl:with-param name="num" select="$num"/>
+		</xsl:call-template>
+	</xsl:template>
+
+	<xsl:template name="inner-cover-pages">
+		<xsl:param name="num"/>
+		<xsl:call-template name="inner-cover-page">
 			<xsl:with-param name="num" select="$num"/>
 		</xsl:call-template>
 	</xsl:template>
