@@ -56,4 +56,42 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     )
     expect(described_class.new.resolve_theme.theme_dir).not_to eq(engine_dir)
   end
+
+  # The iso#1928 wiring hardwired THEME_DIR as a constant, which resolves
+  # lexically to ISO's dir inside every subclass: a derived flavor
+  # (m3aawg surfaced it, iso#1918/#158) rendered with ISO's theme. The
+  # dir is a per-class attribute now — subclasses do not inherit it.
+  it "declares the flavor theme dir on the renderer class" do
+    expect(described_class.theme_dir).to eq(theme_dir)
+  end
+
+  it "does not inherit the theme dir into subclasses" do
+    derived = Class.new(described_class)
+    expect(derived.theme_dir).to be_nil
+  end
+
+  it "resolves declared subclasses to their own dir" do
+    own_dir = File.join(themes_dir, "iso-legacy")
+    derived = Class.new(described_class)
+    derived.theme_dir = own_dir
+
+    expect(derived.new.resolve_theme.theme_dir).to eq(own_dir)
+  end
+
+  it "leaves the parent class's resolution untouched by subclass declarations" do
+    own_dir = File.join(themes_dir, "iso-legacy")
+    derived = Class.new(described_class)
+    derived.theme_dir = own_dir
+
+    expect(described_class.new.resolve_theme.theme_dir).to eq(theme_dir)
+  end
+
+  it "undeclared subclasses resolve through the theme registry" do
+    derived = Class.new(described_class)
+    renderer = derived.new
+    allow(renderer).to receive(:flavor_name).and_return("iso-legacy")
+
+    expect(renderer.resolve_theme.theme_dir)
+      .to eq(File.join(themes_dir, "iso-legacy"))
+  end
 end
