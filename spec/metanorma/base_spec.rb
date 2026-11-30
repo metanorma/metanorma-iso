@@ -2008,10 +2008,10 @@ RSpec.describe Metanorma::Iso do
       :no-pdf:
     INPUT
     html = File.read("test.html", encoding: "utf-8")
-    expect(html).to match(%r[\bpre[^{]+\{[^{]+font-family: Andale Mono;]m)
+    expect(html).to match(%r[\bpre[^{]+\{[^{]+font-family: "?Andale Mono"?;]m)
     expect(html)
-      .to match(%r[blockquote[^{]+\{[^{]+font-family: Zapf Chancery;]m)
-    expect(html).to match(%r[\.h2Annex[^{]+\{[^{]+font-family: Comic Sans;]m)
+      .to match(%r[blockquote[^{]+\{[^{]+font-family: "?Zapf Chancery"?;]m)
+    expect(html).to match(%r[\.h2Annex[^{]+\{[^{]+font-family: "?Comic Sans"?;]m)
   end
 
   it "strips MS-specific CSS" do
