@@ -89,7 +89,7 @@ module IsoDoc
           description = localized.title_amd&.value.to_s.strip
           return if label.empty? && description.empty?
 
-          text = label.empty? ? description : "#{label}: #{description}"
+          text = [label, description].reject(&:empty?).join(": ")
           append_title(doc, :main_title2, text)
         end
 

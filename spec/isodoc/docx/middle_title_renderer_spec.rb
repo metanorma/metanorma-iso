@@ -279,6 +279,28 @@ RSpec.describe IsoDoc::Iso::Docx::MiddleTitleRenderer do
     end
   end
 
+  def amendment_label_xml(description)
+    title = %(<title language="en" type="title-amd">#{description}</title>) if description
+    minimal_iso_xml(<<~INNER)
+      <bibdata>
+        <title language="en" type="title-main">Rice</title>
+        <title language="en" type="title-amendment-prefix">AMENDMENT 1</title>
+        #{title}
+      </bibdata>
+      <sections><clause id="c1"><title>Scope</title><p>Body.</p></clause></sections>
+    INNER
+  end
+
+  [nil, "", "   "].each do |description|
+    it "renders the amendment label alone when the description is #{description.inspect}" do
+      expected = [
+        ["MainTitle1", "Rice"],
+        ["MainTitle2", "AMENDMENT 1"],
+      ]
+      expect(middle_title_lines(amendment_label_xml(description))).to eq(expected)
+    end
+  end
+
   it "renders no amendment line for documents without amendment titles" do
     xml = minimal_iso_xml(<<~INNER)
       <bibdata>
