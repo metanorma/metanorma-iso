@@ -9,15 +9,14 @@ module Metanorma
     module Sts
       module Transformer
         class NoteTransformer < Metanorma::Document::Sts::Transformer::NoteTransformer
-          # Guidelines 5.6: a note's designation is NOTE, EXAMPLE or WARNING
-          # (with any number). A warning is a note labelled WARNING with
-          # @content-type="warning". The engine labels an admonition with its
-          # MN type upcased, which gives <label>CAUTION</label> for a caution,
-          # a designation the guidelines do not allow. A caution is coded as
-          # a warning instead.
+          WARNING_TYPES = %w[caution danger safety-precautions warning].freeze
+
+          # Guidelines 5.6 use WARNING for safety notices and NOTE for
+          # other admonitions. Keep the warning designation and type paired.
           def transform(source_note)
             model = super
-            return model unless model.is_a?(::Sts::NisoSts::NonNormativeNote) && caution?(source_note)
+            return model unless model.is_a?(::Sts::NisoSts::NonNormativeNote) &&
+              warning_admonition?(source_note)
 
             model.content_type = "warning"
             model
@@ -26,12 +25,12 @@ module Metanorma
           private
 
           def admonition_label(source)
-            caution?(source) ? "WARNING" : super
+            warning_admonition?(source) ? "WARNING" : "NOTE"
           end
 
-          def caution?(source)
+          def warning_admonition?(source)
             source.is_a?(admonition_block_class) &&
-              attribute_string(source, :type) == "caution"
+              WARNING_TYPES.include?(attribute_string(source, :type))
           end
         end
       end

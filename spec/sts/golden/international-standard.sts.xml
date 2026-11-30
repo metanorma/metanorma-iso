@@ -596,7 +596,7 @@ shall not be greater than the values specified in <xref ref-type="table" rid="ta
         <sec id="_f2aa9dfe-6bc7-1ba4-1171-fd3d520d3e93">
           <label>6.5.1</label>
           <title>Determination</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_8d79b732-f261-f21c-77cd-8eb78889b594">Only use paddy or parboiled rice for the determination of husked rice yield.</p>
           </non-normative-note>
@@ -876,7 +876,7 @@ moisture, waxy rice, nitrogen and crude protein.</p>
         <sec id="cls-B3">
           <label>B.3</label>
           <title>Reagents</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_98e517cc-aa5a-a8a1-9ec1-9f47c43c8c1a">Care should be taken in handling iodine. Direct contact of iodine with skin can cause lesions. Iodine vapour is very irritating to eyes and mucous membranes.</p>
           </non-normative-note>

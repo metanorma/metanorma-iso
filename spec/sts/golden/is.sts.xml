@@ -840,7 +840,7 @@ values for <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>R<
         <sec id="_a01dec63-c64b-faae-abe8-f19612779b74">
           <label>B.3</label>
           <title>Reagents</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_b8fc6086-0ceb-d138-70ce-6deebb0360ec">Direct contact of iodine with skin can cause lesions so care should be taken in handling iodine. Iodine vapour is very irritating to eyes and mucous membranes.</p>
           </non-normative-note>

@@ -141,7 +141,7 @@ files:
     iso: 16ba873c890fc12e5a5e7d097bf2b3b58a1300afee503d9ccc25af9b3597406b
   transformer/note_transformer.rb:
     oiml: 207d0d676db4d1884f60e46fe0f886cb8817c5b5b620feb8c7986e23e3fe76ac
-    iso: 3aa15b6f0f18adf85c6bfa19c88b3139ab8b113a480b3feb8d46ee6416384434
+    iso: d56bbe580ce40e71e46068eea3a23422cc3fecb441548a24d2da2c13ee0ccf54
   transformer/paragraph_transformer.rb:
     oiml: 0b68929d89c5ce8c6c18e76b98470a8224f5c0b474d5193d7c5d8d92a98f16cb
     iso: 58ab70d36a589138b5f090f83286ae3c1d56c8a5e43627a7f570dd597b2c72ef
