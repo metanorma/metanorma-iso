@@ -41,6 +41,20 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FormulaTransformer do
     expect(el.at_xpath("./label")).to be_nil
   end
 
+  it "exempts an explicitly unnumbered source formula from the STS label rule" do
+    el = formula_in(%(<formula id="_453e827e-8f79-1637-efc4-722261ca4504" unnumbered="true">#{stem}</formula>))
+    report = Metanorma::Iso::Sts::Validator.new.validate("<standard><body>#{el.to_xml}</body></standard>")
+
+    expect(report.errors.map(&:rule_id)).not_to include("iso-gdg-7.1-2")
+  end
+
+  it "requires a label when the source explicitly sets unnumbered to false" do
+    el = formula_in(%(<formula id="_453e827e-8f79-1637-efc4-722261ca4504" unnumbered="false">#{stem}</formula>))
+    report = Metanorma::Iso::Sts::Validator.new.validate("<standard><body>#{el.to_xml}</body></standard>")
+
+    expect(report.errors.map(&:rule_id)).to include("iso-gdg-7.1-2")
+  end
+
   it "emits no math for a formula without a stem" do
     el = formula_in(%(<formula id="eq1"/>))
 

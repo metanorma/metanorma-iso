@@ -621,10 +621,10 @@
       </assert>
     </rule>
     <rule context="disp-formula">
-      <assert id="iso-gdg-7.1-2" test="label">
+      <assert id="iso-gdg-7.1-2" test="label or @specific-use = 'unnumbered' or starts-with(@id, 'for-informal-')">
         The formula number is captured as a &lt;label&gt; within the
         &lt;disp-formula&gt;, numbered sequentially and independently
-        throughout the document (Guidelines 7.1).
+        throughout the document. Unnumbered formulas do not require a label (Guidelines 7.1).
       </assert>
       <assert id="iso-gdg-7.3-1" test="count(legend) &lt;= 1">
         Formula keys are coded as &lt;legend&gt; inside

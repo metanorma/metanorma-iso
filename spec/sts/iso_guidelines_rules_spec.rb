@@ -376,7 +376,7 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
     [sec(%(<disp-formula id="formula_1">#{mml}</disp-formula>)), sec(disp_formula(mml))]
   end
 
-  %w[for-1 for-A-1 formula_1 formulaA_1].each do |id|
+  %w[for-1 for-A-1 formula_1 formulaA_1 _453e827e-8f79-1637-efc4-722261ca4504].each do |id|
     it "requires a label on numbered formula #{id} (Guidelines 7.1)" do
       formula = %(<disp-formula id="#{id}">#{mml}</disp-formula>)
       expect(ids_for(sec(formula))).to include("iso-gdg-7.1-2")
@@ -387,14 +387,14 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
       expect(ids_for(sec(formula))).not_to include("iso-gdg-7.1-2")
     end
   end
-  # IEC Guidelines 7.1 (ed 2.1, the unnumbered-formula annotation): "Generally,
-  # <disp-formula> is used for unnumbered block formulae" and their IDs take the
-  # form for-informal-X-Y. A block formula without a <label> is unnumbered.
+  it "accepts an informal formula ID without a label (Guidelines 7.1)" do
+    formula = %(<disp-formula id="for-informal-5.1.3-1">#{mml}</disp-formula>)
+    expect(ids_for(sec(formula))).not_to include("iso-gdg-7.1-2")
+  end
 
-  it "leaves an unnumbered block formula without a <label> alone (Guidelines 7.1)" do
-    unnumbered = [sec(%(<disp-formula id="for-informal-5.1.3-1">#{mml}</disp-formula>)),
-                  sec("<disp-formula>#{mml}</disp-formula>")]
-    expect(unnumbered.flat_map { |xml| ids_for(xml) }).not_to include("iso-gdg-7.1-2")
+  it "requires a label when the formula has neither an ID nor an explicit marker" do
+    expect(ids_for(sec("<disp-formula>#{mml}</disp-formula>")))
+      .to include("iso-gdg-7.1-2")
   end
 
   rule("iso-gdg-7.2-1") do

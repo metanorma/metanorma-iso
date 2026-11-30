@@ -115,14 +115,13 @@ module Metanorma
           end
         end
 
-        # Guidelines 7.1 and B.2.15: a numbered formula carries its number in
-        # <label> and its ID matches that label (for-1, formula_1). IEC 7.1
-        # (ed 2.1): "Generally, <disp-formula> is used for unnumbered block
-        # formulae", with IDs for-informal-X-Y; those carry no <label>.
+        # Source IDs can be UUIDs. Only an explicit marker or the
+        # guideline's informal ID prefix identifies an unnumbered formula.
         def numbered_formula_label_check
           lambda do |node, *_|
-            numbered = node["id"].to_s.match?(/\A(?:for-|formula)[A-Z]?[-_]?\d/)
-            return nil if !numbered || at(node, "./label")
+            return nil if at(node, "./label") ||
+              node["specific-use"] == "unnumbered" ||
+              node["id"].to_s.start_with?("for-informal-")
 
             "the formula number in <label> is required for a numbered " \
               "formula (id '#{node['id']}')"
