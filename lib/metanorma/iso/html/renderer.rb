@@ -13,6 +13,20 @@ module Metanorma
     # Extends StandardRenderer with ISO-specific cover page, boilerplate,
     # foreword, introduction, annex formatting, and ISO term entries.
     class Renderer < Metanorma::Html::StandardRenderer
+      # --- Flavor theme wiring ---
+
+      # The flavor's own theme dir, loaded through the same
+      # Theme.from_theme_dir path the harness's theme_override seam uses
+      # (BaseRenderer#load_theme_override): ISO rendering reads this
+      # gem's theme.yaml + custom.css + assets/ + templates/ directly
+      # and never falls back to the engine's data/themes copies. An
+      # explicit `theme:` passed to Generator.generate still wins.
+      def resolve_theme
+        return load_theme_override(@theme_override) if @theme_override
+
+        Metanorma::Html::Theme.from_theme_dir(THEME_DIR)
+      end
+
       # --- Public hooks for flavor customization ---
 
       register_render "Metanorma::Iso::Document::Root", :render_document
