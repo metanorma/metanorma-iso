@@ -72,8 +72,18 @@ dark_admonition_bg: "#2a1d21"
 publishers:
   - "ISO"
 publisher_name: "ISO"
-logos_light:
-  "ISO": "iso-logo.svg"
+logos:
+  - publisher: ISO
+    use: cover
+    style: color-light
+    file: iso-logo.svg
+logo_slots:
+  - slot: cover
+    use: cover
+    style: color-light
+  - slot: header
+    use: cover
+    style: color-light
 
 # Section ordering
 preface_order:

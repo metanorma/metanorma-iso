@@ -5,6 +5,7 @@ require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
 require "metanorma/iso/html"
+require "nokogiri"
 
 RSpec.describe Metanorma::Iso::Html::Renderer do
   let(:themes_dir) { File.expand_path("../../../../lib/metanorma/iso/themes", __dir__) }
@@ -55,5 +56,49 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       File.join(Metanorma::Html::Theme::THEMES_DIR, "iso"),
     )
     expect(described_class.new.resolve_theme.theme_dir).not_to eq(engine_dir)
+  end
+
+  %w[iso iso-legacy].each do |name|
+    it "resolves the ISO cover logo in the #{name} theme" do
+      theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))
+      file = theme.logo_file(publisher: "ISO", use: "cover", style: "color-light")
+      expect(file).to eq("iso-logo.svg").and(satisfy { |logo|
+        File.file?(theme.resolve_logo_asset(logo))
+      })
+    end
+  end
+
+  context "when rendering an ISO document" do
+    let(:document) do
+      Metanorma::Iso::Document::Root.from_xml(<<~XML)
+        <metanorma xmlns="https://www.metanorma.org/ns/iso" type="presentation">
+          <bibdata type="standard">
+            <title language="en">ISO logo example</title>
+            <docidentifier type="ISO">ISO 123</docidentifier>
+            <language>en</language>
+          </bibdata>
+          <sections/>
+        </metanorma>
+      XML
+    end
+
+    %w[iso iso-legacy].each do |name|
+      context "with the #{name} theme" do
+        let(:page) do
+          theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))
+          Nokogiri::HTML(Metanorma::Html::Generator.generate(document, theme: theme))
+        end
+
+        it "renders the ISO logo on the cover" do
+          selector = 'span.cover-logo.cover-logo-color-light[aria-label="ISO logo"] > svg'
+          expect(page.at_css(selector)&.[]("height")).to eq("48")
+        end
+
+        it "renders the ISO logo in the header" do
+          selector = 'header span.brand-logo.brand-logo-color-light[aria-label="ISO logo"] > svg'
+          expect(page.at_css(selector)&.[]("height")).to eq("26")
+        end
+      end
+    end
   end
 end
