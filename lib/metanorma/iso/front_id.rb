@@ -1,5 +1,4 @@
 require "date"
-require "twitter_cldr"
 require "pubid"
 
 module Metanorma
