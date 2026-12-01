@@ -92,6 +92,19 @@ The metanorma-cli gem is the command-line interface for the Metanorma tool suite
 
 See https://www.metanorma.com/author/iso/[The ISO flavor of Metanorma].
 
+The validation subsystem is documented in the `docs/` directory:
+
+* link:docs/validation.md[The validation system] — rules and codes, the
+validation profiles (`DEFAULT`, `STRICT`, `PUBLICATION`, published profile
+files, `only_codes`/`except_codes`) and the amendment document-type
+exemption (`exempt_doctypes`).
+* link:docs/validation-rule-kinds.md[Validation rule kinds] — the four
+implementation kinds behind a rule code.
+* link:docs/validation-suppression-authoring.md[Suppressing validation
+warnings] — the document-level suppression attributes.
+* link:docs/validation-baselines.md[Validation baselines] — the flavour
+severity baselines and the suppression resolution chain.
+
 == Examples
 
 * Example documents are avalable at the https://github.com/metanorma/mn-samples-iso[mn-samples-iso] repository.

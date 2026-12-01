@@ -21,6 +21,10 @@ module Metanorma
                  rule: "sections follow the DIR 2 arrangement (Foreword, Introduction, Scope, Terms, Clauses, Annexes, Normative References, Bibliography)",
                  source: :directives, directives: "6.4",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           SectionItem = Struct.new(:kind, :node, keyword_init: true)
 

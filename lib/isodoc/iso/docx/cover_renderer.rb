@@ -236,7 +236,7 @@ module IsoDoc
         end
 
         def draft_word(bib)
-          bib.is_a?(Metanorma::Iso::Document::Metadata::IsoBibliographicItem) ? bib.draft_label : "draft"
+          bib.respond_to?(:draft_label) ? bib.draft_label : "draft"
         end
 
         def extract_draft(bib)

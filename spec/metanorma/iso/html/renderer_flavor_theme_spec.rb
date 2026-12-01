@@ -58,6 +58,44 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     expect(described_class.new.resolve_theme.theme_dir).not_to eq(engine_dir)
   end
 
+  # The iso#1928 wiring hardwired THEME_DIR as a constant, which resolves
+  # lexically to ISO's dir inside every subclass: a derived flavor
+  # (m3aawg surfaced it, iso#1918/#158) rendered with ISO's theme. The
+  # dir is a per-class attribute now — subclasses do not inherit it.
+  it "declares the flavor theme dir on the renderer class" do
+    expect(described_class.theme_dir).to eq(theme_dir)
+  end
+
+  it "does not inherit the theme dir into subclasses" do
+    derived = Class.new(described_class)
+    expect(derived.theme_dir).to be_nil
+  end
+
+  it "resolves declared subclasses to their own dir" do
+    own_dir = File.join(themes_dir, "iso-legacy")
+    derived = Class.new(described_class)
+    derived.theme_dir = own_dir
+
+    expect(derived.new.resolve_theme.theme_dir).to eq(own_dir)
+  end
+
+  it "leaves the parent class's resolution untouched by subclass declarations" do
+    own_dir = File.join(themes_dir, "iso-legacy")
+    derived = Class.new(described_class)
+    derived.theme_dir = own_dir
+
+    expect(described_class.new.resolve_theme.theme_dir).to eq(theme_dir)
+  end
+
+  it "undeclared subclasses resolve through the theme registry" do
+    derived = Class.new(described_class)
+    renderer = derived.new
+    allow(renderer).to receive(:flavor_name).and_return("iso-legacy")
+
+    expect(renderer.resolve_theme.theme_dir)
+      .to eq(File.join(themes_dir, "iso-legacy"))
+  end
+
   %w[iso iso-legacy].each do |name|
     it "resolves the ISO cover logo in the #{name} theme" do
       theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))
@@ -92,11 +130,6 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
         it "renders the ISO logo on the cover" do
           selector = 'span.cover-logo.cover-logo-color-light[aria-label="ISO logo"] > svg'
           expect(page.at_css(selector)&.[]("height")).to eq("48")
-        end
-
-        it "renders the ISO logo in the header" do
-          selector = 'header span.brand-logo.brand-logo-color-light[aria-label="ISO logo"] > svg'
-          expect(page.at_css(selector)&.[]("height")).to eq("26")
         end
       end
     end

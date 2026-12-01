@@ -37,6 +37,10 @@ module Metanorma
                  rule: "a definition must not start with an article or end with a full stop",
                  source: :directives, directives: "16.5.6",
                  mn_category: :style
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           ARTICLE_REGEX = /\A(the|a)\b/i.freeze
           PERIOD_REGEX = /\.\Z/.freeze

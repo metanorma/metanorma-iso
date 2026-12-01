@@ -9,535 +9,557 @@ module Metanorma
       # boilerplate, foreword, annex formatting, and ISO term entries,
       # on top of the harness's Standoc renderer. Registered with the
       # harness (Metanorma::Html.register_flavor) from iso/document.rb.
-    # Renders IsoDocument components to HTML.
-    # Extends StandardRenderer with ISO-specific cover page, boilerplate,
-    # foreword, introduction, annex formatting, and ISO term entries.
-    class Renderer < Metanorma::Html::StandardRenderer
-      # --- Flavor theme wiring ---
+      # Renders IsoDocument components to HTML.
+      # Extends StandardRenderer with ISO-specific cover page, boilerplate,
+      # foreword, introduction, annex formatting, and ISO term entries.
+      class Renderer < Metanorma::Html::StandardRenderer
+        # --- Flavor theme wiring ---
 
-      # The flavor's own theme dir, loaded through the same
-      # Theme.from_theme_dir path the harness's theme_override seam uses
-      # (BaseRenderer#load_theme_override): ISO rendering reads this
-      # gem's theme.yaml + custom.css + assets/ + templates/ directly
-      # and never falls back to the engine's data/themes copies. An
-      # explicit `theme:` passed to Generator.generate still wins.
-      def resolve_theme
-        return load_theme_override(@theme_override) if @theme_override
+        # Per-class flavor theme dir: each renderer subclass declares its
+        # own — ISO's renderer reads this gem's themes/iso; a derived
+        # flavor declares its gem's dir, or leaves it unset to resolve
+        # through the theme registry at the flavor's current canonical
+        # home. Deliberately a class-level ivar: subclasses do NOT
+        # inherit ISO's dir (the hardwired constant this replaces sent
+        # every derived flavor — m3aawg surfaced it — to ISO's theme).
+        @theme_dir = THEME_DIR
 
-        Metanorma::Html::Theme.from_theme_dir(THEME_DIR)
-      end
-
-      # --- Public hooks for flavor customization ---
-
-      register_render "Metanorma::Iso::Document::Root", :render_document
-      register_render "Metanorma::Iso::Document::Sections::IsoPreface",
-                      :render_preface
-      register_render "Metanorma::Iso::Document::Sections::IsoSections",
-                      :render_sections
-      register_render "Metanorma::Iso::Document::Sections::IsoClauseSection",
-                      :render_clause
-      register_render "Metanorma::Iso::Document::Sections::IsoAnnexSection",
-                      :render_annex
-      register_render "Metanorma::Iso::Document::Sections::IsoTermsSection",
-                      :render_terms_section
-      register_render "Metanorma::Iso::Document::Sections::IsoForewordSection",
-                      :render_foreword
-      register_render "Metanorma::Iso::Document::Sections::IsoAbstractSection",
-                      :render_abstract
-      register_render "Metanorma::Iso::Document::Terms::IsoTerm", :render_term
-      register_render "Metanorma::Iso::Document::Terms::TermNote", :render_term_note
-      register_render "Metanorma::Iso::Document::Terms::TermExample",
-                      :render_term_example
-      register_render "Metanorma::Iso::Document::Boilerplate", :render_boilerplate
-
-      register_inline_render "Metanorma::Iso::Document::Terms::TermOrigin",
-                             :render_term_origin
-
-      def render_term_origin(element)
-        text = extract_text_value(element)
-        return nil unless text
-
-        render_liquid("_inline_span.html.liquid", {
-                        "attrs" => " class=\"term-source\"",
-                        "content" => escape_html(text),
-                      })
-      end
-
-      def extract_display_title(bibdata)
-        titles = safe_attr(bibdata, :titles)
-        return nil unless titles
-
-        en_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-                     bibdata.title_for("en")
-                   end
-        result = en_title&.to_s
-        return result if result && !result.empty?
-
-        if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
-          raw = titles.items.find do |t|
-            t.language == "en"
-          end || titles.items.first
-          return raw.value.to_s if raw&.value
-        end
-        nil
-      end
-
-      def extract_stage(bibdata)
-        stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
-        return nil if stages.empty?
-
-        en_stage = stages.find do |s|
-          lang = safe_attr(s, :language)
-          lang == "en" if lang
-        end
-        return Array(en_stage.value).join.strip if en_stage&.value
-
-        seen = Set.new
-        stage_text = stages.filter_map do |s|
-          val = Array(s.value).join.strip
-          down = val.downcase
-          next if seen.include?(down)
-
-          seen << down
-          val.empty? ? nil : val
-        end.compact.join(" ")
-        stage_text.empty? ? nil : stage_text
-      end
-
-      # ISO unpublished stages are 00-59 (front_id: /^[0-5]/); the first
-      # numeric stage element decides.
-      def cover_draft_stage?(bibdata)
-        stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
-        code = stages.filter_map { |s| Array(s.value).join.strip }
-                     .find { |val| /\A\d/.match?(val) }
-        !code.nil? && /^[0-5]/.match?(code)
-      end
-
-      def extract_doctype(bibdata)
-        return nil unless bibdata.is_a?(Metanorma::Iso::Document::Metadata::IsoBibliographicItem)
-
-        ext = bibdata.ext
-        return nil unless ext
-
-        doctypes = ext.doctype_element
-        return nil unless doctypes && !doctypes.empty?
-
-        en_dt = doctypes.find do |d|
-          lang = safe_attr(d, :language)
-          lang == "en" if lang
-        end
-        return en_dt.value.to_s if en_dt&.value
-
-        dt = doctypes.first
-        val = dt&.value.to_s
-        val.strip.empty? ? nil : val
-      end
-
-      # --- Top-level document rendering ---
-
-      def render_document(doc, **_opts)
-        parts = []
-        parts << (render_coverpage(doc) || "")
-        parts << (render_boilerplate_section(doc) || "")
-
-        parts << (render(doc.preface) || "") if doc.preface
-        parts << (render_doc_title(doc) || "")
-
-        all_items = collect_document_children(doc)
-        all_items.each do |node|
-          next if node.is_a?(String)
-          next if is_title_element?(node, doc.sections)
-
-          parts << (render(node) || "")
+        class << self
+          attr_accessor :theme_dir
         end
 
-        parts << (render_footnotes_section || "")
+        # The flavor's own theme dir, loaded through the same
+        # Theme.from_theme_dir path the harness's theme_override seam uses
+        # (BaseRenderer#load_theme_override): ISO rendering reads this
+        # gem's theme.yaml + custom.css + assets/ + templates/ directly
+        # and never falls back to the engine's data/themes copies. An
+        # explicit `theme:` passed to Generator.generate still wins.
+        def resolve_theme
+          return load_theme_override(@theme_override) if @theme_override
 
-        render_liquid("_main_content.html.liquid", {
-                        "content" => parts.join,
-                      })
-      end
+          if (dir = self.class.theme_dir)
+            Metanorma::Html::Theme.from_theme_dir(dir)
+          else
+            Metanorma::Html::Theme.load(flavor_name)
+          end
+        end
 
-      # --- Cover page ---
+        # --- Public hooks for flavor customization ---
 
-      def render_coverpage(doc)
-        bibdata = doc.bibdata
-        return "" unless bibdata
+        register_render "Metanorma::Iso::Document::Root", :render_document
+        register_render "Metanorma::Iso::Document::Sections::IsoPreface",
+                        :render_preface
+        register_render "Metanorma::Iso::Document::Sections::IsoSections",
+                        :render_sections
+        register_render "Metanorma::Iso::Document::Sections::IsoClauseSection",
+                        :render_clause
+        register_render "Metanorma::Iso::Document::Sections::IsoAnnexSection",
+                        :render_annex
+        register_render "Metanorma::Iso::Document::Sections::IsoTermsSection",
+                        :render_terms_section
+        register_render "Metanorma::Iso::Document::Sections::IsoForewordSection",
+                        :render_foreword
+        register_render "Metanorma::Iso::Document::Sections::IsoAbstractSection",
+                        :render_abstract
+        register_render "Metanorma::Iso::Document::Terms::IsoTerm", :render_term
+        register_render "Metanorma::Iso::Document::Terms::TermNote", :render_term_note
+        register_render "Metanorma::Iso::Document::Terms::TermExample",
+                        :render_term_example
+        register_render "Metanorma::Iso::Document::Boilerplate", :render_boilerplate
 
-        logos = publisher_logos_html(doc) || []
-        doctype = extract_doctype(bibdata)
-        title_text = cover_title(bibdata, "en")
-        title_fr = cover_title(bibdata, "fr")
-        # Amendments carry their own title line ("AMENDMENT 1: …") under
-        # each language's title on the isodoc titlepage.
-        title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
-        title_fr = [title_fr, amendment_title_line(bibdata, "fr")].compact.join(" ")
+        register_inline_render "Metanorma::Iso::Document::Terms::TermOrigin",
+                               :render_term_origin
 
-        # isodoc titlepage parity: the "<abbr> stage" cover line is
-        # draft-only — a published document (stage 60 and above) carries
-        # no stage line on the cover.
-        stage_text = if cover_draft_stage?(bibdata)
-                       stage_abbr = bibdata.cover_stage_abbreviation.to_s
-                       stage_abbr.empty? ? extract_stage(bibdata) : "#{stage_abbr} stage"
+        def render_term_origin(element)
+          text = extract_text_value(element)
+          return nil unless text
+
+          render_liquid("_inline_span.html.liquid", {
+                          "attrs" => " class=\"term-source\"",
+                          "content" => escape_html(text),
+                        })
+        end
+
+        def extract_display_title(bibdata)
+          titles = safe_attr(bibdata, :titles)
+          return nil unless titles
+
+          en_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+                       bibdata.title_for("en")
                      end
+          result = en_title&.to_s
+          return result if result && !result.empty?
 
-        # The bibdata model itself: its lutaml-model auto-Drop (with the
-        # model's `liquid` mappings) serves every cover identity fact.
-        render_liquid("_standard_cover.html.liquid", {
-                        "publisher_logos" => logos,
-                        "cover" => bibdata,
-                        "doctype" => doctype,
-                        "title" => title_text,
-                        "title_fr" => title_fr,
-                        "stage" => stage_text,
-                      })
-      end
-
-      def amendment_title_line(bibdata, language)
-        localized = bibdata.title_for(language)
-        return nil unless localized.is_a?(Metanorma::Iso::Document::Metadata::IsoLocalizedTitle)
-
-        amd = localized.title_amd&.value.to_s
-        return nil if amd.strip.empty?
-
-        prefix = localized.title_amendment_prefix&.value.to_s
-        prefix.empty? ? amd : "#{prefix}: #{amd}"
-      end
-
-
-      def cover_title(bibdata, language)
-        titles = safe_attr(bibdata, :titles)
-        return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-        title = bibdata.title_for(language)
-        return nil unless title
-
-        if title.is_a?(Metanorma::Iso::Document::Metadata::AbstractTitle) && title.value
-          title.value.to_s
-        else
-          title.to_s
-        end
-      end
-
-      def render_doc_title(doc)
-        bibdata = doc.bibdata
-        return nil unless bibdata
-
-        titles = safe_attr(bibdata, :titles)
-        return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-        en_title = bibdata.title_for("en")
-        return nil unless en_title
-
-        render_liquid("_standard_doc_title.html.liquid", {
-                        "title" => en_title.to_s,
-                      })
-      end
-
-      def render_boilerplate_section(doc)
-        return nil unless doc.boilerplate
-
-        content = render(doc.boilerplate)
-        render_liquid("_prefatory_section.html.liquid", {
-                        "content" => content,
-                      })
-      end
-
-      def render_foreword(fw, level: 1, **_opts)
-        attrs = element_attrs(id: safe_attr(fw, :id))
-        title = safe_attr(fw, :fmt_title) || safe_attr(fw, :title)
-        parts = []
-        if title
-          fw_id = safe_attr(fw, :id)
-          title_content = render_mixed_inline(title)
-          register_toc_entry(id: fw_id, level: level,
-                             text: extract_plain_text(title))
-          parts << render_liquid("_heading.html.liquid", {
-                                   "tag" => "h1",
-                                   "class_attr" => " class=\"foreword-title\"",
-                                   "content" => title_content,
-                                 })
-        end
-        parts << (render_ordered_content(fw) || "")
-        render_liquid("_element.html.liquid", "tag" => "div",
-                                              "extra_attrs" => attrs, "content" => parts.join)
-      end
-
-      def render_abstract(section, level: 1, **_opts)
-        attrs = element_attrs(id: safe_attr(section, :id))
-        title = safe_attr(section, :fmt_title) || safe_attr(section, :title)
-        parts = []
-        if title
-          sec_id = safe_attr(section, :id)
-          title_content = render_mixed_inline(title)
-          register_toc_entry(id: sec_id, level: level,
-                             text: extract_plain_text(title))
-          parts << render_liquid("_heading.html.liquid", {
-                                   "tag" => "h1",
-                                   "class_attr" => " class=\"intro-title\"",
-                                   "content" => title_content,
-                                 })
-        end
-        parts << (render_ordered_content(section) || "")
-        render_liquid("_element.html.liquid", "tag" => "div",
-                                              "extra_attrs" => attrs, "content" => parts.join)
-      end
-
-      # --- Main sections rendering ---
-
-      def render_sections(sections, **_opts)
-        children = collect_ordered_children(sections)
-        parts = []
-        children.each do |node|
-          next if node.is_a?(String)
-          next if is_title_element?(node, sections)
-
-          parts << (render(node, level: 1) || "")
-        end
-        parts.join
-      end
-
-      # --- Clause rendering ---
-
-      def render_clause(clause, level: 1, **_opts)
-        attrs = element_attrs(id: safe_attr(clause, :id))
-        title = render_title(clause, level)
-        content = render_ordered_content(clause, level)
-        render_liquid("_element.html.liquid", "tag" => "div",
-                                              "extra_attrs" => attrs, "content" => "#{title}#{content}")
-      end
-
-      # --- Annex rendering ---
-
-      def render_annex(annex, level: 1, **_opts)
-        attrs = element_attrs(id: safe_attr(annex, :id), class: "section-sub")
-        title = render_annex_title(annex, level)
-        content = render_ordered_content(annex, level)
-        render_liquid("_element.html.liquid", "tag" => "div",
-                                              "extra_attrs" => attrs, "content" => "#{title}#{content}")
-      end
-
-      def render_annex_title(annex, level)
-        title_element = safe_attr(annex, :fmt_title) || safe_attr(annex, :title)
-        return nil unless title_element
-
-        annex_id = safe_attr(annex, :id)
-        title_content = render_mixed_inline(title_element)
-        register_toc_entry(id: annex_id, level: level,
-                           text: extract_plain_text(title_element))
-
-        h = "h#{[[level, 6].min, 1].max}"
-        render_liquid("_heading.html.liquid", {
-                        "tag" => h,
-                        "class_attr" => " class=\"annex-title\"",
-                        "content" => title_content,
-                      })
-      end
-
-      # --- Terms section rendering ---
-
-      def render_terms_section(terms, level: 1, **_opts)
-        attrs = element_attrs(id: safe_attr(terms, :id))
-        title = render_title(terms, level)
-        content = render_ordered_content(terms, level)
-        render_liquid("_element.html.liquid", "tag" => "div",
-                                              "extra_attrs" => attrs, "content" => "#{title}#{content}")
-      end
-
-      # --- ISO Term rendering ---
-
-      def render_term_designation(designation, type)
-        css_class = type == "deprecated" ? "term-deprecated" : "term-name"
-        name = extract_designation_name(designation)
-        inner = if name
-                  escape_html(name)
-                else
-                  render_mixed_inline(designation) || ""
-                end
-
-        dfn_content = render_liquid("_element.html.liquid",
-                                    { "tag" => "dfn", "extra_attrs" => "",
-                                      "content" => inner })
-        b_content = render_liquid("_element.html.liquid",
-                                  { "tag" => "b", "extra_attrs" => "",
-                                    "content" => dfn_content })
-
-        if type == "deprecated"
-          b_content = render_liquid("_element.html.liquid",
-                                    { "tag" => "del", "extra_attrs" => "",
-                                      "content" => b_content })
+          if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
+            raw = titles.items.find do |t|
+              t.language == "en"
+            end || titles.items.first
+            return raw.value.to_s if raw&.value
+          end
+          nil
         end
 
-        render_liquid("_element.html.liquid", {
-                        "tag" => "p",
-                        "extra_attrs" => " class=\"#{css_class}\" style=\"text-align:left;\"",
-                        "content" => b_content,
-                      })
-      end
+        def extract_stage(bibdata)
+          stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
+          return nil if stages.empty?
 
-      def extract_designation_name(designation)
-        expr = designation.expression
-        if expr.is_a?(Metanorma::Iso::Document::Terms::TermExpression) && expr.name
-          names = Array(expr.name)
-          text = names.map { |n| extract_name_text(n) }.join
-          return text unless text.strip.empty?
+          en_stage = stages.find do |s|
+            lang = safe_attr(s, :language)
+            lang == "en" if lang
+          end
+          return Array(en_stage.value).join.strip if en_stage&.value
+
+          seen = Set.new
+          stage_text = stages.filter_map do |s|
+            val = Array(s.value).join.strip
+            down = val.downcase
+            next if seen.include?(down)
+
+            seen << down
+            val.empty? ? nil : val
+          end.compact.join(" ")
+          stage_text.empty? ? nil : stage_text
         end
 
-        texts = safe_attr(designation, :text)
-        if texts
-          joined = texts.is_a?(Array) ? texts.join : texts.to_s
-          return joined unless joined.strip.empty?
+        # ISO unpublished stages are 00-59 (front_id: /^[0-5]/); the first
+        # numeric stage element decides.
+        def cover_draft_stage?(bibdata)
+          stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
+          code = stages.filter_map { |s| Array(s.value).join.strip }
+            .find { |val| /\A\d/.match?(val) }
+          !code.nil? && /^[0-5]/.match?(code)
         end
 
-        nil
-      end
+        def extract_doctype(bibdata)
+          return nil unless bibdata.is_a?(Metanorma::Iso::Document::Metadata::IsoBibliographicItem)
 
-      def extract_name_text(name_el)
-        return name_el.to_s unless name_el.is_a?(Lutaml::Model::Serializable)
+          ext = bibdata.ext
+          return nil unless ext
 
-        texts = safe_attr(name_el, :text)
-        if texts
-          joined = texts.is_a?(Array) ? texts.join : texts.to_s
-          return joined unless joined.strip.empty?
+          doctypes = ext.doctype_element
+          return nil unless doctypes && !doctypes.empty?
+
+          en_dt = doctypes.find do |d|
+            lang = safe_attr(d, :language)
+            lang == "en" if lang
+          end
+          return en_dt.value.to_s if en_dt&.value
+
+          dt = doctypes.first
+          val = dt&.value.to_s
+          val.strip.empty? ? nil : val
         end
 
-        ""
-      end
+        # --- Top-level document rendering ---
 
-      def render_term_definition(definition)
-        return nil unless definition
+        def render_document(doc, **_opts)
+          parts = []
+          parts << (render_coverpage(doc) || "")
+          parts << (render_boilerplate_section(doc) || "")
 
-        parts = []
-        rendered = false
+          parts << (render(doc.preface) || "") if doc.preface
+          parts << (render_doc_title(doc) || "")
 
-        vd = safe_attr(definition,
-                       :verbal_definition) || safe_attr(definition,
-                                                        :verbalexpression)
-        if vd
-          vd_p = safe_attr(vd, :p) || safe_attr(vd, :paragraph)
-          vd_p&.each { |para| parts << (render_paragraph(para) || "") }
-          vd.ul&.each { |ul| parts << (render_unordered_list(ul) || "") }
-          vd.ol&.each { |ol| parts << (render_ordered_list(ol) || "") }
-          rendered = true
+          all_items = collect_document_children(doc)
+          all_items.each do |node|
+            next if node.is_a?(String)
+            next if is_title_element?(node, doc.sections)
+
+            parts << (render(node) || "")
+          end
+
+          parts << (render_footnotes_section || "")
+
+          render_liquid("_main_content.html.liquid", {
+                          "content" => parts.join,
+                        })
         end
 
-        p_children = safe_attr(definition, :p)
-        if !rendered && p_children && !p_children.empty?
-          p_children.each { |para| parts << (render_paragraph(para) || "") }
-          rendered = true
+        # --- Cover page ---
+
+        def render_coverpage(doc)
+          bibdata = doc.bibdata
+          return "" unless bibdata
+
+          logos = publisher_logos_html(doc) || []
+          doctype = extract_doctype(bibdata)
+          title_text = cover_title(bibdata, "en")
+          title_fr = cover_title(bibdata, "fr")
+          # Amendments carry their own title line ("AMENDMENT 1: …") under
+          # each language's title on the isodoc titlepage.
+          title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
+          title_fr = [title_fr, amendment_title_line(bibdata, "fr")].compact.join(" ")
+
+          # isodoc titlepage parity: the "<abbr> stage" cover line is
+          # draft-only — a published document (stage 60 and above) carries
+          # no stage line on the cover.
+          stage_text = if cover_draft_stage?(bibdata)
+                         stage_abbr = bibdata.cover_stage_abbreviation.to_s
+                         stage_abbr.empty? ? extract_stage(bibdata) : "#{stage_abbr} stage"
+                       end
+
+          # The bibdata model itself: its lutaml-model auto-Drop (with the
+          # model's `liquid` mappings) serves every cover identity fact.
+          render_liquid("_standard_cover.html.liquid", {
+                          "publisher_logos" => logos,
+                          "cover" => bibdata,
+                          "doctype" => doctype,
+                          "title" => title_text,
+                          "title_fr" => title_fr,
+                          "stage" => stage_text,
+                        })
         end
 
-        unless rendered
-          parts << (render_ordered_content(definition) || "")
+        def amendment_title_line(bibdata, language)
+          localized = bibdata.title_for(language)
+          return nil unless localized.is_a?(Metanorma::Iso::Document::Metadata::IsoLocalizedTitle)
+
+          amd = localized.title_amd&.value.to_s
+          return nil if amd.strip.empty?
+
+          prefix = localized.title_amendment_prefix&.value.to_s
+          prefix.empty? ? amd : "#{prefix}: #{amd}"
         end
-        parts.join
-      end
 
-      # --- Boilerplate rendering ---
+        def cover_title(bibdata, language)
+          titles = safe_attr(bibdata, :titles)
+          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-      def render_boilerplate(boilerplate, **_opts)
-        return nil unless boilerplate
+          title = bibdata.title_for(language)
+          return nil unless title
 
-        parts = []
-        parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
-        parts << (render_boilerplate_items(boilerplate.license_statement) || "")
-        parts << (render_boilerplate_items(boilerplate.legal_statement) || "")
-        parts << (render_boilerplate_items(boilerplate.feedback_statement) || "")
-        parts << (render_boilerplate_items(boilerplate.clause) || "")
+          if title.is_a?(Metanorma::Iso::Document::Metadata::AbstractTitle) && title.value
+            title.value.to_s
+          else
+            title.to_s
+          end
+        end
 
-        render_liquid("_boilerplate.html.liquid", content: parts.join)
-      end
+        def render_doc_title(doc)
+          bibdata = doc.bibdata
+          return nil unless bibdata
 
-      def render_boilerplate_items(items)
-        return nil unless items
+          titles = safe_attr(bibdata, :titles)
+          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-        Array(items).filter_map { |item| render_boilerplate_clause(item) }.join
-      end
+          en_title = bibdata.title_for("en")
+          return nil unless en_title
 
-      def render_boilerplate_clause(item)
-        return nil unless item
-        return nil unless item.is_a?(Lutaml::Model::Serializable)
+          render_liquid("_standard_doc_title.html.liquid", {
+                          "title" => en_title.to_s,
+                        })
+        end
 
-        inner = safe_attr(item, :subsection)
-        targets = if inner && !Array(inner).empty?
-                    Array(inner)
+        def render_boilerplate_section(doc)
+          return nil unless doc.boilerplate
+
+          content = render(doc.boilerplate)
+          render_liquid("_prefatory_section.html.liquid", {
+                          "content" => content,
+                        })
+        end
+
+        def render_foreword(fw, level: 1, **_opts)
+          attrs = element_attrs(id: safe_attr(fw, :id))
+          title = safe_attr(fw, :fmt_title) || safe_attr(fw, :title)
+          parts = []
+          if title
+            fw_id = safe_attr(fw, :id)
+            title_content = render_mixed_inline(title)
+            register_toc_entry(id: fw_id, level: level,
+                               text: extract_plain_text(title))
+            parts << render_liquid("_heading.html.liquid", {
+                                     "tag" => "h1",
+                                     "class_attr" => " class=\"foreword-title\"",
+                                     "content" => title_content,
+                                   })
+          end
+          parts << (render_ordered_content(fw) || "")
+          render_liquid("_element.html.liquid", "tag" => "div",
+                                                "extra_attrs" => attrs, "content" => parts.join)
+        end
+
+        def render_abstract(section, level: 1, **_opts)
+          attrs = element_attrs(id: safe_attr(section, :id))
+          title = safe_attr(section, :fmt_title) || safe_attr(section, :title)
+          parts = []
+          if title
+            sec_id = safe_attr(section, :id)
+            title_content = render_mixed_inline(title)
+            register_toc_entry(id: sec_id, level: level,
+                               text: extract_plain_text(title))
+            parts << render_liquid("_heading.html.liquid", {
+                                     "tag" => "h1",
+                                     "class_attr" => " class=\"intro-title\"",
+                                     "content" => title_content,
+                                   })
+          end
+          parts << (render_ordered_content(section) || "")
+          render_liquid("_element.html.liquid", "tag" => "div",
+                                                "extra_attrs" => attrs, "content" => parts.join)
+        end
+
+        # --- Main sections rendering ---
+
+        def render_sections(sections, **_opts)
+          children = collect_ordered_children(sections)
+          parts = []
+          children.each do |node|
+            next if node.is_a?(String)
+            next if is_title_element?(node, sections)
+
+            parts << (render(node, level: 1) || "")
+          end
+          parts.join
+        end
+
+        # --- Clause rendering ---
+
+        def render_clause(clause, level: 1, **_opts)
+          attrs = element_attrs(id: safe_attr(clause, :id))
+          title = render_title(clause, level)
+          content = render_ordered_content(clause, level)
+          render_liquid("_element.html.liquid", "tag" => "div",
+                                                "extra_attrs" => attrs, "content" => "#{title}#{content}")
+        end
+
+        # --- Annex rendering ---
+
+        def render_annex(annex, level: 1, **_opts)
+          attrs = element_attrs(id: safe_attr(annex, :id), class: "section-sub")
+          title = render_annex_title(annex, level)
+          content = render_ordered_content(annex, level)
+          render_liquid("_element.html.liquid", "tag" => "div",
+                                                "extra_attrs" => attrs, "content" => "#{title}#{content}")
+        end
+
+        def render_annex_title(annex, level)
+          title_element = safe_attr(annex, :fmt_title) || safe_attr(annex, :title)
+          return nil unless title_element
+
+          annex_id = safe_attr(annex, :id)
+          title_content = render_mixed_inline(title_element)
+          register_toc_entry(id: annex_id, level: level,
+                             text: extract_plain_text(title_element))
+
+          h = "h#{[[level, 6].min, 1].max}"
+          render_liquid("_heading.html.liquid", {
+                          "tag" => h,
+                          "class_attr" => " class=\"annex-title\"",
+                          "content" => title_content,
+                        })
+        end
+
+        # --- Terms section rendering ---
+
+        def render_terms_section(terms, level: 1, **_opts)
+          attrs = element_attrs(id: safe_attr(terms, :id))
+          title = render_title(terms, level)
+          content = render_ordered_content(terms, level)
+          render_liquid("_element.html.liquid", "tag" => "div",
+                                                "extra_attrs" => attrs, "content" => "#{title}#{content}")
+        end
+
+        # --- ISO Term rendering ---
+
+        def render_term_designation(designation, type)
+          css_class = type == "deprecated" ? "term-deprecated" : "term-name"
+          name = extract_designation_name(designation)
+          inner = if name
+                    escape_html(name)
                   else
-                    [item]
+                    render_mixed_inline(designation) || ""
                   end
 
-        targets.filter_map do |section|
-          render_boilerplate_clause_content(section)
-        end.join
-      end
+          dfn_content = render_liquid("_element.html.liquid",
+                                      { "tag" => "dfn", "extra_attrs" => "",
+                                        "content" => inner })
+          b_content = render_liquid("_element.html.liquid",
+                                    { "tag" => "b", "extra_attrs" => "",
+                                      "content" => dfn_content })
 
-      def render_boilerplate_clause_content(section)
-        fmt_title = safe_attr(section, :fmt_title)
-        parts = []
-        # The copyright statement's title ("COPYRIGHT PROTECTED DOCUMENT")
-        # is visible text in the native render — headings are the one
-        # boilerplate child that must not be skipped. Rendered directly
-        # (not through render_title) so it stays out of the TOC.
-        title = safe_attr(section, :fmt_title) || safe_attr(section, :title)
-        if title && !Array(title).empty?
-          parts << render_liquid("_heading.html.liquid", tag: "h1",
-                                                 class_attr: "",
-                                                 content: render_mixed_inline(title))
-        end
-        section.each_mixed_content do |child|
-          next if child.is_a?(String)
-          next if is_title_element?(child, section)
-          next if child.equal?(fmt_title)
-
-          parts << (render(child) || "")
-        end
-        parts.join
-      end
-
-      # --- Helpers ---
-
-      def render_title(section, level)
-        title_element = safe_attr(section,
-                                  :fmt_title) || safe_attr(section, :title)
-        return nil unless title_element
-
-        section_id = safe_attr(section, :id)
-        title_content = render_mixed_inline(title_element)
-        register_toc_entry(id: section_id, level: level,
-                           text: extract_plain_text(title_element))
-
-        h = "h#{[[level, 6].min, 1].max}"
-        render_liquid("_heading.html.liquid", tag: h, class_attr: "",
-                                              content: title_content)
-      end
-
-      def collect_document_children(doc)
-        items = []
-
-        if doc.sections
-          section_children = collect_ordered_children(doc.sections)
-          title_rendered = !render_doc_title(doc).to_s.empty?
-          section_children.reject! do |node|
-            next false unless node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
-
-            title_rendered || !title_paragraph?(node)
+          if type == "deprecated"
+            b_content = render_liquid("_element.html.liquid",
+                                      { "tag" => "del", "extra_attrs" => "",
+                                        "content" => b_content })
           end
-          items.concat(section_children)
+
+          render_liquid("_element.html.liquid", {
+                          "tag" => "p",
+                          "extra_attrs" => " class=\"#{css_class}\" style=\"text-align:left;\"",
+                          "content" => b_content,
+                        })
         end
 
-        doc.bibliography&.references&.each { |r| items << r }
-        doc.annex&.each { |a| items << a }
+        def extract_designation_name(designation)
+          expr = designation.expression
+          if expr.is_a?(Metanorma::Iso::Document::Terms::TermExpression) && expr.name
+            names = Array(expr.name)
+            text = names.map { |n| extract_name_text(n) }.join
+            return text unless text.strip.empty?
+          end
 
-        items.compact!
-        sort_by_displayorder(items)
-      end
+          texts = safe_attr(designation, :text)
+          if texts
+            joined = texts.is_a?(Array) ? texts.join : texts.to_s
+            return joined unless joined.strip.empty?
+          end
 
-      def title_paragraph?(node)
-        safe_attr(node, :class_attr).to_s.start_with?("zzSTDTitle")
-      end
+          nil
+        end
 
-      def publisher_logos_html(_doc)
-        publisher_logo_spans(slot: "cover", height: 48, span_class: "cover-logo")
-      end
-    end    end
+        def extract_name_text(name_el)
+          return name_el.to_s unless name_el.is_a?(Lutaml::Model::Serializable)
+
+          texts = safe_attr(name_el, :text)
+          if texts
+            joined = texts.is_a?(Array) ? texts.join : texts.to_s
+            return joined unless joined.strip.empty?
+          end
+
+          ""
+        end
+
+        def render_term_definition(definition)
+          return nil unless definition
+
+          parts = []
+          rendered = false
+
+          vd = safe_attr(definition,
+                         :verbal_definition) || safe_attr(definition,
+                                                          :verbalexpression)
+          if vd
+            vd_p = safe_attr(vd, :p) || safe_attr(vd, :paragraph)
+            vd_p&.each { |para| parts << (render_paragraph(para) || "") }
+            vd.ul&.each { |ul| parts << (render_unordered_list(ul) || "") }
+            vd.ol&.each { |ol| parts << (render_ordered_list(ol) || "") }
+            rendered = true
+          end
+
+          p_children = safe_attr(definition, :p)
+          if !rendered && p_children && !p_children.empty?
+            p_children.each { |para| parts << (render_paragraph(para) || "") }
+            rendered = true
+          end
+
+          unless rendered
+            parts << (render_ordered_content(definition) || "")
+          end
+          parts.join
+        end
+
+        # --- Boilerplate rendering ---
+
+        def render_boilerplate(boilerplate, **_opts)
+          return nil unless boilerplate
+
+          parts = []
+          parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
+          parts << (render_boilerplate_items(boilerplate.license_statement) || "")
+          parts << (render_boilerplate_items(boilerplate.legal_statement) || "")
+          parts << (render_boilerplate_items(boilerplate.feedback_statement) || "")
+          parts << (render_boilerplate_items(boilerplate.clause) || "")
+
+          render_liquid("_boilerplate.html.liquid", content: parts.join)
+        end
+
+        def render_boilerplate_items(items)
+          return nil unless items
+
+          Array(items).filter_map { |item| render_boilerplate_clause(item) }.join
+        end
+
+        def render_boilerplate_clause(item)
+          return nil unless item
+          return nil unless item.is_a?(Lutaml::Model::Serializable)
+
+          inner = safe_attr(item, :subsection)
+          targets = if inner && !Array(inner).empty?
+                      Array(inner)
+                    else
+                      [item]
+                    end
+
+          targets.filter_map do |section|
+            render_boilerplate_clause_content(section)
+          end.join
+        end
+
+        def render_boilerplate_clause_content(section)
+          fmt_title = safe_attr(section, :fmt_title)
+          parts = []
+          # The copyright statement's title ("COPYRIGHT PROTECTED DOCUMENT")
+          # is visible text in the native render — headings are the one
+          # boilerplate child that must not be skipped. Rendered directly
+          # (not through render_title) so it stays out of the TOC.
+          title = safe_attr(section, :fmt_title) || safe_attr(section, :title)
+          if title && !Array(title).empty?
+            parts << render_liquid("_heading.html.liquid", tag: "h1",
+                                                           class_attr: "",
+                                                           content: render_mixed_inline(title))
+          end
+          section.each_mixed_content do |child|
+            next if child.is_a?(String)
+            next if is_title_element?(child, section)
+            next if child.equal?(fmt_title)
+
+            parts << (render(child) || "")
+          end
+          parts.join
+        end
+
+        # --- Helpers ---
+
+        def render_title(section, level)
+          title_element = safe_attr(section,
+                                    :fmt_title) || safe_attr(section, :title)
+          return nil unless title_element
+
+          section_id = safe_attr(section, :id)
+          title_content = render_mixed_inline(title_element)
+          register_toc_entry(id: section_id, level: level,
+                             text: extract_plain_text(title_element))
+
+          h = "h#{[[level, 6].min, 1].max}"
+          render_liquid("_heading.html.liquid", tag: h, class_attr: "",
+                                                content: title_content)
+        end
+
+        def collect_document_children(doc)
+          items = []
+
+          if doc.sections
+            section_children = collect_ordered_children(doc.sections)
+            title_rendered = !render_doc_title(doc).to_s.empty?
+            section_children.reject! do |node|
+              next false unless node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
+
+              title_rendered || !title_paragraph?(node)
+            end
+            items.concat(section_children)
+          end
+
+          doc.bibliography&.references&.each { |r| items << r }
+          doc.annex&.each { |a| items << a }
+
+          items.compact!
+          sort_by_displayorder(items)
+        end
+
+        def title_paragraph?(node)
+          safe_attr(node, :class_attr).to_s.start_with?("zzSTDTitle")
+        end
+
+        def publisher_logos_html(_doc)
+          # Cover marks resolve through the shared records engine: the slot
+          # draws exactly the (use × style) combos the theme's logo_slots
+          # declare, every style emitted as a tagged span for CSS to select.
+          # Misses skip the slot with a typed diagnostic.
+          publisher_logo_spans(slot: "cover", height: 48,
+                               span_class: "cover-logo")
+        end
+      end 
+    end
   end
 end

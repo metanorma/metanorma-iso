@@ -15,6 +15,10 @@ module Metanorma
                  rule: "technical committee subdivisions use subtypes TC, PC, JTC, JPC",
                  source: :directives, directives: "12.5.2",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           ALLOWED_SUBTYPES = %w[TC PC JTC JPC].freeze
 
