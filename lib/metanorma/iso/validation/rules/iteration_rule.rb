@@ -17,6 +17,10 @@ module Metanorma
           policy category: "Document structure",
                  rule: "bibdata/status/iteration must be a number",
                  source: :directives, mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           def applicable?(context)
             !context.root.nil? && context.state&.document

@@ -17,6 +17,10 @@ module Metanorma
                  rule: "titles must not name the document type",
                  source: :directives, directives: "11.5.2",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           DOCTYPE_WORDS_REGEX = /International\sStandard | Technical\sSpecification |
             Publicly\sAvailable\sSpecification | Technical\sReport | Guide /xi.freeze

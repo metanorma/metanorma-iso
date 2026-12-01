@@ -20,6 +20,10 @@ module Metanorma
                  rule: "the Foreword is a mandatory element",
                  source: :directives, directives: "12.3",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           def applicable?(context)
             !context.root.nil? && !context.root.preface.nil?

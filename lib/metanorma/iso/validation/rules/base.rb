@@ -21,6 +21,10 @@ module Metanorma
           POLICY_SOURCES = %i[house_style directives].freeze
           POLICY_MN_CATEGORIES = %i[style structure references].freeze
 
+          # The empty exemption list returned by {exempt_doctypes} when a
+          # rule class declares none.
+          DEFAULT_EXEMPT_DOCTYPES = [].freeze
+
           class << self
             # Mark a class as abstract — RuleRegistry skips abstract
             # classes when discovering runnable rules. Used by StyleRule
@@ -91,6 +95,36 @@ module Metanorma
             # declares none.
             def policy_metadata
               @policy_metadata
+            end
+
+            # Declare the document types the rule does NOT apply to
+            # (issue metanorma-pdfa#130). Rules that enforce the
+            # full-standard structure contract — the Scope clause, the
+            # Normative references, the Terms clause, the section
+            # sequencing — legitimately fail on amendments and technical
+            # corrigenda, which are not freestanding standards. Such rules
+            # declare the amendment doctypes and the engine
+            # ({ModelValidator}) skips them when the document's doctype
+            # matches:
+            #
+            #   exempt_doctypes "amendment", "technical-corrigendum"
+            #
+            # Declarations accumulate across calls and the accumulated
+            # list is frozen. The default is the empty list. This is a
+            # per-class declaration: it does not inherit, so a subclass
+            # of an exempt rule must decide for itself (the audit spec
+            # keeps structure rules honest). The engine consults the
+            # class-level list — declare it on the rule class, never on
+            # instances.
+            def exempt_doctypes(*types)
+              if types.empty?
+                return @exempt_doctypes if instance_variable_defined?(:@exempt_doctypes) && @exempt_doctypes
+
+                return DEFAULT_EXEMPT_DOCTYPES
+              end
+
+              declared = instance_variable_defined?(:@exempt_doctypes) ? @exempt_doctypes : []
+              @exempt_doctypes = (declared + types.map(&:to_s)).uniq.freeze
             end
 
             private

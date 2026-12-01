@@ -14,6 +14,10 @@ module Metanorma
                  rule: "subpart numbering is valid only on IEC documents",
                  source: :directives, directives: "11.4",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           SUBPART_PATTERN = /-\d+-\d+/.freeze
 

@@ -94,12 +94,25 @@ module Metanorma
 
             instances.flat_map do |rule|
               next [] unless rule.applicable?(context)
+              next [] if doctype_exempt?(rule, context)
 
               rule.check(context)
             rescue StandardError => e
               warn "Metanorma::Iso::ModelValidator: rule #{rule.class} raised: #{e.message}"
               []
             end
+          end
+
+          # Engine enforcement of the document-type exemption declared via
+          # {Rules::Base.exempt_doctypes} (issue metanorma-pdfa#130): rules
+          # that enforce the full-standard structure contract declare the
+          # amendment doctypes and are skipped for those documents. A state
+          # without a doctype exempts nothing.
+          def doctype_exempt?(rule, context)
+            doctype = context.state&.doctype
+            return false unless doctype
+
+            rule.class.exempt_doctypes.include?(doctype.to_s)
           end
 
           def reporter_for(output_format)

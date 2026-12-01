@@ -15,6 +15,10 @@ module Metanorma
           policy category: "Document structure",
                  rule: "no clause or annex without content beyond its title; note-only clauses are forbidden",
                  source: :house_style, mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           # Attribute names whose presence makes a clause non-empty.
           # Layout-only children (pagebreak, bookmark, columnbreak,
