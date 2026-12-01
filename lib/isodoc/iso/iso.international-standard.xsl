@@ -5346,7 +5346,19 @@
 		</xsl:choose>
 	</xsl:template>
 
-	<xsl:template name="insertHeaderEven">
+	<xsl:template name="insertHeaderEven"><!-- for override feature, don't remove -->
+		<xsl:param name="num"/>
+		<xsl:param name="is_header">true</xsl:param>
+		<xsl:param name="border_around_page">false</xsl:param>
+		<xsl:param name="header_region_name">header-even</xsl:param>
+		<xsl:call-template name="insertHeaderEvenISO">
+			<xsl:with-param name="num" select="$num"/>
+			<xsl:with-param name="is_header" select="$is_header"/>
+			<xsl:with-param name="border_around_page" select="$border_around_page"/>
+			<xsl:with-param name="header_region_name" select="$header_region_name"/>
+		</xsl:call-template>
+	</xsl:template>
+	<xsl:template name="insertHeaderEvenISO">
 		<xsl:param name="num"/>
 		<xsl:param name="is_header">true</xsl:param>
 		<xsl:param name="border_around_page">false</xsl:param>
@@ -5399,8 +5411,14 @@
 				</xsl:choose>
 			</fo:block-container>
 		</fo:static-content>
-	</xsl:template> <!-- END: insertHeaderEven -->
-	<xsl:template name="insertHeaderFirst">
+	</xsl:template> <!-- END: insertHeaderEvenISO -->
+	<xsl:template name="insertHeaderFirst"><!-- for override feature, don't remove -->
+		<xsl:param name="num"/>
+		<xsl:call-template name="insertHeaderFirstISO">
+			<xsl:with-param name="num" select="$num"/>
+		</xsl:call-template>
+	</xsl:template>
+	<xsl:template name="insertHeaderFirstISO">
 		<xsl:param name="num"/>
 		<xsl:variable name="ISOnumber" select="$variables/mnx:doc[@num = $num]/ISOnumber"/>
 		<xsl:variable name="doctype" select="$variables/mnx:doc[@num = $num]/doctype"/>
@@ -5498,8 +5516,18 @@
 				</xsl:otherwise>
 			</xsl:choose>
 		</fo:static-content>
-	</xsl:template> <!-- END: insertHeaderFirst -->
-	<xsl:template name="insertHeaderOdd">
+	</xsl:template> <!-- END: insertHeaderFirstISO -->
+	<xsl:template name="insertHeaderOdd"><!-- for override feature, don't remove -->
+		<xsl:param name="num"/>
+		<xsl:param name="is_header">true</xsl:param>
+		<xsl:param name="border_around_page">false</xsl:param>
+		<xsl:call-template name="insertHeaderOddISO">
+			<xsl:with-param name="num" select="$num"/>
+			<xsl:with-param name="is_header" select="$is_header"/>
+			<xsl:with-param name="border_around_page" select="$border_around_page"/>
+		</xsl:call-template>
+	</xsl:template>
+	<xsl:template name="insertHeaderOddISO">
 		<xsl:param name="num"/>
 		<xsl:param name="is_header">true</xsl:param>
 		<xsl:param name="border_around_page">false</xsl:param>
@@ -5543,7 +5571,7 @@
 				</xsl:choose>
 			</fo:block-container>
 		</fo:static-content>
-	</xsl:template> <!-- END: insertHeaderOdd -->
+	</xsl:template> <!-- END: insertHeaderOddISO -->
 
 	<xsl:template name="insertHeader1951">
 		<xsl:param name="num"/>
@@ -5650,7 +5678,17 @@
 			</fo:block-container>
 		</fo:static-content>
 	</xsl:template> <!-- END: insertFooterFirst1972_1998 -->
-	<xsl:template name="insertFooterEven">
+	<xsl:template name="insertFooterEven"><!-- to override feature, don't remove -->
+		<xsl:param name="num"/>
+		<xsl:param name="font-weight" select="'bold'"/>
+		<xsl:param name="insert_footer_last">true</xsl:param>
+		<xsl:call-template name="insertFooterEvenISO">
+			<xsl:with-param name="num" select="$num"/>
+			<xsl:with-param name="font-weight" select="$font-weight"/>
+			<xsl:with-param name="insert_footer_last" select="$insert_footer_last"/>
+		</xsl:call-template>
+	</xsl:template>
+	<xsl:template name="insertFooterEvenISO">
 		<xsl:param name="num"/>
 		<xsl:param name="font-weight" select="'bold'"/>
 		<xsl:param name="insert_footer_last">true</xsl:param>
@@ -5719,8 +5757,16 @@
 				</fo:block-container>
 			</fo:static-content>
 		</xsl:if>
-	</xsl:template> <!-- END: insertFooterEven -->
-	<xsl:template name="insertFooterOdd">
+	</xsl:template> <!-- END: insertFooterEvenISO -->
+	<xsl:template name="insertFooterOdd"><!-- for override feature, don't remove -->
+		<xsl:param name="num"/>
+		<xsl:param name="font-weight" select="'bold'"/>
+		<xsl:call-template name="insertFooterOddISO">
+			<xsl:with-param name="num" select="$num"/>
+			<xsl:with-param name="font-weight" select="$font-weight"/>
+		</xsl:call-template>
+	</xsl:template>
+	<xsl:template name="insertFooterOddISO">
 		<xsl:param name="num"/>
 		<xsl:param name="font-weight" select="'bold'"/>
 		<xsl:variable name="copyrightText" select="$variables/mnx:doc[@num = $num]/copyrightText"/>
@@ -5777,7 +5823,7 @@
 				</xsl:choose>
 			</fo:block-container>
 		</fo:static-content>
-	</xsl:template> <!-- END: insertFooterOdd -->
+	</xsl:template> <!-- END: insertFooterOddISO -->
 	<xsl:template name="insertFooter1951">
 		<xsl:param name="num"/>
 		<xsl:param name="insert_footer_last">false</xsl:param>
