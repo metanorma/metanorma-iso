@@ -171,7 +171,7 @@ module IsoDoc
         super
       end
 
-      def twitter_cldr_localiser_symbols
+      def number_formatter_symbols
         { group: "&#xA0;", fraction_group: "&#xA0;",
           fraction_group_digits: 3, decimal: "," }
       end
