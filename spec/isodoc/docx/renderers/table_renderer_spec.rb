@@ -298,6 +298,14 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::TableRenderer do
         .to all(eq(["single", 4]))
     end
 
+    it "uses the full text width for a table without a width" do
+      table = convert_table(plain_table)
+      width = table.properties.table_width
+
+      expect([width.type, width.w, table.grid.columns.sum(&:width)])
+        .to eq(["dxa", 10204, 10204])
+    end
+
     it "sizes columns by their content, not equally" do
       widths = convert_table(plain_table).grid.columns.map(&:width)
 
