@@ -64,6 +64,8 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
       "editorial" => "NOTE",
       "safety-precautions" => "WARNING",
       "warning" => "WARNING",
+      "Warning" => "WARNING",
+      "CAUTION" => "WARNING",
       nil => "NOTE",
     }.each do |type, designation|
       context "with #{type || 'no'} type" do

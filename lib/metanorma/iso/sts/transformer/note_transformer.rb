@@ -30,7 +30,7 @@ module Metanorma
 
           def warning_admonition?(source)
             source.is_a?(admonition_block_class) &&
-              WARNING_TYPES.include?(attribute_string(source, :type))
+              WARNING_TYPES.include?(attribute_string(source, :type)&.downcase)
           end
         end
       end
