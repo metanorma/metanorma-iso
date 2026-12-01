@@ -14,6 +14,10 @@ module Metanorma
                  rule: "a Symbols and Abbreviated Terms section may only contain a definition list",
                  source: :directives, directives: "17.5",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           def applicable?(context)
             !context.root.nil?

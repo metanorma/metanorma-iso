@@ -15,6 +15,10 @@ module Metanorma
                  rule: "doctype must be a recognised ISO document type",
                  source: :directives, directives: "3.1",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           ALLOWED_DOCTYPES = %w[
             international-standard

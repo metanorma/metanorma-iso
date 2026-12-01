@@ -24,6 +24,10 @@ module Metanorma
                  rule: "EN and FR title components must be symmetric",
                  source: :directives, directives: "11",
                  mn_category: :structure
+          # Amendments and technical corrigenda are not freestanding
+          # standards; the full-standard structure contract does not
+          # apply to them (metanorma/metanorma-pdfa#130).
+          exempt_doctypes "amendment", "technical-corrigendum"
 
           COMPONENTS = %w[title-intro title-main title-part].freeze
           MISSING_CODE_BY_COMPONENT_AND_LANG = {
