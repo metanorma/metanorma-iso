@@ -59,7 +59,7 @@ Private input and output files must stay out of this repository.
 
 | Point | Reproduction recorded in P4-001 | Ruling and downstream gate |
 |---|---|---|
-| 1 — Cover | DOC/DOCX title structure differs on the DIS fixture; PDF was not built. | **Cited ruling for PDF:** matching PDF cover styling is not required. **Escalated for DOC/DOCX:** split DIS title versus the accepted DOC title treatment needs a matching-stage submitted artifact. Keep any fix for this remaining cover difference blocked. |
+| 1 — Cover | DOC/DOCX title structure differs on the DIS fixture; PDF was not built. | **Cited ruling for PDF:** matching PDF cover styling is not required. **Decided for DOC/DOCX:** retain the DIS template's split CoverTitleA1/CoverTitleA2 title under the 2026-11-18 style rule. |
 | 2 — Header/footer alignment | **Did not reproduce** in the inspected DIS fixture markup: both outputs have alternating left/right headers and left-aligned copyright footer paragraphs. | No fixture-based fix. The centred DIS template conflicts with that output; the reference choice for [#1839](https://github.com/metanorma/metanorma-iso/issues/1839) remains **escalated**. Keep further alignment changes blocked pending the evidence below. |
 | 4 — Copyright after cover | **Did not reproduce** for the reported boxed, justified DOCX: both outputs are blue; DOCX is left-aligned and unboxed. | No fixture-based fix. Historical template styles differ from the current patched templates; the reference choice for [#1840](https://github.com/metanorma/metanorma-iso/issues/1840) remains **escalated**. Keep further colour/alignment/box changes blocked pending the evidence below. |
 
@@ -86,11 +86,7 @@ but no accepted matching-stage submission was compared. The older CD cover
 measurements in [P2-007](P2-007-cover-page-structure.md) concern a different
 stage and do not settle this DIS/IS choice.
 
-**Escalation to Ronald:** retain the split title and template formatting above,
-or adopt the combined-title treatment from a verified accepted DIS/IS MHTML
-submission? Supply that artifact, its matching presentation XML/source revision
-and stage, or explicitly rule on the conflict. PDF imitation is already ruled
-out. Do not change cover styles based only on the fixture difference.
+Decided 2026-12-01 under the 2026-11-18 style rule: keep the template's split title. Reopen only if an accepted DIS/IS submission of the matching stage shows a different template-defined treatment.
 
 ## 2 — Headers and footers: conflicting alignment references
 
