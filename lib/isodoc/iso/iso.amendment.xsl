@@ -8374,13 +8374,20 @@
 		<xsl:param name="bitmap_width" select="$pageWidth"/>
 		<xsl:choose>
 			<xsl:when test="*[local-name() = 'svg'] or java:endsWith(java:java.lang.String.new(@src), '.svg')">
-				<fo:instream-foreign-object fox:alt-text="Image Front" fox:placement="Block">
+				<fo:instream-foreign-object fox:placement="Block">
 					<xsl:attribute name="content-height"><xsl:value-of select="$svg_content_height"/>mm</xsl:attribute>
+					<xsl:call-template name="addAltText">
+						<xsl:with-param name="name">Image Front</xsl:with-param>
+					</xsl:call-template>
 					<xsl:call-template name="getSVG"/>
 				</fo:instream-foreign-object>
 			</xsl:when>
 			<xsl:when test="starts-with(@src, 'data:application/pdf;base64')">
-				<fo:external-graphic src="{@src}" fox:alt-text="Image Front" fox:placement="Block"/>
+				<fo:external-graphic src="{@src}" fox:placement="Block">
+					<xsl:call-template name="addAltText">
+						<xsl:with-param name="name">Image Front</xsl:with-param>
+					</xsl:call-template>
+				</fo:external-graphic>
 			</xsl:when>
 			<xsl:otherwise> <!-- bitmap image -->
 				<xsl:variable name="coverimage_src" select="normalize-space(@src)"/>
@@ -8390,7 +8397,11 @@
 							<xsl:with-param name="src" select="$coverimage_src"/>
 						</xsl:call-template>
 					</xsl:variable>
-					<fo:external-graphic src="{$coverpage}" width="{$bitmap_width}mm" content-height="scale-to-fit" scaling="uniform" fox:alt-text="Image Front" fox:placement="Block"/>
+					<fo:external-graphic src="{$coverpage}" width="{$bitmap_width}mm" content-height="scale-to-fit" scaling="uniform" fox:placement="Block">
+						<xsl:call-template name="addAltText">
+							<xsl:with-param name="name">Image Front</xsl:with-param>
+						</xsl:call-template>
+					</fo:external-graphic>
 				</xsl:if>
 			</xsl:otherwise>
 		</xsl:choose>
