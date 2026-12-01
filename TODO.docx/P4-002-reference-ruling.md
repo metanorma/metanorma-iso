@@ -61,7 +61,7 @@ Private input and output files must stay out of this repository.
 |---|---|---|
 | 1 — Cover | DOC/DOCX title structure differs on the DIS fixture; PDF was not built. | **Cited ruling for PDF:** matching PDF cover styling is not required. **Escalated for DOC/DOCX:** split DIS title versus the accepted DOC title treatment needs a matching-stage submitted artifact. Keep any fix for this remaining cover difference blocked. |
 | 2 — Header/footer alignment | **Did not reproduce** in the inspected DIS fixture markup: both outputs have alternating left/right headers and left-aligned copyright footer paragraphs. | **Decided 2026-12-01:** Keep the current DOC-matching layout from 96c49337. See the Point 2 ruling below for the reopening criterion. |
-| 4 — Copyright after cover | **Did not reproduce** for the reported boxed, justified DOCX: both outputs are blue; DOCX is left-aligned and unboxed. | No fixture-based fix. Historical template styles differ from the current patched templates; the reference choice for [#1840](https://github.com/metanorma/metanorma-iso/issues/1840) remains **escalated**. Keep further colour/alignment/box changes blocked pending the evidence below. |
+| 4 — Copyright after cover | **Did not reproduce** for the reported boxed, justified DOCX: both outputs are blue; DOCX is left-aligned and unboxed. | Decided 2026-12-01 under the 2026-11-18 style rule: keep the current blue, left-aligned, unboxed treatment from 96c49337. Reopen only if an accepted DIS/IS submission of the same stage shows a different colour, alignment or border that the template defines. |
 
 These gates concern future fixes; they do not request reopening or reverting
 already-landed work. “Did not reproduce” applies only to the named fixture and
@@ -126,13 +126,7 @@ Both current templates place copyright after the cover section break (D p[7],
 S p[15]); P1-004 independently records the existing ordering fix. Page
 placement does not decide colour, justification or box treatment.
 
-**Escalation to Ronald (#1840):** for the verified DIS/IS stage, retain the
-current blue, left-aligned, unboxed DOC treatment, or follow the earlier
-boxed/justified DIS template treatment? For any pre-DIS follow-up, explicitly
-resolve S's style-versus-specimen difference too. Provide an accepted
-submission and matching source/stage, or an explicit owner choice covering
-style, alignment, colour and borders. Do not infer acceptance from the edits
-made in 96c49337 or copy S's direct-formatting box into D.
+Decided 2026-12-01 under the 2026-11-18 style rule: keep the current blue, left-aligned, unboxed treatment from 96c49337. Reopen only if an accepted DIS/IS submission of the same stage shows a different colour, alignment or border that the template defines.
 
 ## Verification
 
