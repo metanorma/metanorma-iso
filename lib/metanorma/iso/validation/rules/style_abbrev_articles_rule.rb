@@ -22,9 +22,12 @@ module Metanorma
                  rule: "use 'an' before an abbreviated term beginning with a vowel sound ('an ISO standard', 'an XML file')",
                  source: :house_style, mn_category: :style
 
+          # Consonant-letter-name initialisms (PDF "pee", JPG "jay",
+          # GPS "jee", UN "you") take "a" and are NOT listed; the list
+          # is strictly vowel-letter-name initialisms.
           LETTER_PRONOUNCED = %w[
-            GPS UN URN ERP HR SQL API ISO HTML XML RGB RPG SAP PDF
-            JPG RPM RSA SLA UML URL
+            GPS UN URN ERP HR SQL API ISO HTML XML RGB RPG SAP
+            RPM RSA SLA UML URL
           ].freeze
 
           A_ARTICLE_REGEX =
