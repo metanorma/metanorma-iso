@@ -60,7 +60,7 @@ Private input and output files must stay out of this repository.
 | Point | Reproduction recorded in P4-001 | Ruling and downstream gate |
 |---|---|---|
 | 1 — Cover | DOC/DOCX title structure differs on the DIS fixture; PDF was not built. | **Cited ruling for PDF:** matching PDF cover styling is not required. **Escalated for DOC/DOCX:** split DIS title versus the accepted DOC title treatment needs a matching-stage submitted artifact. Keep any fix for this remaining cover difference blocked. |
-| 2 — Header/footer alignment | **Did not reproduce** in the inspected DIS fixture markup: both outputs have alternating left/right headers and left-aligned copyright footer paragraphs. | **Decided 2026-12-01:** Keep the current DOC-matching layout from 96c49337. See the Point 2 ruling below for the reopening criterion. |
+| 2 — Header/footer alignment | **Did not reproduce** in the inspected DIS fixture markup: both outputs have alternating left/right headers and left-aligned copyright footer paragraphs. | No fixture-based fix. The centred DIS template conflicts with that output; the reference choice for [#1839](https://github.com/metanorma/metanorma-iso/issues/1839) remains **escalated**. Keep further alignment changes blocked pending the evidence below. |
 | 4 — Copyright after cover | **Did not reproduce** for the reported boxed, justified DOCX: both outputs are blue; DOCX is left-aligned and unboxed. | No fixture-based fix. Historical template styles differ from the current patched templates; the reference choice for [#1840](https://github.com/metanorma/metanorma-iso/issues/1840) remains **escalated**. Keep further colour/alignment/box changes blocked pending the evidence below. |
 
 These gates concern future fixes; they do not request reopening or reverting
@@ -111,7 +111,13 @@ colour. Section references in `word/document.xml`, resolved through
 `word/_rels/document.xml.rels`, determine which part applies; file numbers
 alone do not mean odd or even pages. Do not apply one global alignment to S.
 
-Decided 2026-12-01 under the 2026-11-18 style rule: keep the current DOC-matching layout from 96c49337. Reopen only if an accepted DIS/IS submission of the same stage shows a different layout that the template defines, for a named section and odd or even page.
+**Escalation to Ronald (#1839):** choose the centred, two-line DIS template
+layout or the alternating headers and outer-edge, one-line footer layout
+introduced by 96c49337 and observed in the fixture. A matching-stage accepted
+submission must identify the section and odd/even page being compared, with
+its style, direct alignment, tabs and PAGE-field position. Until then the
+current markup agreement supports non-reproduction only, not a conformance
+ruling. Peter's exact outputs are still needed for the reported discrepancy.
 
 ## 4 — Copyright: style versus direct formatting
 
