@@ -131,6 +131,11 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
           selector = 'span.cover-logo.cover-logo-color-light[aria-label="ISO logo"] > svg'
           expect(page.at_css(selector)&.[]("height")).to eq("48")
         end
+
+        it "renders the ISO logo in the header" do
+          selector = 'header span.brand-logo.brand-logo-color-light[aria-label="ISO logo"] > svg'
+          expect(page.at_css(selector)&.[]("height")).to eq("26")
+        end
       end
     end
   end
