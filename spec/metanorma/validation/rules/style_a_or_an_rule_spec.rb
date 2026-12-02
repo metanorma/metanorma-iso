@@ -55,7 +55,7 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleAOrAnRule do
     ))).to eq([])
   end
 
-  it "does not flag initialisms (StyleAbbrevArticlesRule's scope)" do
+  it "does not flag initialisms (out of scope: letter-name sounds are a grammar-model question)" do
     expect(rule.check(context_with(
       "a GPS receiver, an ISO standard, an XML file and a UN mandate"
     ))).to eq([])
