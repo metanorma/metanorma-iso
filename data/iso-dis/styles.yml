@@ -1363,6 +1363,8 @@ style_library:
         spacing:
           before: '240'
           after: '120'
+          line: '240'
+          line_rule: 'auto'
         alignment: center
         keep_next: true
         keep_lines: false
