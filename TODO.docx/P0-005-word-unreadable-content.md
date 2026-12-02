@@ -49,7 +49,9 @@ the documented one-process render (metanorma-iso v3.5.42 worktree, deps in
   other files … update the fields?" yes/no prompt on open. It is the
   deliberate `w:updateFields` set by the ToC builder so Word refreshes
   cached ToC page numbers; answering Yes refreshes, No keeps them. It is
-  not the corrupt-file dialog.
+  not the corrupt-file dialog. (Superseded in 3.5.44: `w:updateFields` is
+  dropped outright — c2f4e88e — Word auto-evaluates the ToC's PAGEREF
+  fields during on-open pagination either way, so the prompt is gone.)
 
 ### Strict OOXML (transitional schema) findings — none Word-blocking
 

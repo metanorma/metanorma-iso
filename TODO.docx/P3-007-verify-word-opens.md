@@ -44,7 +44,10 @@ Generated: `data/rice_fixed9.docx`
   may refer to other files. Do you want to update the fields in this
   document?" — driven by the deliberate `w:updateFields` from the ToC
   builder so Word refreshes cached ToC page numbers. Not a corruption
-  warning; answering either way opens the document.
+  warning; answering either way opens the document. (Superseded in
+  3.5.44: `w:updateFields` is dropped outright — c2f4e88e — because Word
+  auto-evaluates the ToC's PAGEREF fields during on-open pagination with
+  or without the flag, so the prompt no longer appears at all.)
 - Test-placement caveat for future manual runs: do not open test
   artifacts from `/tmp` — after answering Yes, macOS asks Word to grant
   access to /tmp, which Word cannot. Use a user folder (the baselines
