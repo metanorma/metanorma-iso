@@ -45,19 +45,38 @@ module Metanorma
             "style: digit '%s' in prose (write the numbers one to " \
             "nine as words)".freeze
 
-          # Unit tokens that license a digit, symbol-spaced or not.
-          # "in" (inch) is deliberately absent: it reads as the English
-          # word in prose ("3 in total") and its flag risk outweighs
-          # the exemption value.
-          UNIT_TOKENS = %w[
-            % µm mm cm dm m km ft yd s ms µs ns min h d t kHz MHz
-            GHz THz Hz kPa MPa GPa Pa mbar bar mol mL ml l L g kg mg
-            µg °C N kN MN A mA V mV W mW kW J kJ
-          ].freeze
+          # Unit tokens that license a digit, symbol-spaced or not: the
+          # Unitsdb-derived symbol set (every unit the registry knows,
+          # SI and non-SI alike), with the SI prefixes composing freely
+          # as the Brochure defines them ("3 kV", "3 MW", "3 µg"). The
+          # table is built once at autoload, like the currency rules'.
+          # UnitTokens (metanorma-iso#1963) replaces the hand list that
+          # flagged "3 MW" and "300 K" as style errors.
+          UNIT_GROUP = UnitTokens.all_symbols.map { |u| Regexp.escape(u) }
+                                   .sort_by(&:length).reverse.join("|").freeze
 
-          UNIT_GROUP = UNIT_TOKENS.map { |u| Regexp.escape(u) }.join("|").freeze
+          SI_PREFIX_GROUP = UnitTokens.si_prefix_symbols
+                                      .sort_by(&:length).reverse.join("|").freeze
 
-          UNIT_FOLLOW_REGEX = /\A\s?(?:#{UNIT_GROUP})(?![a-z])/i.freeze
+          # Registry symbols that read as English words in prose ("3 in
+          # total", "3 at a time", "divided into 3 as shown"): their
+          # flag risk outweighs the exemption value, so they never
+          # license a digit here. This holds for the prefixed grammar
+          # too (atto + tesla).
+          ENGLISH_HOMOGRAPH_UNITS = %w[in at as].freeze
+
+          # Only the bare homograph is excluded; a registry symbol that
+          # merely starts with it ("in/s", "in⁴") still licenses.
+          ENGLISH_HOMOGRAPH_GROUP = ENGLISH_HOMOGRAPH_UNITS
+            .map { |u| "#{u}(?:\\s|$)" }.join("|").freeze
+
+          UNIT_FOLLOW_REGEX =
+            /\A\s?(?!#{ENGLISH_HOMOGRAPH_GROUP})(?:#{SI_PREFIX_GROUP})?(?:#{UNIT_GROUP})(?![a-z])/i.freeze
+
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained residual word list (month names are a CLDR registry; the currency and reference-token lists below are Unitsdb names and document-model vocabulary). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires these tables; it is not to be extended by hand.
 
           MONTHS = %w[
             january february march april may june july august september

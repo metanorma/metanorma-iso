@@ -23,6 +23,11 @@ module Metanorma
                  rule: "use the Latin/Greek plurals ('criteria', 'phenomena'); 'data' is plural",
                  source: :house_style, mn_category: :style
 
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained declension pair list (Latin declension is derivable per class only with the lexicon of Latin-origin nouns and the House Style's accepted anglicized plurals). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           LATIN_PLURALS = {
             /\bcriterias\b/i => "criterias (use 'criteria')",
             /\bphenomenons\b/i => "phenomenons (use 'phenomena')",

@@ -26,7 +26,7 @@ module Metanorma
             (is|are)\s+required\s+that |
             has\s+to |
             it\s+is\s+necessary |
-            (is|are)\s+not_(allowed|permitted|acceptable|permissible) |
+            (is|are)\s+not\s+(allowed|permitted|acceptable|permissible) |
             (is|are)\s+not\s+to\s+be
           )/ix.freeze
 

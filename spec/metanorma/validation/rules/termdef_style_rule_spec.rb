@@ -38,6 +38,16 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TermdefStyleRule do
       expect(iso4.first.message).to include("term definition starts with article")
     end
 
+    # metanorma-iso#1963: the article paradigm is {a, an, the}; "an"
+    # openings were never flagged.
+    it "flags definition starting with 'an'" do
+      xml = term_xml(definition_text: "an instrument for measuring pressure")
+      issues = rule.check(context_with(xml))
+      iso4 = issues.select { |i| i.code == "ISO_4" }
+      expect(iso4.size).to eq(1)
+      expect(iso4.first.message).to include("term definition starts with article")
+    end
+
     it "passes definition starting with a noun" do
       xml = term_xml(definition_text: "study of cats")
       issues = rule.check(context_with(xml))

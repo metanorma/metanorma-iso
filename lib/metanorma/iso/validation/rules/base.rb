@@ -243,18 +243,31 @@ module Metanorma
             params[0..-2] + ["#{params.last} #{suffix}"]
           end
 
-          # Model-based location string for an Issue. Returns nil for nil
-          # nodes; "ClassName#id" when the model has an id; "ClassName"
-          # otherwise. NEVER produces XPath — locations are diagnostic
-          # labels, not XML queries.
-          def model_location(node)
+          # Model-based location string for an Issue: "ClassName#id" from
+          # the first id-bearing node among +node+ and then +fallbacks+
+          # (nearest first); the bare "ClassName" of +node+ when none of
+          # them carries an id; nil for a nil +node+. NEVER produces
+          # XPath — locations are diagnostic labels, not XML queries.
+          #
+          # +fallbacks+ locate nodes that never carry an id of their own.
+          # The model keeps no parent pointers, so the caller supplies
+          # the next-nearest id-bearing candidates. StyleRule passes the
+          # scanned paragraph: standoc mints the stable "_<hash>" id on
+          # every <p> and never on the enclosing <li>
+          # (metanorma-pdfa#133), so a finding raised against a ListItem
+          # is located by that paragraph's id — the node the id really
+          # belongs to names the label, keeping "ClassName#id" truthful.
+          def model_location(node, *fallbacks)
             return nil if node.nil?
 
-            class_name = node.class.name.split("::").last
-            id = read_id(node)
-            return class_name if id.nil? || id.to_s.empty?
+            id_owner = [node, *fallbacks].compact.find { |n| read_id(n) }
+            return class_label(node) if id_owner.nil?
 
-            "#{class_name}##{id}"
+            "#{class_label(id_owner)}##{read_id(id_owner)}"
+          end
+
+          def class_label(node)
+            node.class.name.split("::").last
           end
 
           # Read +id+ from a model node if (and only if) the node's class

@@ -10,10 +10,11 @@ module Metanorma
         # "a user", "a university", "a one-hour test".
         #
         # Both directions are closed exception lists covering WORDS
-        # only. Initialisms pronounced letter-wise ("an ISO standard")
-        # are out of scope here: StyleAbbrevArticlesRule covers them,
-        # so this rule skips initialisms entirely to avoid
-        # double-flagging.
+        # only, and skip all-caps initialisms (their article follows
+        # letter-name sounds, a grammar-model question, not a word
+        # list). The ISO_63 initialism rule was withdrawn: its hand
+        # list mixed both sound classes; initialism article checks
+        # return with the grammar-model integration.
         class StyleAOrAnRule < StyleRule
           code "ISO_62"
 
@@ -24,6 +25,11 @@ module Metanorma
 
           # Words with an initial vowel SOUND: they take "an" despite
           # the consonant spelling (silent letters).
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained sound-class word list (letter-name pronunciation; a pronunciation lexicon, not derivable from the alphabet). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           A_BEFORE_VOWEL_SOUND_REGEX =
             /\ba\s+(?:hour(?:ly)?|honest(?:ly)?|honesty|hono(?:u)?r(?:ed)?|heir)\b/i.freeze
 

@@ -33,6 +33,7 @@ module IsoDoc
       autoload :DocumentProperties, "isodoc/iso/docx/document_properties"
       autoload :FormulaRenderer, "isodoc/iso/docx/formula_renderer"
       autoload :HeaderFooterRenderer, "isodoc/iso/docx/header_footer_renderer"
+      autoload :Importer, "isodoc/iso/docx/importer"
       autoload :IndexsectRenderer, "isodoc/iso/docx/indexsect_renderer"
       autoload :InlineRenderers, "isodoc/iso/docx/inline_renderers"
       autoload :InlineRenderer, "isodoc/iso/docx/inline"

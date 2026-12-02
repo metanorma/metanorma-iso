@@ -12,7 +12,7 @@ module IsoDoc
       #
       # Properties set:
       #   dc:title          — composed English title (intro/main/part)
-      #   dc:creator        — copyright holder or publisher organization
+      #   dc:creator        — organization abbreviation or name
       #   cp:lastModifiedBy — same as dc:creator
       #   cp:revision       — version draft number from bibdata (defaults to "1")
       #   dcterms:created   — first created/published/issued date from bibdata
@@ -60,7 +60,7 @@ module IsoDoc
           org = copyright_owner_organization ||
                 contributor_organization_with_role("publisher") ||
                 contributor_organization_with_role("author")
-          org_name(org) || DEFAULT_CREATOR
+          org_label(org, :abbreviation) || org_label(org, :name) || DEFAULT_CREATOR
         end
 
         # Word refuses to open a package whose cp:revision is not a
@@ -124,14 +124,11 @@ module IsoDoc
           role.to_s == expected
         end
 
-        def org_name(org)
-          return nil unless org
-          return nil unless org.class.attributes.key?(:name)
+        def org_label(org, attribute)
+          return nil unless org && org.class.attributes.key?(attribute)
 
-          names = Array(org.name)
-          return nil if names.empty?
-
-          extract_string(names.first)
+          value = extract_string(Array(org.public_send(attribute)).first)
+          value unless value.to_s.strip.empty?
         end
 
         def bibdate_of_type(type_name)

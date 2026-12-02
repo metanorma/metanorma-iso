@@ -34,4 +34,23 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleImpersonalRule do
       "the data are checked in accordance with the method"
     ))).to eq([])
   end
+
+  describe "personal pronoun paradigm (derived, metanorma-iso#1963)" do
+    it "flags every pronoun of the paradigm except 'us'" do
+      %w[I me my mine myself we our ours ourselves you your yours yourself
+         yourselves he him his himself she her hers herself they them their
+         theirs themselves].each do |pronoun|
+        issues = rule.check(context_with("The lab gives #{pronoun} the sample."))
+        expect(issues.size).to eq(1), "'#{pronoun}' not flagged"
+        expect(issues.first.message).to include("'#{pronoun}'")
+      end
+    end
+
+    it "keeps 'us' out (US country code) and skips uppercase abbreviations" do
+      ["The US delegation joins us.", "The SHE manager and the MY contact.",
+       "The HE department."].each do |phrase|
+        expect(rule.check(context_with(phrase))).to eq([]), "#{phrase} flagged"
+      end
+    end
+  end
 end
