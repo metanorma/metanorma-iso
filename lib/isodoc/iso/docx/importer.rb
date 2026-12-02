@@ -12,7 +12,7 @@ module IsoDoc
         autoload :FrontMatter, "isodoc/iso/docx/importer/front_matter"
 
         def import(path)
-          FrontMatter.new(Reader.new(Uniword::Docx::Package.from_file(path))).build
+          FrontMatter.new(Reader.new(path)).build
         end
       end
     end

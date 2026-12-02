@@ -92,7 +92,9 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
   it "imports the reference number and edition from the cover", :aggregate_failures do
     expect(bibdata.doc_identifier.first.value).to eq("ISO 99999-2:2025")
-    expect(bibdata.edition.first.content).to eq("Second edition")
+    expect(bibdata.edition.map { |edition| [edition.content, edition.language] }).to eq(
+      [["2", nil], ["Second edition", "en"]],
+    )
   end
 
   it "keeps the publication and file dates distinct" do
@@ -126,5 +128,48 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
     expect(section.title.text).to eq(["Foreword"])
     expect(section.paragraphs.map(&:text)).to eq([["See the introduction."], ["Second paragraph."]])
+  end
+
+  it "exports the imported edition as a number" do
+    properties = IsoDoc::Iso::Docx::DocumentProperties.new(document).build
+    edition = properties.properties.find { |property| property.name == "ident-edition" }
+
+    expect(edition.value).to eq("2")
+  end
+
+  it "preserves smart tag text in its place in the foreword" do
+    runs = '<w:r><w:t xml:space="preserve">A </w:t></w:r><w:smartTag w:uri="urn:test" w:element="city"><w:r><w:t>Geneva</w:t></w:r></w:smartTag><w:r><w:t xml:space="preserve"> B</w:t></w:r>'
+    doc = import(OsdDocxBuilder.paragraph("ForewordText", runs))
+
+    expect(doc.preface.foreword.paragraphs.first.text).to eq(["A Geneva B"])
+  end
+
+  it "reads the cover title from an inline content control" do
+    control = "<w:sdt><w:sdtContent><w:r><w:t>SDT main</w:t></w:r></w:sdtContent></w:sdt>"
+    title = import(OsdDocxBuilder.paragraph("CoverTitleA1", control)).bibdata.title_for("en")
+
+    expect(title.title_main&.value).to eq("SDT main")
+  end
+
+  it "removes and normalizes one-letter language suffixes" do
+    refs = %w[E F].map { |code| import(styled("zzCoverlarge", "ISO 2533:1975(#{code})")).bibdata }
+
+    expect(refs.map { |bib| [bib.doc_identifier.first.value, bib.language.first.value] }).to eq(
+      [["ISO 2533:1975", "en"], ["ISO 2533:1975", "fr"]],
+    )
+  end
+
+  it "removes the French part label from both title forms" do
+    body = styled("zzCoverlarge", "ISO 99999-2:2025(fr)") + styled("MainTitle1", "Intro — Principal —") +
+      styled("MainTitle2", "Partie 2: Composant")
+    title = import(body).bibdata.title_for("fr")
+
+    expect([title.title_part.value, title.title_full.value]).to eq(["Composant", "Intro — Principal — Composant"])
+  end
+
+  it "recovers a part title from a three-segment main title" do
+    title = import(styled("MainTitle1", "Intro — Main — Part 1: Thing")).bibdata.title_for("en")
+
+    expect([title.title_part&.value, title.title_full.value]).to eq(["Thing", "Intro — Main — Thing"])
   end
 end

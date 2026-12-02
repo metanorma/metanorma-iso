@@ -19,7 +19,12 @@ module IsoDoc
             ["full", "main", Metadata::TitleFull, :title_full],
           ].freeze
 
-          LANGUAGE_SUFFIX = /\(([a-z]{2,3})\)\z/i
+          LANGUAGE_SUFFIX = /\(([a-z]{2,3}|[efr])\)\z/i
+          LEGACY_LANGUAGES = { "e" => "en", "f" => "fr", "r" => "ru" }.freeze
+          EDITION_ORDINALS = {
+            "en" => %w[first second third fourth fifth sixth seventh eighth ninth tenth],
+            "fr" => %w[première deuxième troisième quatrième cinquième sixième septième huitième neuvième dixième],
+          }.freeze
 
           FRONT_STYLES = %i[
             cover_large cover_meta cover_title cover_subtitle main_title1 main_title2
@@ -64,14 +69,30 @@ module IsoDoc
           end
 
           def language
-            cover_reference.to_s[LANGUAGE_SUFFIX, 1]&.downcase || "en"
+            code = cover_reference.to_s[LANGUAGE_SUFFIX, 1]&.downcase || "en"
+            LEGACY_LANGUAGES.fetch(code, code)
           end
 
           def editions
             text = @paragraphs[:cover_meta].find { |line| /\b[ée]dition\b/i.match?(line) }
             return [] unless text
 
-            [Relaton::Edition.new(content: text, language: language)]
+            number = edition_number(text)
+            localized = Relaton::Edition.new(content: text, language: language)
+            return [localized] unless number
+
+            [Relaton::Edition.new(content: number.to_s), localized]
+          end
+
+          def edition_number(text)
+            digits = text[/\d+/]
+            return digits.to_i if digits
+
+            word = text.downcase[/\A[[:alpha:]]+/]
+            return 2 if language == "fr" && word == "seconde"
+
+            index = EDITION_ORDINALS.fetch(language, []).index(word)
+            index + 1 if index
           end
 
           def dates
@@ -115,15 +136,15 @@ module IsoDoc
           def cover_titles
             main = @paragraphs[:main_title1].first || @paragraphs[:cover_title].first
             part = @paragraphs[:main_title2].first || @paragraphs[:cover_subtitle].first
-            intro, main = split_main_title(main)
-            part = part&.sub(/\APart[[:space:]]+\S+?:[[:space:]]*/i, "")
+            intro, main, inline_part = split_main_title(main)
+            part = (part || inline_part)&.sub(/\APart(?:ie)?[[:space:]]+\S+?:[[:space:]]*/i, "")
             full = [intro, main, part].compact.join(" — ")
             full = @reader.core&.title.to_s.strip if full.empty?
             [intro, main, part, full]
           end
 
           def split_main_title(text)
-            parts = text.to_s.split("—").map(&:strip).reject(&:empty?)
+            parts = text.to_s.split("—", 3).map(&:strip).reject(&:empty?)
             parts.size > 1 ? parts : [nil, parts.first]
           end
 
