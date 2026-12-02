@@ -107,11 +107,50 @@ RSpec.describe IsoDoc::Iso::Docx::TocBuilder do
       )
     end
 
-    it "asks Word to refresh the placeholder page numbers on open" do
+    it "drops the w:updateFields flag and keeps the PAGEREF fields intact" do
       xml = minimal_iso_xml("<sections><clause id=\"s1\"><fmt-title>Scope</fmt-title></clause></sections>")
-      toc_builder.render(parse_iso_document(xml), doc)
+      model = parse_iso_document(xml)
+      toc_builder.render(model, doc)
 
-      expect(doc.model.settings.update_fields).not_to be_nil
+      # Owner ruling: w:updateFields is dropped unconditionally. Word
+      # auto-evaluates PAGEREF during on-open pagination with or
+      # without the flag; the flag only bought the field-update prompt
+      # on every open.
+      expect(doc.model.settings&.update_fields).to be_nil
+
+      # The PAGEREF field structure stays intact: every TOC entry
+      # paragraph carries one PAGEREF instruction wrapped in a complete
+      # begin/separate/end field.
+      toc_paras = doc.model.body.paragraphs.select do |p|
+        para_style_value(p)&.start_with?("TOC")
+      end
+      expect(toc_paras).not_to be_empty
+      toc_paras.each do |p|
+        runs = entry_runs(p)
+        pageref_at = runs.index do |r|
+          r.instr_text && Array(r.instr_text.text).join.include?("PAGEREF")
+        end
+        expect(pageref_at).not_to be_nil, "TOC entry carries no PAGEREF instruction"
+
+        before = runs[0...pageref_at].filter_map { |r| r.field_char&.fldCharType }
+        expect(before.last).to eq("begin"), "PAGEREF instruction carries no field begin"
+
+        after = runs[(pageref_at + 1)..].filter_map { |r| r.field_char&.fldCharType }
+        expect(after.first(2)).to eq(%w[separate end])
+      end
+
+      # The generated package's settings.xml carries no updateFields.
+      adapter = build_adapter
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "toc.docx")
+        adapter.convert(xml, path)
+        Zip::File.open(path) do |zip|
+          xpath = "//w:updateFields"
+          ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
+          settings = Nokogiri::XML(zip.find_entry("word/settings.xml").get_input_stream.read)
+          expect(settings.at_xpath(xpath, ns)).to be_nil
+        end
+      end
     end
 
     it "handles model with no sections gracefully" do
