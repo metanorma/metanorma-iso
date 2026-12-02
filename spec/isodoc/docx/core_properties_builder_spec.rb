@@ -36,20 +36,27 @@ RSpec.describe IsoDoc::Iso::Docx::CorePropertiesBuilder do
       expect(title_value.to_s).to include("Rice")
     end
 
-    it "sets dc:creator from copyright holder organization name" do
-      props = build_from_xml(<<~BIB)
+    it "prefers the copyright holder's abbreviation for dc:creator" do
+      props = with_copyright_holder(abbreviation: "<abbreviation>ISO</abbreviation>")
+      expect(props.creator.to_s).to eq("ISO")
+    end
+
+    it "uses the copyright holder's name when the abbreviation is absent" do
+      props = with_copyright_holder
+      expect(props.creator.to_s).to eq("International Organization for Standardization")
+    end
+
+    def with_copyright_holder(abbreviation: "")
+      build_from_xml(<<~BIB)
         <bibdata type="standard">
           <title language="en" type="title-main">Test Document</title>
           <docidentifier type="ISO" primary="true">ISO 9001</docidentifier>
           <copyright><from>2024</from><owner><organization>
             <name>International Organization for Standardization</name>
-            <abbreviation>ISO</abbreviation>
+            #{abbreviation}
           </organization></owner></copyright>
         </bibdata>
       BIB
-
-      creator_value = props.creator.respond_to?(:value) ? props.creator.value : props.creator
-      expect(creator_value.to_s).to eq("International Organization for Standardization")
     end
 
     it "falls back to publisher when no copyright holder" do
