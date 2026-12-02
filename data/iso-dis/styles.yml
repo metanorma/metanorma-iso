@@ -2698,7 +2698,7 @@ style_library:
         spacing:
           line: '240'
           line_rule: 'auto'
-        alignment: left
+        alignment: both
         keep_next: false
         keep_lines: false
         page_break_before: false
@@ -2802,6 +2802,7 @@ style_library:
       semi_hidden: false
       unhide_when_used: false
       paragraph_properties:
+        alignment: left
         indent:
           firstLine: '340'
         keep_next: false

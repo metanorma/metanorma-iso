@@ -489,7 +489,7 @@ style_library:
         indent:
           left: '0.5'
           right: '0.5'
-        alignment: left
+        alignment: both
       run_properties:
         color: 0000FF
     zzSTDTitle:

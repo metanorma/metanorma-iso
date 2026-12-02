@@ -43,10 +43,26 @@ RSpec.describe IsoDoc::Iso::Docx::BoilerplateRenderer do # rubocop:disable RSpec
         expect(parts.last.at_xpath("//w:style[@w:styleId='zzCopyright']/w:rPr/w:color/@w:val", ns)&.value).to eq(colour)
       end
 
-      it "renders the statement unboxed and left-aligned like DOC" do
+      it "renders the statement unboxed like DOC" do
         style = parts.last.at_xpath("//w:style[@w:styleId='zzCopyright']", ns)
         expect(style.at_xpath("w:pPr/w:pBdr", ns)).to be_nil
-        expect(style.at_xpath("w:pPr/w:jc/@w:val", ns)&.value).to eq("left")
+      end
+
+      it "justifies the statement like DOC" do
+        expect(parts.last.at_xpath(
+          "//w:style[@w:styleId='zzCopyright']/w:pPr/w:jc/@w:val", ns
+        )&.value).to eq("both")
+      end
+
+      it "aligns the copyright address block like DOC" do
+        # only the DIS template defines a dedicated address style, carrying
+        # DOC's direct left alignment; the Simple template folds the address
+        # into the justified zzCopyright body style
+        style_id = template == :dis ? "zzCopyrightaddress" : "zzCopyright"
+        expected = template == :dis ? "left" : "both"
+        expect(parts.last.at_xpath(
+          "//w:style[@w:styleId='#{style_id}']/w:pPr/w:jc/@w:val", ns
+        )&.value).to eq(expected)
       end
 
       it "inherits text colour without direct colour overrides" do
