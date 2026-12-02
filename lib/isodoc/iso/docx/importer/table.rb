@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+module IsoDoc
+  module Iso
+    module Docx
+      class Importer
+        # Maps the OSD terminology table onto the ISO document body.
+        class Table
+          Components = Metanorma::Document::Components
+          Tables = Components::Tables
+          Sections = Metanorma::Iso::Document::Sections
+
+          def initialize(body)
+            @body = body
+          end
+
+          def build
+            source, caption = find_table
+            return unless source
+
+            header, *entries = source.rows
+            table = Tables::TableBlock.new(
+              name: table_name(caption),
+              thead: Tables::TableHeadSection.new(tr: [header_row(header)]),
+              tbody: Tables::TableBodySection.new(tr: entries.map { |row| body_row(row) }),
+            )
+            Sections::IsoSections.new(clause: [Sections::IsoClauseSection.new(tables: [table])])
+          end
+
+          private
+
+          def find_table
+            return unless @body
+
+            paragraphs = @body.paragraphs.each
+            tables = @body.tables.each
+            caption = nil
+            Array(@body.element_order).each do |entry|
+              case entry.name
+              when "tbl"
+                table = tables.next
+                return [table, caption] if header?(table.rows.first)
+
+                caption = nil
+              when "p"
+                caption = title_paragraph(paragraphs.next)
+              end
+            end
+            nil
+          end
+
+          def title_paragraph(paragraph)
+            paragraph if paragraph.style&.value == "Tabletitle"
+          end
+
+          def header?(row)
+            row&.cells&.any? do |cell|
+              cell.paragraphs.any? { |paragraph| paragraph.style&.value == "Tableheader0" }
+            end
+          end
+
+          def table_name(caption)
+            Components::Inline::NameWithIdElement.new(text: [caption.text]) if caption
+          end
+
+          def header_row(row)
+            Tables::TextTableRow.new(th: cells(row, Tables::HeaderTableCell))
+          end
+
+          def body_row(row)
+            Tables::TextTableRow.new(td: cells(row, Tables::TextTableCell))
+          end
+
+          def cells(row, type)
+            row.cells.map do |cell|
+              type.new(colspan: cell.properties&.grid_span&.value, text: [cell.text])
+            end
+          end
+        end
+      end
+    end
+  end
+end

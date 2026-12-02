@@ -24,11 +24,14 @@ module IsoDoc
 
           class Body < Lutaml::Model::Serializable
             attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
+            attribute :tables, Word::Table, collection: true, initialize_empty: true
 
             xml do
               element "body"
               namespace WordNamespace
+              ordered
               map_element "p", to: :paragraphs
+              map_element "tbl", to: :tables
             end
           end
 
@@ -42,7 +45,7 @@ module IsoDoc
             end
           end
 
-          attr_reader :core
+          attr_reader :core, :body
 
           def initialize(path)
             parts = Uniword::Infrastructure::ZipExtractor.new.extract(path)
