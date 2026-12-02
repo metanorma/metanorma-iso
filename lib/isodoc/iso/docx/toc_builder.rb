@@ -75,17 +75,21 @@ module IsoDoc
                              close_field: index == entries.size - 1)
           end
 
-          request_field_refresh(doc)
+          # No w:updateFields flag in word/settings.xml (owner ruling).
+          # The flag used to be set here so Word recomputed the ToC on
+          # open, but Word auto-evaluates PAGEREF fields during its
+          # on-open pagination with or without the flag, so the flag
+          # bought nothing except the "This document contains fields
+          # that may refer to other files" prompt on every open. The
+          # cached page numbers remain placeholders — the documented
+          # tradeoff for DOCX-only compiles, where no pagination data
+          # exists until a layout engine runs. When the PDF leg is
+          # requested, a future enhancement may bake the harvested
+          # numbers into the cached results, but the mechanism must
+          # never depend on it.
         end
 
         private
-
-        # The cached page numbers are placeholders; w:updateFields makes
-        # Word recompute them (and the TOC) when the document is opened.
-        def request_field_refresh(doc)
-          doc.model.settings ||= Uniword::Wordprocessingml::Settings.new
-          doc.model.settings.update_fields = Uniword::Wordprocessingml::UpdateFields.new
-        end
 
         def render_toc_heading(model, doc)
           para = Uniword::Builder::ParagraphBuilder.new
@@ -311,10 +315,11 @@ module IsoDoc
           render_toc_heading_text(entry.source, runs)
           append_tab(runs)
 
-          # PAGEREF field with a placeholder result: the static result
-          # is "1" until Word refreshes the fields (w:updateFields, see
-          # request_field_refresh), when the entry's bookmark yields the
-          # real page number.
+          # PAGEREF field with a placeholder result: the static result is
+          # "1" until Word refreshes the field. Word auto-evaluates
+          # PAGEREF during its on-open pagination (no w:updateFields
+          # flag is set — see render for the ruling), so the entry's
+          # bookmark yields the real page number on open.
           runs << field_char_run("begin")
           runs << instr_text_run(" PAGEREF #{entry.bookmark_name} \\h ")
           runs << field_char_run("separate")
