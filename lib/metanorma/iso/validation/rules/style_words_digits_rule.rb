@@ -73,6 +73,11 @@ module Metanorma
           UNIT_FOLLOW_REGEX =
             /\A\s?(?!#{ENGLISH_HOMOGRAPH_GROUP})(?:#{SI_PREFIX_GROUP})?(?:#{UNIT_GROUP})(?![a-z])/i.freeze
 
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained residual word list (month names are a CLDR registry; the currency and reference-token lists below are Unitsdb names and document-model vocabulary). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires these tables; it is not to be extended by hand.
+
           MONTHS = %w[
             january february march april may june july august september
             october november december

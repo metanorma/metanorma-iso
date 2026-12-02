@@ -43,4 +43,30 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleImpreciseRefsRule do
       "see Clause 5, Figure 3 and Table 2"
     ))).to eq([])
   end
+
+  describe "compositional positional references (derived, metanorma-iso#1963)" do
+    # Exhaustive: every element noun in both phrase orders.
+    it "flags 'the' + positional + element and 'the' + element + positional" do
+      described_class::ELEMENT_NOUNS.each do |noun|
+        ["the following #{noun}", "the preceding #{noun}",
+         "the #{noun} above", "the #{noun} below"].each do |phrase|
+          issues = rule.check(context_with("See #{phrase} for details."))
+          expect(issues.size).to eq(1), "'#{phrase}' not flagged"
+        end
+      end
+    end
+
+    it "flags the plural forms" do
+      ["the following clauses", "the tables below", "the figures above"].each do |phrase|
+        expect(rule.check(context_with("See #{phrase}.")).size).to eq(1), "#{phrase} not flagged"
+      end
+    end
+
+    it "passes precise references and positional words outside the phrase" do
+      ["see Clause 5", "see Figure 3", "the following shall apply",
+       "the table above-mentioned", "the following is a list"].each do |phrase|
+        expect(rule.check(context_with(phrase.capitalize))).to eq([]), "#{phrase} flagged"
+      end
+    end
+  end
 end

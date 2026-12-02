@@ -33,6 +33,11 @@ module Metanorma
           # headings, the document-vocabulary words used as labels
           # ("NOTE", "EXAMPLE", ...), and the lowercase-only
           # abbreviations ("etc.", "cf.").
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained English-word list (word-ness needs a dictionary wordlist, not derivable). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           STOPWORDS = %w[
             all also and any are as at be been both but by can cannot
             case cf come could data date did do does done each eg end

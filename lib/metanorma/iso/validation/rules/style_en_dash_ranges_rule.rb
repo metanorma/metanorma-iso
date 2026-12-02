@@ -28,17 +28,21 @@ module Metanorma
                  rule: "use 'to' between digits in quantity ranges ('5 mm to 10 mm')",
                  source: :house_style, mn_category: :style
 
-          UNITS = %w[
-            mm cm km m um nm g mg kg t s ms us ns min h
-            Hz kHz MHz GHz Pa kPa MPa GPa N kN MN A mA V mV kV
-            W mW kW MW J kJ MJ Wh kWh dB dBm mol cd lx lm Bq Gy Sv kat
-            bar % °C
-          ].freeze
+          # The unit set is the Unitsdb registry, shared with ISO_121 and
+          # ISO_146 (UnitTokens), with the SI prefixes composing as the
+          # Brochure defines them (metanorma-iso#1963); the hand list it
+          # replaces diverged from ISO_121's and missed "ft", "K" and
+          # "300-350 K"-style ranges. The per-cent sign is ISO 80000-1's
+          # non-SI unit and is not carried by Unitsdb.
+          PER_CENT_SIGN = "%".freeze
 
-          UNIT_ALT = UNITS.map { |u| Regexp.escape(u) }.join("|").freeze
+          UNIT_ALT = (UnitTokens.all_symbols + [PER_CENT_SIGN])
+                     .map { |u| Regexp.escape(u) }.sort_by(&:length).reverse.join("|").freeze
+          PREFIX_ALT = UnitTokens.si_prefix_symbols
+                        .sort_by(&:length).reverse.map { |p| Regexp.escape(p) }.join("|").freeze
 
           # One unit word, e.g. " mm", " %" or " °C".
-          UNIT_WORD = /\s+(?:#{UNIT_ALT})(?![a-zA-Z])/.freeze
+          UNIT_WORD = /\s+(?:#{PREFIX_ALT})?(?:#{UNIT_ALT})(?![a-zA-Z])/.freeze
 
           # "10 mm to 20 mm" second half: number + unit.
           NUMBER_UNIT_BODY = /\d+(?:[.,]\d+)?#{UNIT_WORD}/.freeze
