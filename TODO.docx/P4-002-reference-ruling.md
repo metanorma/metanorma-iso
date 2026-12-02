@@ -141,16 +141,21 @@ copyright block has no box, blue `0000FF` text, a justified body (matching DOC
 - Guard: [`copyright_colour_spec.rb`](../spec/isodoc/docx/copyright_colour_spec.rb)
   asserts the style colour, no `pBdr`, `jc=both`, and the left address style.
 
-Comparison (DIS template, IS fixture; reconstructed from the template history
-at 96c49337 and eb18465e, not copied from the issue comment, so check it
-against the comment):
+Plan departure: table rebuilt from template history, not the owner comment.
+
+Comparison (DIS template, IS fixture). Sources: **[A]** commit message of
+eb18465e; **[B]** `git diff eb18465e^ eb18465e -- data/iso-dis/styles.yml`
+(zzCopyright `alignment: left` → `both`; `alignment: left` added to
+`zzCopyrightaddress`); **[C]** the “D before 96c49337” row above
+(`git show 96c49337^:data/iso-dis/template.docx`, `word/styles.xml`); **[D]**
+`copyright_colour_spec.rb`.
 
 | | DOC baseline | DOCX 3.5.30 | DOCX 3.5.31–3.5.41 | DOCX 3.5.42 |
 |---|---|---|---|---|
-| Box | none | boxed (single borders) | none | none |
-| Colour | blue | auto | `0000FF` | `0000FF` |
-| Body alignment | justified | justified (inherited from `Normal`) | left | justified |
-| Address lines | left | justified (inherited from body) | left (inherited from body) | left (pinned) |
+| Box | none [A] | boxed, single borders [C] | none [A] | none [D] |
+| Colour | blue [A] | auto, no explicit colour [C] | `0000FF` [A] | `0000FF` [D] |
+| Body alignment | justified [A] | justified, inherited from `Normal` [C] | left [A][B] | justified [B][D] |
+| Address lines | left [A] | not recorded | not recorded | left [B][D] |
 
 **Reopen criterion:** reopen only if an accepted submission of the verified
 DIS/IS stage shows a different copyright treatment; use that document as the
