@@ -114,4 +114,55 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleWordsDigitsRule do
       "Follow ISO 80000-1: use tolerance class 10 and grade 15."
     ))).to eq([])
   end
+
+  describe "unit licensing (Unitsdb-derived, metanorma-iso#1963)" do
+    let(:unit_tokens) { Metanorma::Iso::Validation::UnitTokens }
+
+    # Exhaustive: every printable symbol the registry records is a token.
+    it "licenses every Unitsdb unit symbol" do
+      tokens = unit_tokens.all_symbols - described_class::ENGLISH_HOMOGRAPH_UNITS
+      missing = tokens.reject { |token| described_class::UNIT_FOLLOW_REGEX.match?(token) }
+      expect(missing).to eq([])
+    end
+
+    # Exhaustive: the Brochure's prefix composition, every prefix on
+    # every SI symbol.
+    it "licenses every SI prefix on every SI symbol" do
+      # Atto + siemens/tesla spell the homographs "as"/"at"; the rule
+      # keeps them out, case-insensitively, with the English words.
+      homographs = described_class::ENGLISH_HOMOGRAPH_UNITS
+      missing = unit_tokens.si_prefix_symbols.product(unit_tokens.si_symbols)
+                             .map { |prefix, symbol| "#{prefix}#{symbol}" }
+                             .reject { |token| homographs.any? { |word| token.casecmp?(word) } }
+                             .reject { |token| described_class::UNIT_FOLLOW_REGEX.match?(token) }
+      expect(missing).to eq([])
+    end
+
+    it "never licenses the English homographs, prefixed or not" do
+      described_class::ENGLISH_HOMOGRAPH_UNITS.each do |word|
+        expect(described_class::UNIT_FOLLOW_REGEX.match?(word)).to be(false), "#{word} licensed"
+        expect(rule.check(context_with("Divided into 3 #{word} shown here.")).size).to eq(1)
+      end
+    end
+
+    # The false positives the hand list produced: "3 MW" and "5 kV"
+    # were flagged as style errors.
+    it "exempts the units the hand list missed" do
+      %w[MW GW kW kV mV dB lm lx cd kWh MPa kJ kN MN µg μm GHz THz
+         mol var Bq Gy Sv kat Ω Ohm ft yd mph bar kn].each do |unit|
+        expect(rule.check(context_with("The reading is 3 #{unit}."))).to eq([]), "3 #{unit} flagged"
+      end
+    end
+
+    it "exempts multi-digit quantities whatever the unit" do
+      expect(rule.check(context_with("The temperature is 300 K and 25 °C."))).to eq([])
+    end
+
+    it "still flags a digit before a non-unit word" do
+      ["3 Widgets", "3 pages", "3 samples", "3 persons", "3 parts", "3 CDs",
+       "3 molten samples", "3 kettles", "3 large kettles"].each do |phrase|
+        expect(rule.check(context_with("The batch has #{phrase}.")).size).to eq(1), "#{phrase} passed"
+      end
+    end
+  end
 end
