@@ -95,6 +95,11 @@ module Metanorma
           PETRI_DISH_REGEX = /\bpetri[ ]dish(?:es)?\b/x.freeze
           SULFUR_REGEX = /\bsulph\w*/xi.freeze
 
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained exception lexicon (-ise→-ize is derivable only with the etymological lexicon of Greek-derived verbs; the Oxford list is the registry and is not machine-sourced today). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           OXFORD = {
             IZE_SPELLING_REGEX =>
               "style: '-ise' spelling (use '-ize': organize, recognize, " \

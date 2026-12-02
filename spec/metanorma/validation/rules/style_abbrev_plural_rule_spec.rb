@@ -37,4 +37,19 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleAbbrevPluralRule do
         "expected '#{word}' not to be flagged"
     end
   end
+
+  describe "doubled-s plural shape (derived, metanorma-iso#1963)" do
+    it "flags any S-ending abbreviation re-pluralized with 's'" do
+      ["MSSs", "ISSs", "GPSs", "RPSs", "MSSs and ISSs"].each do |token|
+        expect(rule.check(context_with("all #{token} are listed")).size).to be >= 1, "#{token} not flagged"
+      end
+    end
+
+    it "passes regular abbreviation plurals and lowercase words" do
+      ["DVDs", "SOPs", "ISOs", "RPNs", "IDs", "masses",
+       "classes", "Ss"].each do |token|
+        expect(rule.check(context_with("the #{token} are listed"))).to eq([]), "#{token} flagged"
+      end
+    end
+  end
 end

@@ -28,6 +28,11 @@ module Metanorma
           # Base-form verbs that open an imperative instruction
           # ("Apply a load of 10 N."). Kept closed: a wrong word here
           # would misclassify declarative sentences as requirements.
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained verb list (imperative-ness is a part-of-speech property, not derivable). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           IMPERATIVE_VERBS = %w[
             apply calibrate consider connect ensure follow include measure
             mount perform place protect provide record refer remove repeat
