@@ -42,6 +42,30 @@ RSpec.describe Metanorma::Iso::Validation::Rules::ModalInClauseRule do
     expect(issues.first.message).to include("permission")
   end
 
+  # metanorma-iso#1963: the Directives' negative requirement forms
+  # ("is not permitted", "are not allowed") never matched because the
+  # regex carried a literal underscore (not_allowed).
+  it "flags the negative requirement forms in the Foreword" do
+    %w[allowed permitted acceptable permissible].each do |word|
+      body = "<preface><foreword id='fw'><p>The use of lead solder is not #{word} here.</p></foreword></preface>"
+      issues = rule.check(context_with(body))
+      expect(issues.size).to eq(1), "is not #{word} not flagged"
+      expect(issues.first.code).to eq("ISO_61")
+      expect(issues.first.message).to include("requirement")
+      expect(issues.first.message).to include("is not #{word}")
+    end
+  end
+
+  it "flags the plural negative requirement form" do
+    body = "<preface><foreword id='fw'><p>Such additions are not permitted below.</p></foreword></preface>"
+    expect(rule.check(context_with(body)).size).to eq(1)
+  end
+
+  it "still passes non-modal negatives in the Foreword" do
+    body = "<preface><foreword id='fw'><p>The 2020 edition is not affected.</p></foreword></preface>"
+    expect(rule.check(context_with(body))).to eq([])
+  end
+
   it "passes for requirement language in main body clauses" do
     body = <<-XML
       <sections>

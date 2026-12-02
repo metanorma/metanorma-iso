@@ -7,7 +7,8 @@ module Metanorma
         # ISO_4 / ISO_35: term-definition style.
         #
         # ISO_4 (English only): definition must not start with an article
-        # ("the", "a"). Source: ISO/IEC DIR 2, 16.5.6.
+        # ("the", "a", "an": the closed article paradigm). Source:
+        # ISO/IEC DIR 2, 16.5.6.
         # ISO_35 (Cyrillic / Latin scripts): definition must not end with
         # a period.
         #
@@ -42,7 +43,7 @@ module Metanorma
           # apply to them (metanorma/metanorma-pdfa#130).
           exempt_doctypes "amendment", "technical-corrigendum"
 
-          ARTICLE_REGEX = /\A(the|a)\b/i.freeze
+          ARTICLE_REGEX = /\A(the|an|a)\b/i.freeze
           PERIOD_REGEX = /\.\Z/.freeze
           PERIOD_SCRIPTS = %w[Cyrl Latn].freeze
 
