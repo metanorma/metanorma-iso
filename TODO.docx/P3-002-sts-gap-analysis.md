@@ -4,7 +4,7 @@
 
 Comparing elements found in reference STS XML vs sts-ruby model classes.
 
-Status: 16 "Verify mapping" rows checked against sts-ruby origin/main (8279d6b): 14 mapped, 2 gaps (`target`, `named-content` in `Paragraph`).
+Status: 16 "Verify mapping" rows checked against sts-ruby origin/main (8279d6b): 14 mapped, 2 gaps (`target`, `named-content` in `Paragraph`). CLOSED 2026-12-02: both gaps mapped and shipped in sts 0.6.15 (see Status below).
 
 ### Front (iso-meta) — Sts::IsoSts::IsoMeta
 
@@ -145,8 +145,8 @@ Status: 16 "Verify mapping" rows checked against sts-ruby origin/main (8279d6b):
 | `inline-formula` | `InlineFormula` | Present |
 | `fn` | `TbxIsoTml::Fn` | Present |
 | `break` | `Break` | Present |
-| `target` | `Target` class exists (lib/sts/iso_sts/target.rb), but not mapped in `Paragraph` (lib/sts/{iso,niso}_sts/paragraph.rb); dropped on round trip | Gap |
-| `named-content` | `NamedContent` class exists (lib/sts/iso_sts/named_content.rb), but not mapped in `Paragraph` (lib/sts/{iso,niso}_sts/paragraph.rb); dropped on round trip | Gap |
+| `target` | `Target`, mapped in `Paragraph` (lib/sts/iso_sts/paragraph.rb:88, lib/sts/niso_sts/paragraph.rb:76; sts-ruby commit 7fc8f84, released in sts 0.6.15) | Mapped |
+| `named-content` | `NamedContent`, mapped in `Paragraph` (lib/sts/iso_sts/paragraph.rb:89, lib/sts/niso_sts/paragraph.rb:77; sts-ruby commit 7fc8f84, released in sts 0.6.15) | Mapped |
 | `graphic` (inline) | `Graphic` | Present |
 | `mml:math` | `Mathml2::Math` | Present |
 
@@ -184,3 +184,13 @@ CLOSED on the card's own scope, with one dependency follow-up outside this repo.
 - The 14 "Mapped" rows: every `lib/sts/...rb:LINE` reference in this card was read in sts-ruby origin/main (da0c5e6) and in the installed sts 0.6.14 gem; all 14 lines are the `map_element` for the named element, in both. Command: `grep -o 'lib/sts/[a-z_/]*\.rb:[0-9]*' <this card> | sort -u`, then `git show origin/main:<file> | sed -n <line>p`.
 - The 2 gaps (`target`, `named-content` in `Paragraph`): mapped in sts-ruby origin/main (da0c5e6): lib/sts/iso_sts/paragraph.rb:88-89 and lib/sts/niso_sts/paragraph.rb:76-77, commit 7fc8f84. NOT in a release: `git merge-base --is-ancestor 7fc8f84 v0.6.14` fails and `git tag --contains da0c5e6` lists no tag; the installed sts 0.6.14 (the version `metanorma-iso.gemspec` allows, `~> 0.6.14`) has no such mapping and drops both on a round trip: `Sts::IsoSts::Standard.from_xml('<standard><body><sec><p>a <named-content content-type="x">nc</named-content> <target id="t1"/> b</p></sec></body></standard>').to_xml` yields `<p>a   b</p>`.
 - Remaining outside this card: a sts release that includes 7fc8f84, then a dependency bump here (not done: no version bumps in a feature branch). The converter does not emit `target` or `named-content` today, so no output of this repo is affected.
+
+## Status (2026-12-02)
+
+DONE. Both mapping gaps shipped and consumed; verification green on both sides.
+
+- Mapping: metanorma/sts-ruby PR #73 merged to main (da0c5e6): 7fc8f84 maps `target` + `named-content` inside paragraphs (lib/sts/iso_sts/paragraph.rb:88-89, lib/sts/niso_sts/paragraph.rb:76-77), and 3788bf3 extends both elements to every inline parent the XSDs allow (87 IsoSts/NisoSts classes), fixes repeated `named-content` collapsing in IsoSts Label/Term, and nests content in `NamedContent`.
+- Release: sts 0.6.15 (tag v0.6.15, rubygems 0.6.15 latest, GitHub Release published 2026-11-20 by github-actions[bot]). Released-gem probe: `Sts::IsoSts::Standard` and `Sts::NisoSts::Standard` both keep `<target>` and `<named-content>` on a parse→emit round trip.
+- Consumer: metanorma-iso `5cbb0e1d` ("chore(deps): require sts ~> 0.6.15"), shipped in v3.5.40.
+- Round-trip verdict (fresh clone at origin/main 0a0b137, private reference fixtures restored): 362 examples, 0 failures — 34 reference-doc round trips (17 files) plus the focused specs added with the mapping (322 inline_named_content + 6 paragraph_inline_elements examples).
+- STS-lane verdict (metanorma-iso spec/sts against the released 0.6.15): 730 examples, 0 failures.
