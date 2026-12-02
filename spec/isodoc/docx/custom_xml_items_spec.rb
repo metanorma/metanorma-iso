@@ -23,9 +23,11 @@ RSpec.describe IsoDoc::Iso::Docx::CustomXmlItems, :aggregate_failures do # ruboc
   end
 
   let(:output_dir) { Dir.mktmpdir }
-  let(:path) { File.join(output_dir, "export.docx") }
-
-  before { build_adapter.convert(xml, path) }
+  let(:output_path) { File.join(output_dir, "export.docx") }
+  let(:path) do
+    build_adapter.convert(xml, output_path)
+    output_path
+  end
 
   after { FileUtils.remove_entry(output_dir) }
 
@@ -55,7 +57,13 @@ RSpec.describe IsoDoc::Iso::Docx::CustomXmlItems, :aggregate_failures do # ruboc
   end
 
   def expect_item_roots(roots)
-    expect(roots.map(&:name)).to eq(%w[properties FormTemplates contentTypeSchema Sources])
+    expected_namespaces = {
+      "properties" => "http://schemas.microsoft.com/office/2006/metadata/properties",
+      "FormTemplates" => "http://schemas.microsoft.com/sharepoint/v3/contenttype/forms",
+      "contentTypeSchema" => "http://schemas.microsoft.com/office/2006/metadata/contentType",
+      "Sources" => "http://schemas.openxmlformats.org/officeDocument/2006/bibliography",
+    }
+    expect(roots.map { |root| [root.name, root.namespace.href] }).to eq(expected_namespaces.to_a)
     expect(roots.map { |root| root.namespaces["xmlns:t"] }.uniq).to eq(["http://www.typefi.com"])
     expect(roots[0].at_xpath("./documentManagement/t:_Flow_SignoffStatus",
                              "t" => "http://www.typefi.com")).not_to be_nil
@@ -64,10 +72,22 @@ RSpec.describe IsoDoc::Iso::Docx::CustomXmlItems, :aggregate_failures do # ruboc
     expect(roots[3].element_children).to be_empty
   end
 
-  it "wires each custom XML store to the document and its properties part" do
-    Zip::File.open(path) do |zip|
-      expect(custom_xml_targets(zip)).to match_array((1..4).map { |n| "/customXml/item#{n}.xml" })
-      expect((1..4).map { |index| check_item_properties(zip, index) }.uniq.size).to eq(4)
+  it "wires the custom XML relationships and content types when exporting a model" do
+    model = parse_model_with_ordering(Metanorma::Iso::Document::Root, xml)
+    build_adapter.convert_model(model, output_path)
+    Zip::File.open(output_path) { |zip| expect_item_wiring(zip) }
+  end
+
+  def expect_item_wiring(zip)
+    expect(custom_xml_targets(zip)).to match_array((1..4).map { |n| "/customXml/item#{n}.xml" })
+    expect((1..4).map { |index| check_item_properties(zip, index) }.uniq.size).to eq(4)
+    expect(item_props_content_types(zip)).to match_array((1..4).map { |n| "/customXml/itemProps#{n}.xml" })
+  end
+
+  def item_props_content_types(zip)
+    content_type = "application/vnd.openxmlformats-officedocument.customXmlProperties+xml"
+    part(zip, "[Content_Types].xml").root.element_children.filter_map do |entry|
+      entry["PartName"] if entry["ContentType"] == content_type
     end
   end
 

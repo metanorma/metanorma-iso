@@ -14,10 +14,19 @@ module IsoDoc
         CONTENT_TYPE = "#{METADATA}/contentType".freeze
         OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006"
         BIBLIOGRAPHY = "#{OFFICE}/bibliography".freeze
-        DATA_STORE = "#{OFFICE}/customXml".freeze
         REL_TYPE = "#{OFFICE}/relationships/customXml".freeze
-        REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
         XSD = "http://www.w3.org/2001/XMLSchema"
+
+        class TypefiNamespace < Lutaml::Xml::Namespace
+          uri TYPEFI
+          prefix_default "t"
+        end
+
+        class BibliographySources < Uniword::Bibliography::Sources
+          xml do
+            namespace_scope [{ namespace: TypefiNamespace, declare: :always }]
+          end
+        end
 
         def apply(document)
           document.custom_xml_items = build
@@ -34,7 +43,7 @@ module IsoDoc
             [document_management, [PROPERTIES]],
             [form_templates, [FORMS]],
             [content_type_schema, [CONTENT_TYPE, XSD, PROPERTIES]],
-            [%(<Sources xmlns="#{BIBLIOGRAPHY}" xmlns:t="#{TYPEFI}"/>), [BIBLIOGRAPHY]],
+            [BibliographySources.new.to_xml, [BIBLIOGRAPHY]],
           ]
           payloads.map.with_index(1) do |(xml, namespaces), index|
             Uniword::Docx::CustomXmlItem.new(
@@ -45,52 +54,65 @@ module IsoDoc
         end
 
         def document_management
-          <<~XML
-            <m:properties xmlns:m="#{PROPERTIES}" xmlns:t="#{TYPEFI}">
-              <documentManagement><t:_Flow_SignoffStatus/></documentManagement>
-            </m:properties>
-          XML
+          xml_payload do |xml|
+            xml.create_and_add_element("properties", prefix: "m",
+                                                     attributes: { "xmlns:m" => PROPERTIES, "xmlns:t" => TYPEFI }) do
+              xml.documentManagement do
+                xml.create_and_add_element("_Flow_SignoffStatus", prefix: "t")
+              end
+            end
+          end
         end
 
         def form_templates
-          <<~XML
-            <FormTemplates xmlns="#{FORMS}" xmlns:t="#{TYPEFI}">
-              <Display/><Edit/><New/>
-            </FormTemplates>
-          XML
+          xml_payload do |xml|
+            xml.FormTemplates("xmlns" => FORMS, "xmlns:t" => TYPEFI) do
+              xml.Display
+              xml.Edit
+              xml.New
+            end
+          end
         end
 
         def content_type_schema
-          <<~XML
-            <contentTypeSchema xmlns="#{CONTENT_TYPE}" xmlns:t="#{TYPEFI}">
-              <xs:schema xmlns:xs="#{XSD}" targetNamespace="#{PROPERTIES}">
-                <xs:element name="properties">
-                  <xs:complexType>
-                    <xs:sequence>
-                      <xs:element name="documentManagement" type="xs:anyType"/>
-                    </xs:sequence>
-                  </xs:complexType>
-                </xs:element>
-              </xs:schema>
-            </contentTypeSchema>
-          XML
+          xml_payload do |xml|
+            xml.contentTypeSchema("xmlns" => CONTENT_TYPE, "xmlns:t" => TYPEFI) do
+              xml.create_and_add_element("schema", prefix: "xs",
+                                                   attributes: { "xmlns:xs" => XSD, "targetNamespace" => PROPERTIES }) do
+                schema_elements(xml)
+              end
+            end
+          end
+        end
+
+        def schema_elements(xml)
+          xml.create_and_add_element("element", prefix: "xs", attributes: { name: "properties" }) do
+            xml.create_and_add_element("complexType", prefix: "xs") do
+              xml.create_and_add_element("sequence", prefix: "xs") do
+                xml.create_and_add_element("element", prefix: "xs",
+                                                      attributes: { name: "documentManagement", type: "xs:anyType" })
+              end
+            end
+          end
+        end
+
+        def xml_payload(&)
+          Lutaml::Xml::Builder::Base.build(engine: :nokogiri, &).to_xml
         end
 
         def item_props(namespaces)
-          refs = (namespaces + [TYPEFI]).map { |uri| %(<ds:schemaRef ds:uri="#{uri}"/>) }.join
-          <<~XML
-            <ds:datastoreItem xmlns:ds="#{DATA_STORE}" ds:itemID="{#{SecureRandom.uuid.upcase}}">
-              <ds:schemaRefs>#{refs}</ds:schemaRefs>
-            </ds:datastoreItem>
-          XML
+          refs = (namespaces + [TYPEFI]).map { |uri| Uniword::Customxml::SchemaRef.new(uri: uri) }
+          Uniword::Customxml::DataStoreItem.new(
+            item_id: "{#{SecureRandom.uuid.upcase}}",
+            schema_refs: Uniword::Customxml::SchemaRefs.new(refs: refs),
+          ).to_xml
         end
 
         def item_relationships(index)
-          <<~XML
-            <Relationships xmlns="#{REL_NS}">
-              <Relationship Id="rId1" Type="#{REL_TYPE}Props" Target="itemProps#{index}.xml"/>
-            </Relationships>
-          XML
+          relationship = Uniword::Ooxml::Relationships::PackageRelationship.new(
+            id: "rId1", type: "#{REL_TYPE}Props", target: "itemProps#{index}.xml",
+          )
+          Uniword::Ooxml::Relationships::PackageRelationships.new(relationships: [relationship]).to_xml
         end
       end
     end

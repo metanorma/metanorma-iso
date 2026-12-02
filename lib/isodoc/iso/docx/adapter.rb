@@ -5,6 +5,7 @@ require "metanorma/document"
 # Resolves to the canonical copy in lib/metanorma/iso/document.rb (this gem's
 # lib precedes metanorma-document's lib in $LOAD_PATH).
 require "metanorma/iso/document"
+require_relative "custom_xml_items"
 
 module IsoDoc
   module Iso
@@ -116,6 +117,7 @@ module IsoDoc
           visit_root(doc_model, doc)
           apply_custom_properties(doc_model, doc)
           apply_core_properties(doc_model, doc)
+          apply_custom_xml(doc) unless mhtml_output?(output_path)
           save_document(doc.model, output_path)
         end
 
@@ -126,6 +128,7 @@ module IsoDoc
           visit_root(model, doc)
           apply_custom_properties(model, doc)
           apply_core_properties(model, doc)
+          apply_custom_xml(doc) unless mhtml_output?(output_path)
           save_document(doc.model, output_path)
         end
 
@@ -646,6 +649,10 @@ module IsoDoc
 
         def apply_core_properties(model, doc)
           doc.model.core_properties = CorePropertiesBuilder.new(model).build
+        end
+
+        def apply_custom_xml(doc)
+          CustomXmlItems.new.apply(doc.model)
         end
 
         # ── Root-level visitors ────────────────────────────────────────
