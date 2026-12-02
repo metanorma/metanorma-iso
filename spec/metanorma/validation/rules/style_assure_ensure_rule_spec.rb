@@ -60,4 +60,65 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleAssureEnsureRule do
       "The procedures ensure the integrity of the data."
     ))).to eq([])
   end
+
+  describe "person reference (derived, metanorma-iso#1963)" do
+    # The false positives the hand PERSON_WORDS produced: every agent
+    # noun outside the 45 listed words read as a thing.
+    it "passes the agent nouns the hand list never carried" do
+      %w[investigator engineer technician scientist specialist librarian
+         physician assistant applicant participant employee trainee nominee
+         referee volunteer entrepreneur chairman spokeswoman
+         manufacturer installer purchaser subscriber examiner inspector
+         operator tester auditor assessor evaluator coordinator designer
+         developer producer distributor reseller licensor licensee
+         delegate candidate representative executive authority party
+         pilot victim witness member consumer].each do |noun|
+        expect(rule.check(context_with(
+          "The board assures the #{noun} that the result stands."
+        ))).to eq([]), "'assure the #{noun}' flagged"
+      end
+    end
+
+    # Exhaustive over the agentive suffix table: a wug-stem plus every
+    # productive suffix is a person reference.
+    it "passes any noun carrying an agentive suffix" do
+      %w[er or ist ian ant ent ee eer eur man woman person].each do |suffix|
+        expect(rule.check(context_with(
+          "The board assures the wug#{suffix} of continued support."
+        ))).to eq([]), "'wug#{suffix}' flagged"
+      end
+    end
+
+    it "passes a person head behind one adjectival modifier" do
+      ["assure the investigating officer", "assure the responsible authority",
+       "assure the qualified technician", "assure the affected user",
+       "assure the national regulator"].each do |phrase|
+        expect(rule.check(context_with("The procedures #{phrase} of safety."))).to eq([]),
+                                                                     "#{phrase} flagged"
+      end
+    end
+
+    it "flags things, including suffixed non-persons and -ment nominals" do
+      %w[integrity data quality system procedure document equipment
+         requirement agreement measurement commitment process success
+         business guarantee settee wugment].each do |noun|
+        expect(rule.check(context_with(
+          "The procedures assure the #{noun} of the data."
+        )).size).to eq(1), "'assure the #{noun}' passed"
+      end
+    end
+
+    it "flags a modifier followed by a thing" do
+      ["assure the operating temperature", "assure the documented procedure",
+       "assure the final report"].each do |phrase|
+        expect(rule.check(context_with("The system must #{phrase}.")).size).to eq(1),
+                                                                    "#{phrase} passed"
+      end
+    end
+
+    it "names the whole object in its message" do
+      issues = rule.check(context_with("The procedures assure the operating temperature."))
+      expect(issues.first.message).to include("assure the operating temperature")
+    end
+  end
 end

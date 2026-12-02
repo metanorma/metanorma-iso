@@ -25,10 +25,10 @@ module Metanorma
         #   list and bare digits (citation callouts) pass;
         # - "(see Table 3)": content that is not exactly value+unit.
         #
-        # Units are detected against closed token lists, anchored to a
-        # preceding number so that ordinary words never read as units
-        # ("in the range", "A 5 m rope"). Symbol units match
-        # case-sensitively ("5 KN" is kilonewtons, not knots); word
+        # Units are detected against the Unitsdb registry (UnitTokens),
+        # anchored to a preceding number so that ordinary words never
+        # read as units ("in the range", "A 5 m rope"). Symbol units
+        # match case-sensitively ("5 KN" is kilonewtons, not knots); word
         # units match case-insensitively.
         class StyleNonSiOrderRule < StyleRule
           code "ISO_146"
@@ -38,40 +38,41 @@ module Metanorma
                        "value follows in parentheses: 5,6 km (3,5 miles)",
                  source: :house_style, mn_category: :style
 
-          # Common non-SI units: closed lists. Symbol entries are
-          # case-sensitive, word entries case-insensitive.
-          NON_SI_SYMBOL_UNITS = [
-            "°F", "mph", "psi", "hp", "kcal", "cal", "knots", "knot",
-            "kn", "lbs", "lb", "oz", "yd", "mi", "in", "ft", "bar",
-            "miles", "mile",
-          ].freeze
-          NON_SI_WORD_UNITS = ["miles per hour", "mile per hour"].freeze
+          def self.alternation(tokens)
+            tokens.sort_by { |token| -token.length }
+                  .map { |token| Regexp.escape(token) }.join("|")
+          end
 
-          # SI (and SI-derived) units: a preceding value carrying one of
-          # these means the statement already has its SI value. Closed
-          # list; case-sensitive.
-          SI_SYMBOL_UNITS = [
-            "GPa", "MPa", "kPa", "Pa", "MN", "kN", "N", "MJ", "kJ", "J",
-            "GW", "MW", "kW", "W", "MHz", "kHz", "Hz", "kV", "mV", "V",
-            "km/h", "m/s", "km", "cm", "mm", "nm", "kg", "mg", "g",
-            "mol", "ohm", "cd", "ms", "s", "m", "A", "K",
-          ].freeze
+          # The flagged set is the Unitsdb registry's (metanorma-iso#1963):
+          # every unit the registry records as non-SI and not acceptable
+          # for use with the SI, plus the temporarily acceptable band
+          # (UnitTokens::SI_TWIN_EXPECTED). The hand lists this replaces
+          # misclassified "25 °C (77 °F)" because °C was absent from
+          # them. Symbol entries are case-sensitive, word entries
+          # (English names and their plurals) case-insensitive.
+          #
+          # Single ASCII-letter symbols are not flagged values: "(3 a)"
+          # reads as a reference far more often than as an are or a year.
+          NON_SI_SYMBOL_PATTERN = alternation(UnitTokens.non_si_symbols.grep_v(/\A[A-Za-z]\z/))
+          NON_SI_WORD_PATTERN = alternation(UnitTokens.non_si_words)
 
-          NON_SI_SYMBOL_PATTERN = NON_SI_SYMBOL_UNITS
-            .sort_by { |u| -u.length }.map { |u| Regexp.escape(u) }.join("|")
-            .freeze
-          NON_SI_WORD_PATTERN = NON_SI_WORD_UNITS
-            .sort_by { |u| -u.length }.map { |u| Regexp.escape(u) }.join("|")
-            .freeze
-          SI_SYMBOL_PATTERN = SI_SYMBOL_UNITS
-            .sort_by { |u| -u.length }.map { |u| Regexp.escape(u) }.join("|")
-            .freeze
+          # A preceding value in an SI unit — the SI prefixes compose with
+          # the SI symbols exactly as the Brochure defines them ("336 kW",
+          # "300 kPa") — or in a unit accepted for use with the SI (min,
+          # L, dB, ...) means the statement already has its primary
+          # value.
+          SI_PREFIX_PATTERN = alternation(UnitTokens.si_prefix_symbols)
+          SI_SYMBOL_PATTERN = alternation(UnitTokens.si_symbols)
+          ACCEPTED_SYMBOL_PATTERN = alternation(UnitTokens.accepted_symbols)
+          SI_CARRIER_PATTERN =
+            /(?:#{SI_PREFIX_PATTERN})?(?:#{SI_SYMBOL_PATTERN})(?![A-Za-z])/.freeze
 
           # A parenthetical whose content is exactly a value and a
-          # non-SI unit (word forms case-insensitive).
+          # non-SI unit (word forms case-insensitive; an abbreviation
+          # symbol may carry its "s" plural, "5 lbs").
           PAREN_REGEX = /\(([^()]{1,80})\)/.freeze
           VALUE_UNIT_REGEX =
-            /\A\s*\d+(?:[.,]\d+)?\s+(?:#{NON_SI_SYMBOL_PATTERN})\s*\z/.freeze
+            /\A\s*\d+(?:[.,]\d+)?\s+(?:#{NON_SI_SYMBOL_PATTERN})s?\s*\z/.freeze
           VALUE_UNIT_WORD_REGEX =
             /\A\s*\d+(?:[.,]\d+)?\s+(?:#{NON_SI_WORD_PATTERN})\s*\z/i.freeze
 
@@ -100,12 +101,14 @@ module Metanorma
               content.match?(VALUE_UNIT_WORD_REGEX)
           end
 
-          # SI and non-SI alike anchored to a preceding number: a bare
-          # word never reads as a unit ("in the range"). Case-sensitive
-          # on symbol units; word forms match case-insensitively.
+          # SI (optionally prefixed), accepted-with-SI and non-SI units
+          # alike anchored to a preceding number: a bare word never reads
+          # as a unit ("in the range"). Case-sensitive on symbol units;
+          # word forms match case-insensitively.
           def unit_carrier?(window)
             number = /\d(?:[\d.,]*\d)?\s*/
-            window.match?(/#{number}(?:#{SI_SYMBOL_PATTERN})(?![A-Za-z])/) ||
+            window.match?(/#{number}#{SI_CARRIER_PATTERN}/) ||
+              window.match?(/#{number}(?:#{ACCEPTED_SYMBOL_PATTERN})(?![A-Za-z])/) ||
               window.match?(
                 /#{number}(?:#{NON_SI_SYMBOL_PATTERN})(?![A-Za-z])/
               ) ||
