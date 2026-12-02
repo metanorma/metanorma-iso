@@ -46,10 +46,15 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleVerbalFormsRule do
     ))).to eq([])
   end
 
-  it "does not flag 'will' outside the closed continuation list" do
-    expect(rule.check(context_with(
+  # metanorma-iso#1963: the closed continuation list let "will address"
+  # pass while the policy bans "will" wholesale; future-tense narration is
+  # now reported too, as the rule's comment always stated.
+  it "flags future-tense 'will' narration as a warning" do
+    issues = rule.check(context_with(
       "the next edition will address this topic"
-    ))).to eq([])
+    ))
+    expect(issues.size).to eq(1)
+    expect(issues.first.message).to include("'will address'")
   end
 
   it "does not flag the noun 'will'" do

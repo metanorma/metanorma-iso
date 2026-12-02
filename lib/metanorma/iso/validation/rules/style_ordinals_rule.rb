@@ -32,7 +32,7 @@ module Metanorma
           def scan_text(node, text)
             findings_for_matches(
               node, text, ORDINAL_ADVERBS_REGEX,
-              "style: '%s' (use the ordinal: 'first', 'second', 'third')"
+              "style: '%s' (use 'first', 'second', 'third')"
             )
           end
         end
