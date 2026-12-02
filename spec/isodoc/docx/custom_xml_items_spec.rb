@@ -72,6 +72,18 @@ RSpec.describe IsoDoc::Iso::Docx::CustomXmlItems, :aggregate_failures do # ruboc
     expect(roots[3].element_children).to be_empty
   end
 
+  it "exports a content type schema whose declarations are in the XSD namespace" do
+    Zip::File.open(path) do |zip|
+      schema = part(zip, "customXml/item3.xml").root.element_children.first
+      nodes = schema.xpath(".//*")
+      expect(nodes.map { |node| [node.name, node.namespace&.href] }).to eq(expected_schema_nodes)
+    end
+  end
+
+  def expected_schema_nodes
+    %w[element complexType sequence element].map { |name| [name, "http://www.w3.org/2001/XMLSchema"] }
+  end
+
   it "wires the custom XML relationships and content types when exporting a model" do
     model = parse_model_with_ordering(Metanorma::Iso::Document::Root, xml)
     build_adapter.convert_model(model, output_path)

@@ -86,13 +86,22 @@ module IsoDoc
         end
 
         def schema_elements(xml)
-          xml.create_and_add_element("element", prefix: "xs", attributes: { name: "properties" }) do
-            xml.create_and_add_element("complexType", prefix: "xs") do
-              xml.create_and_add_element("sequence", prefix: "xs") do
-                xml.create_and_add_element("element", prefix: "xs",
-                                                      attributes: { name: "documentManagement", type: "xs:anyType" })
+          schema_element(xml, "element", name: "properties") do
+            schema_element(xml, "complexType") do
+              schema_element(xml, "sequence") do
+                schema_element(xml, "element", name: "documentManagement", type: "xs:anyType")
               end
             end
+          end
+        end
+
+        def schema_element(xml, name, **attributes)
+          namespace = xml.current_element.namespace
+          xml.create_and_add_element(name, attributes: attributes) do
+            # The builder can inherit the enclosing contentTypeSchema's
+            # default namespace when attaching a child.
+            xml.current_element.namespace = namespace
+            yield if block_given?
           end
         end
 
