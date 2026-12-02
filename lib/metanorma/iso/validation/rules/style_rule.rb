@@ -32,9 +32,22 @@ module Metanorma
               text = cache.text_of(paragraph, strip: prose_exclusions).strip
               next if text.empty?
 
-              issues.concat(scan_text(parent, text))
+              issues.concat(scan_paragraph(parent, paragraph, text))
             end
             issues
+          end
+
+          # Scan one paragraph with +paragraph+ registered as the location
+          # fallback for every finding the scan raises (see
+          # Base#model_location). +parent+ stays the finding's node — rules
+          # classify by container — but an id-less container is located by
+          # the paragraph's own id. Cleared after each scan so no finding
+          # raised outside a paragraph scan inherits a stale fallback.
+          def scan_paragraph(parent, paragraph, text)
+            @location_fallback = paragraph
+            scan_text(parent, text)
+          ensure
+            @location_fallback = nil
           end
 
           # Model attribute names excluded from the extracted prose text.
@@ -81,7 +94,8 @@ module Metanorma
           end
 
           def build_warning(node, message)
-            build_issue(location: model_location(node), params: [message])
+            build_issue(location: model_location(node, @location_fallback),
+                        params: [message])
           end
         end
       end
