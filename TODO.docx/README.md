@@ -4,15 +4,18 @@ Priority-based index of remaining TODOs for the ISO DOCX output pipeline.
 
 ## P0 — Critical (Word cannot open the file)
 
-These block Word from opening the generated DOCX. Fix before anything else.
+Status: DONE — the whole cluster is resolved. P0-005 verified in Microsoft
+Word on 2026-11-19 and re-verified on the 3.5.42 baseline on 2026-12-02
+(no "unreadable content" or repair dialog; see the point files for the
+evidence and the residual tolerated-construct notes).
 
 | # | Issue | Impact |
 |---|-------|--------|
-| P0-001 | Missing headerReference/footerReference/titlePg in sectPr | Root cause — Word rejects file |
-| P0-002 | Detailed sectPr header/footer ref requirements | Same as P0-001, finer breakdown |
-| P0-003 | Body sectPr differences vs reference | Structural mismatch |
-| P0-004 | Body sectPr structure incomplete | Depends on P0-001 |
-| P0-005 | Word reports unreadable content | Symptom of P0-001 through P0-004 |
+| P0-001 | Missing headerReference/footerReference/titlePg in sectPr | status: done |
+| P0-002 | Detailed sectPr header/footer ref requirements | status: done |
+| P0-003 | Body sectPr differences vs reference | status: done |
+| P0-004 | Body sectPr structure incomplete | status: done |
+| P0-005 | Word reports unreadable content | status: done (Word-verified 2026-11-19, re-verified 2026-12-02) |
 
 ## P1 — Major Content Issues
 
@@ -32,7 +35,8 @@ Content is missing or visibly broken in the output.
 | P1-010 | Normative references formatting | Style and structure issues |
 | P1-011 | Normative reference footnote markers | Footnote markers in normref |
 | P1-012 | Normref style and markers combined | Consolidated normref issue |
-| P1-013 | Inline math OMML (partial — text fallback) | Inline formulas render as text |
+| P1-013 | Inline math OMML (partial — text fallback) | status: done (block and inline math render as OMML) |
+| P1-014 | Figures clipped to a sliver by Normal's exact line rule | status: done (FigureGraphic line rule fixed 2026-12-02) |
 
 ## P2 — Formatting and Styling
 
@@ -69,7 +73,7 @@ Missing features or test coverage, but output is usable.
 | P3-004 | STS missing standalone transformers | cross_ref, bib_ref, terms_section, annex, bibliography |
 | P3-005 | End-to-end rice output spec (tagged :slow) | Not in default CI |
 | P3-006 | Amendment doctype awareness | No amendment-specific rendering |
-| P3-007 | Verify Word opens (manual test) | Superseded by P0 fixes |
+| P3-007 | Verify Word opens (manual test) | status: done (Word-verified 2026-11-19, re-verified 2026-12-02) |
 | P3-008 | Architecture root-cause fixes (Phase 2/3) | Assembly refactoring |
 
 ## REF — Reference Documents
