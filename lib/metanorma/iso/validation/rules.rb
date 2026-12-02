@@ -138,8 +138,6 @@ module Metanorma
                  "metanorma/iso/validation/rules/style_penultimate_list_rule"
         # ISO House Style 2026-08 quick wins, second tranche (issue
         # #1701), in alphabetical order:
-        autoload :StyleAbbrevArticlesRule,
-                 "metanorma/iso/validation/rules/style_abbrev_articles_rule"
         autoload :StyleAbbrevPluralRule,
                  "metanorma/iso/validation/rules/style_abbrev_plural_rule"
         autoload :StyleBareSlashRule,

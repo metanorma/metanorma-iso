@@ -62,8 +62,6 @@ rules:
     severity: error
   ISO_62:
     severity: error
-  ISO_63:
-    severity: error
   ISO_64:
     severity: error
   ISO_65:

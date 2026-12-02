@@ -180,8 +180,6 @@ module Metanorma
                  severity: 2 },
         ISO_62: { category: "Grammar", error: "%s",
                  severity: 2 },
-        ISO_63: { category: "Grammar", error: "%s",
-                 severity: 2 },
         ISO_64: { category: "Abbreviated terms", error: "%s",
                  severity: 2 },
         ISO_65: { category: "Abbreviations and contractions", error: "%s",
