@@ -596,7 +596,7 @@ shall not be greater than the values specified in <xref ref-type="table" rid="ta
         <sec id="_f2aa9dfe-6bc7-1ba4-1171-fd3d520d3e93">
           <label>6.5.1</label>
           <title>Determination</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_8d79b732-f261-f21c-77cd-8eb78889b594">Only use paddy or parboiled rice for the determination of husked rice yield.</p>
           </non-normative-note>
@@ -633,7 +633,7 @@ shall not be greater than the values specified in <xref ref-type="table" rid="ta
             <title>Repeatability</title>
             <p id="_3bf381df-2658-23fc-acd3-33e2a63bd570">The absolute difference between two independent single test results shall not
 exceed the arithmetic mean of the values for the repeatability limit, <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>r</mml:mi></mml:mstyle></mml:math></inline-formula>, obtained from the interlaboratory study for husked rice in more than 5 % of cases:</p>
-            <disp-formula id="_453e827e-8f79-1637-efc4-722261ca4504">
+            <disp-formula id="_453e827e-8f79-1637-efc4-722261ca4504" specific-use="unnumbered">
               <mml:math>
                 <mml:mstyle displaystyle="true">
                   <mml:mi>r</mml:mi>
@@ -649,7 +649,7 @@ exceed the arithmetic mean of the values for the repeatability limit, <inline-fo
             <title>Reproducibility</title>
             <p id="_f513f989-71f3-cb31-edcd-61edcbe81613">The absolute difference between two single test results shall not exceed the
 arithmetic mean of the values for the reproducibility limit, <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>R</mml:mi></mml:mstyle></mml:math></inline-formula>, obtained from the interlaboratory study in more than 5 % of cases:</p>
-            <disp-formula id="_fdcdc95f-b3aa-2e64-e063-5b68178df958">
+            <disp-formula id="_fdcdc95f-b3aa-2e64-e063-5b68178df958" specific-use="unnumbered">
               <mml:math>
                 <mml:mstyle displaystyle="true">
                   <mml:mi>R</mml:mi>
@@ -876,7 +876,7 @@ moisture, waxy rice, nitrogen and crude protein.</p>
         <sec id="cls-B3">
           <label>B.3</label>
           <title>Reagents</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_98e517cc-aa5a-a8a1-9ec1-9f47c43c8c1a">Care should be taken in handling iodine. Direct contact of iodine with skin can cause lesions. Iodine vapour is very irritating to eyes and mucous membranes.</p>
           </non-normative-note>

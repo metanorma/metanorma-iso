@@ -152,12 +152,12 @@ RSpec.describe "quote and admonition blocks" do
       XML
     end
 
-    it "renders the admonition as a note labelled with the upcased type" do
-      # mnconvert's mapping for <admonition type="editorial"> is
-      # <non-normative-note><label>EDITORIAL</label>.
-      note = doc.at_xpath("//body//non-normative-note")
-      expect(note.at_xpath("./label")&.text).to eq("EDITORIAL")
-      expect(note.at_xpath("./p")&.text).to include("The above sentence is incorrect.")
+    it "renders an editorial admonition with the NOTE designation" do
+      expect(doc.at_xpath("//body//non-normative-note/label")&.text).to eq("NOTE")
+    end
+
+    it "preserves the admonition paragraph" do
+      expect(doc.at_xpath("//body//non-normative-note/p")&.text).to include("The above sentence is incorrect.")
     end
   end
 
@@ -181,11 +181,12 @@ RSpec.describe "quote and admonition blocks" do
       XML
     end
 
-    it "renders the content with no invented label and no crash" do
-      note = doc.at_xpath("//body//non-normative-note")
-      expect(note).not_to be_nil
-      expect(note.at_xpath("./label")).to be_nil
-      expect(note.at_xpath("./p")&.text).to include("Untyped admonition body.")
+    it "renders the content with a NOTE designation" do
+      expect(doc.at_xpath("//body//non-normative-note/label")&.text).to eq("NOTE")
+    end
+
+    it "preserves the admonition paragraph" do
+      expect(doc.at_xpath("//body//non-normative-note/p")&.text).to include("Untyped admonition body.")
     end
   end
 

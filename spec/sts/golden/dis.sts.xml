@@ -583,8 +583,8 @@ Reference <xref ref-type="bibr" rid="ref10">[15]</xref> and Reference <xref ref-
         <sec id="_4df15db5-f815-3fd8-6922-2a930087c60c">
           <label>6.5.1</label>
           <title>Determination</title>
-          <non-normative-note>
-            <label>CAUTION</label>
+          <non-normative-note content-type="warning">
+            <label>WARNING</label>
             <p id="_8d79b732-f261-f21c-77cd-8eb78889b594">Only use paddy or parboiled rice for the determination of husked rice yield.</p>
           </non-normative-note>
           <p id="_20dd0870-2ac3-cf23-fca7-96786831041b">Determine the husked rice yield in accordance with <std type="undated"><std-ref type="undated">ISO 6646</std-ref><std-id std-id-link-type="urn" std-id-type="undated">urn:iso:std:iso:6646:stage-90.93</std-id></std>.</p>
@@ -604,7 +604,7 @@ Reference <xref ref-type="bibr" rid="ref10">[15]</xref> and Reference <xref ref-
 using the same method on identical test material in the same laboratory by the
 same operator using the same equipment within a short interval of time, shall
 not exceed the arithmetic mean of the values for <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>r</mml:mi></mml:mstyle></mml:math></inline-formula> obtained from the interlaboratory study for husked rice in more than 5 % of cases:</p>
-            <disp-formula id="_a775f843-7baa-74cf-9a5d-6344e0d888b9">
+            <disp-formula id="_a775f843-7baa-74cf-9a5d-6344e0d888b9" specific-use="unnumbered">
               <mml:math>
                 <mml:mstyle displaystyle="true">
                   <mml:mi>r</mml:mi>
@@ -622,7 +622,7 @@ not exceed the arithmetic mean of the values for <inline-formula><mml:math><mml:
 method on identical test material in different laboratories by different
 operators using different equipment, shall not exceed the arithmetic mean of the
 values for <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>R</mml:mi></mml:mstyle></mml:math></inline-formula> obtained from the interlaboratory study in more than 5 % of cases:</p>
-            <disp-formula id="_65e1a3ef-2ef2-adb9-ff46-37264554c6ea">
+            <disp-formula id="_65e1a3ef-2ef2-adb9-ff46-37264554c6ea" specific-use="unnumbered">
               <mml:math>
                 <mml:mstyle displaystyle="true">
                   <mml:mi>R</mml:mi>
@@ -840,7 +840,7 @@ values for <inline-formula><mml:math><mml:mstyle displaystyle="false"><mml:mi>R<
         <sec id="_a01dec63-c64b-faae-abe8-f19612779b74">
           <label>B.3</label>
           <title>Reagents</title>
-          <non-normative-note>
+          <non-normative-note content-type="warning">
             <label>WARNING</label>
             <p id="_b8fc6086-0ceb-d138-70ce-6deebb0360ec">Direct contact of iodine with skin can cause lesions so care should be taken in handling iodine. Iodine vapour is very irritating to eyes and mucous membranes.</p>
           </non-normative-note>

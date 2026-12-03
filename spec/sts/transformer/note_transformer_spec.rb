@@ -35,12 +35,58 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
       expect(doc.at_xpath("//p[@id='ap1']").text).to eq("Careful")
     end
 
-    it "labels the note by the admonition type" do
-      expect(doc.at_xpath("//label").text).to eq("CAUTION")
+    # Guidelines 5.6 allow only NOTE, EXAMPLE and WARNING designations; a
+    # caution is coded as a warning (content-type "warning", label WARNING).
+    it "codes a caution as a warning designation (Guidelines 5.6)" do
+      expect(doc.at_xpath("//label").text).to eq("WARNING")
+    end
+
+    it "marks a caution coded as a warning with content-type warning" do
+      expect(doc.root["content-type"]).to eq("warning")
+    end
+
+    it "passes the note designation guideline after transformation" do
+      xml = "<standard><body>#{doc.root.to_xml}</body></standard>"
+      errors = Metanorma::Iso::Sts::Validator.new.validate(xml).errors
+      expect(errors.map(&:rule_id)).not_to include("iso-gdg-5.6-2")
     end
 
     it "keeps trailing title digits out of the label" do
       expect(note_xml("AdmonitionBlock", "a2").at_xpath("//label").text).to eq("WARNING")
+    end
+  end
+
+  describe "STS note designations for other admonitions" do
+    {
+      "danger" => "WARNING",
+      "important" => "NOTE",
+      "tip" => "NOTE",
+      "editorial" => "NOTE",
+      "safety-precautions" => "WARNING",
+      "warning" => "WARNING",
+      "Warning" => "WARNING",
+      "CAUTION" => "WARNING",
+      nil => "NOTE",
+    }.each do |type, designation|
+      context "with #{type || 'no'} type" do
+        let(:sections) do
+          attr = type ? %( type="#{type}") : ""
+          %(<clause id="c1"><admonition id="a1"#{attr}><p>Read this.</p></admonition></clause>)
+        end
+
+        let(:doc) { note_xml("AdmonitionBlock", "a1") }
+
+        it "passes the STS designation rule" do
+          xml = "<standard><body>#{doc.root.to_xml}</body></standard>"
+          errors = Metanorma::Iso::Sts::Validator.new.validate(xml).errors
+          expect(errors.map(&:rule_id)).not_to include("iso-gdg-5.6-2")
+        end
+
+        it "uses the #{designation} label and the corresponding content type" do
+          expect([doc.at_xpath("//label")&.text, doc.root["content-type"]])
+            .to eq([designation, designation == "WARNING" ? "warning" : nil])
+        end
+      end
     end
   end
 

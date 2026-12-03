@@ -282,6 +282,15 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
   rule("iso-gdg-5.6-2") do
     [sec("<non-normative-note><p>n</p></non-normative-note>"), sec(note)]
   end
+
+  it "rejects a CAUTION designation (Guidelines 5.6)" do
+    expect(ids_for(sec(note(label: "CAUTION")))).to include("iso-gdg-5.6-2")
+  end
+
+  it "accepts a WARNING designation (Guidelines 5.6)" do
+    expect(ids_for(sec(note(label: "WARNING")))).not_to include("iso-gdg-5.6-2")
+  end
+
   rule("iso-gdg-5.6-3") do
     [sec("<non-normative-note><label>NOTE</label></non-normative-note>"), sec(note)]
   end
@@ -364,8 +373,30 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
     [inline.call("<label>(1)</label>"), inline.call("")]
   end
   rule("iso-gdg-7.1-2") do
-    [sec("<disp-formula>#{mml}</disp-formula>"), sec(disp_formula(mml))]
+    [sec(%(<disp-formula id="formula_1">#{mml}</disp-formula>)), sec(disp_formula(mml))]
   end
+
+  %w[for-1 for-A-1 formula_1 formulaA_1 _453e827e-8f79-1637-efc4-722261ca4504].each do |id|
+    it "requires a label on numbered formula #{id} (Guidelines 7.1)" do
+      formula = %(<disp-formula id="#{id}">#{mml}</disp-formula>)
+      expect(ids_for(sec(formula))).to include("iso-gdg-7.1-2")
+    end
+
+    it "accepts a label on numbered formula #{id} (Guidelines 7.1)" do
+      formula = %(<disp-formula id="#{id}"><label>(1)</label>#{mml}</disp-formula>)
+      expect(ids_for(sec(formula))).not_to include("iso-gdg-7.1-2")
+    end
+  end
+  it "accepts an informal formula ID without a label (Guidelines 7.1)" do
+    formula = %(<disp-formula id="for-informal-5.1.3-1">#{mml}</disp-formula>)
+    expect(ids_for(sec(formula))).not_to include("iso-gdg-7.1-2")
+  end
+
+  it "requires a label when the formula has neither an ID nor an explicit marker" do
+    expect(ids_for(sec("<disp-formula>#{mml}</disp-formula>")))
+      .to include("iso-gdg-7.1-2")
+  end
+
   rule("iso-gdg-7.2-1") do
     [sec(disp_formula(note + mml)), sec(disp_formula(mml + note))]
   end
