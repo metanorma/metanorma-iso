@@ -27,6 +27,7 @@ module Metanorma
       autoload :RuleRegistry, "metanorma/iso/validation/rule_registry"
       autoload :ComposedRegistry, "metanorma/iso/validation/composed_registry"
       autoload :SentenceScan, "metanorma/iso/validation/sentence_scan"
+      autoload :UnitTokens, "metanorma/iso/validation/unit_tokens"
       autoload :Profile, "metanorma/iso/validation/profile"
       autoload :StateExtractor, "metanorma/iso/validation/state_extractor"
       autoload :Rules, "metanorma/iso/validation/rules"

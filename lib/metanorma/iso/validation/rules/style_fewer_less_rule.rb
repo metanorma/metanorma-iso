@@ -23,6 +23,11 @@ module Metanorma
                        "'less than' with quantities ('less than 10 min')",
                  source: :house_style, mn_category: :style
 
+          # INTERIM (metanorma-iso#1963, per the ISO_63 ruling): a
+          # hand-maintained count-noun list (countability is a lexical property; a corpus or lexicon, not derivable). The end state is the kotoshu
+          # grammar-model integration, which supplies the word class and
+          # retires this table; it is not to be extended by hand.
+
           COUNT_NOUNS = %w[
             samples specimens tests trials results measurements readings
             errors items products documents examples cases steps

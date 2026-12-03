@@ -66,4 +66,29 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleEnDashRangesRule do
       "a mass of 1 000-2 000 kg is typical"
     ))).to eq([])
   end
+
+  describe "unit tokens (Unitsdb-derived, metanorma-iso#1963)" do
+    let(:unit_tokens) { Metanorma::Iso::Validation::UnitTokens }
+
+    # Exhaustive: every registry symbol closes a range, with every prefix.
+    it "treats every Unitsdb symbol as a range unit" do
+      missing = unit_tokens.all_symbols.reject do |symbol|
+        described_class::CLOSED_RANGE_REGEX.match?("5-10 #{symbol}")
+      end
+      expect(missing).to eq([])
+    end
+
+    it "treats every SI prefix on every SI symbol as a range unit" do
+      missing = unit_tokens.si_prefix_symbols.product(unit_tokens.si_symbols)
+                             .map { |prefix, symbol| "#{prefix}#{symbol}" }
+                             .reject { |token| described_class::CLOSED_RANGE_REGEX.match?("5-10 #{token}") }
+      expect(missing).to eq([])
+    end
+
+    it "flags the ranges the hand list missed" do
+      ["5-10 ft", "300-350 K", "10-20 lm", "5-10 °C", "10-20 %", "5-10 mph"].each do |range|
+        expect(rule.check(context_with("The value is #{range}.")).size).to eq(1), "#{range} not flagged"
+      end
+    end
+  end
 end
