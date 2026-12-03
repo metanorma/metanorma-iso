@@ -13,6 +13,36 @@ module Metanorma
         # helper is a single responsibility (MECE): one kind of walk, one
         # kind of text extraction, etc.
         module TreeTraversal
+          # Attribute names of +klass+ whose value can hold a model node —
+          # the only attributes the node-discovery walks read. Scalars are
+          # most of a model class's attributes and can never hold a
+          # Serializable, so reading them per node was most of a walk's cost
+          # on large documents (isodoc#869: the paragraph walk was ~61% of
+          # the Ruby-visible wall of the ISO 10303-2 presentation pass).
+          # Anything that is not a known scalar type stays in — unions,
+          # references and the Serializable base — so every node reachable
+          # through the walks today stays reachable. Memoized per class;
+          # a class's attributes are fixed once it is loaded.
+          WALKABLE_ATTRIBUTE_NAMES = {}.compare_by_identity
+
+          SCALAR_ATTRIBUTE_TYPES = [
+            Lutaml::Model::Type::Value, ::String, ::Symbol, ::Integer,
+            ::Float, ::Hash, ::Date, ::Time, ::DateTime, ::TrueClass, ::FalseClass
+          ].freeze
+
+          def walkable_attribute_names(klass)
+            WALKABLE_ATTRIBUTE_NAMES[klass] ||= klass.attributes.values
+              .filter_map do |attr_def|
+              type = attr_def.type
+              next attr_def.name unless type.is_a?(Class)
+              next if SCALAR_ATTRIBUTE_TYPES.any? { |scalar| type <= scalar }
+
+              attr_def.name
+            rescue Lutaml::Model::UnknownTypeError
+              attr_def.name
+            end.freeze
+          end
+
           # Yield every subdivision of every contributor whose role description
           # matches +role_text+, along with the subdivision's @type.
           # Skips contributors without an organization or subdivisions.
@@ -239,9 +269,8 @@ module Metanorma
           def enqueue_children(node, queue)
             return unless node.is_a?(Lutaml::Model::Serializable)
 
-            node.class.attributes.each_value do |attr_def|
-              value = node.public_send(attr_def.name)
-              enqueue_value(value, queue)
+            walkable_attribute_names(node.class).each do |name|
+              enqueue_value(node.public_send(name), queue)
             end
           end
 
@@ -264,9 +293,8 @@ module Metanorma
 
             yield_paragraphs_of(node, parent, &block)
 
-            node.class.attributes.each_value do |attr_def|
-              value = node.public_send(attr_def.name)
-              walk_paragraph_children(value, visited, node, &block)
+            walkable_attribute_names(node.class).each do |name|
+              walk_paragraph_children(node.public_send(name), visited, node, &block)
             end
           end
 
@@ -304,8 +332,8 @@ module Metanorma
               visited << node.object_id
               yield(node) if node.is_a?(klass)
 
-              node.class.attributes.each_value do |attr_def|
-                value = node.public_send(attr_def.name)
+              walkable_attribute_names(node.class).each do |name|
+                value = node.public_send(name)
                 case value
                 when Array
                   value.each { |v| queue << v if v.is_a?(Lutaml::Model::Serializable) }
@@ -349,9 +377,8 @@ module Metanorma
 
             yield_paragraphs(node, parent, &block)
 
-            node.class.attributes.each_value do |attr_def|
-              value = node.public_send(attr_def.name)
-              walk_paragraph_children_with_parent(value, visited, node, skip, &block)
+            walkable_attribute_names(node.class).each do |name|
+              walk_paragraph_children_with_parent(node.public_send(name), visited, node, skip, &block)
             end
           end
 
