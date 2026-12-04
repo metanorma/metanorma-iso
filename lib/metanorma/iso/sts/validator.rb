@@ -115,6 +115,19 @@ module Metanorma
           end
         end
 
+        # Source IDs can be UUIDs. Only an explicit marker or the
+        # guideline's informal ID prefix identifies an unnumbered formula.
+        def numbered_formula_label_check
+          lambda do |node, *_|
+            return nil if at(node, "./label") ||
+              node["specific-use"] == "unnumbered" ||
+              node["id"].to_s.start_with?("for-informal-")
+
+            "the formula number in <label> is required for a numbered " \
+              "formula (id '#{node['id']}')"
+          end
+        end
+
         def absence_check(selector, what)
           lambda do |node, *_|
             node.xpath(selector, NS).map do |bad|
@@ -803,7 +816,7 @@ module Metanorma
                      "<mml:math>; got #{c}"
                  end)
           r.call("iso-gdg-7.1-2", "Guidelines 7.1", "disp-formula",
-                 presence_check("./label", "the formula number in <label>"))
+                 numbered_formula_label_check)
           r.call("iso-gdg-7.3-1", "Guidelines 7.3", "disp-formula",
                  lambda do |node, *_|
                    c = node.xpath("./legend").size
