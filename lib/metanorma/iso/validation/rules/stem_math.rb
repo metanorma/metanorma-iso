@@ -73,7 +73,12 @@ module Metanorma
           end
 
           def numeric_only_mathml?(payload)
-            texts = payload.scan(/>([^<]*)</).flatten
+            # Text nodes are what follows ">" in each "<"-delimited segment
+            # of the serialization; a linear scan (the equivalent regex is
+            # polynomial on runs of ">"). Anything unusual — an attribute
+            # value carrying ">", a stray character — yields a non-number
+            # and keeps the stem inspectable.
+            texts = payload.split("<").map { |segment| segment.partition(">").last }
             texts.all? do |text|
               stripped = text.strip
               stripped.empty? || NUMERIC_MATHML_TEXT.match?(stripped)

@@ -124,4 +124,13 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleStemSymbolRule do
     issues = rule.check(context_with(mathml_stem("<mi>vol</mi><mo>=</mo><mn>3</mn>")))
     expect(issues.map(&:message)).to include(/'vol'/)
   end
+
+  # The numeric check reads text nodes off the serialization: an operator
+  # is not a number, so it keeps the stem inspectable, while an escaped
+  # attribute value never surfaces as text.
+  it "still parses a numeric stem that carries an operator" do
+    allow(Plurimath::Math).to receive(:parse).and_call_original
+    rule.check(context_with(mathml_stem("<mn>1</mn><mo>&gt;</mo><mn>0</mn>")))
+    expect(Plurimath::Math).to have_received(:parse)
+  end
 end
