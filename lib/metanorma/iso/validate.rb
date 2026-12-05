@@ -376,10 +376,15 @@ module Metanorma
         # Collect the garbage first so the spike stacks on the live set,
         # not on the high-water mark of earlier phases.
         GC.start
-        Metanorma::Iso::Validation::ModelValidator.run(
+        report = Metanorma::Iso::Validation::ModelValidator.run(
           doc.to_xml, log: @log, state: state,
           profile: validation_profile
         )
+        # The typed model tree is garbage the moment the run returns, and
+        # the output phases allocate on top of whatever is still resident:
+        # collect it here, as before the run.
+        GC.start
+        report
       end
 
       def validation_profile
