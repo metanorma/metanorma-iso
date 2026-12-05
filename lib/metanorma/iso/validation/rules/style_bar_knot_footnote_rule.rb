@@ -43,7 +43,7 @@ module Metanorma
           def check(context)
             return [] if context.root.nil?
 
-            stems, footnote_texts = collect_texts(context.root)
+            stems, footnote_texts = collect_texts(context)
             issues = []
             issues.concat(unit_issues(stems, footnote_texts))
             issues
@@ -51,19 +51,15 @@ module Metanorma
 
           private
 
-          def collect_texts(root)
-            stem_texts = []
-            footnote_texts = []
-            STEM_CLASSES.each do |klass|
-              each_instance_of(root, klass) do |stem|
-                stem_texts << [stem, extract_text(stem)]
-              end
+          def collect_texts(context)
+            cache = context.walk_cache
+            stem_texts = STEM_CLASSES.flat_map do |klass|
+              cache.instances_of(context.root, klass).map { |stem| [stem, extract_text(stem)] }
             end
-            each_instance_of(
-              root, Metanorma::Document::Components::Inline::FnElement
-            ) do |fn|
-              footnote_texts << extract_text(fn)
-            end
+            footnotes = cache.instances_of(
+              context.root, Metanorma::Document::Components::Inline::FnElement
+            )
+            footnote_texts = footnotes.map { |fn| extract_text(fn) }
             [stem_texts, footnote_texts]
           end
 

@@ -24,8 +24,18 @@ module Metanorma
       #   pairs that every text-linting rule re-walks;
       # - {#text_of}: extracted node text, per (node, strip) — style rules
       #   re-extract every paragraph's text once per rule;
-      # - {#xrefs}: every inline xref, re-enumerated by the xref rules;
-      # - {#terms}: every term, re-enumerated by the term rules.
+      # - {#nodes}: every model node in walk order — the one traversal the
+      #   instance and identity lookups below select from. Rules that each
+      #   ran their own whole-tree walk re-walked the document once per
+      #   rule, and on a table-heavy document those walks were most of the
+      #   model validator's wall;
+      # - {#instances_of}, {#xrefs}, {#erefs}: selections from {#nodes}, in
+      #   shared-walk order;
+      # - {#nodes_with_id_or_anchor}: the identity index the id and xref
+      #   rules both read;
+      # - {#terms}: every term, re-enumerated by the term rules;
+      # - {#stem_source}, {#stem_formula}: a stem's stored math and its
+      #   parsed plurimath formula, each read by both stem rules.
       #
       # Memoized strings are shared between consumers and MUST stay
       # read-only: {#text_of} hands out a fresh duplicate per call, so a
@@ -37,8 +47,13 @@ module Metanorma
         def initialize
           @paragraph_pairs = {}.compare_by_identity
           @texts = Hash.new { |hash, node| hash[node] = {} }.compare_by_identity
-          @xrefs = {}.compare_by_identity
           @terms = {}.compare_by_identity
+          @nodes = {}.compare_by_identity
+          @instances = {}.compare_by_identity
+          @id_or_anchor = {}.compare_by_identity
+          @rule_walks = {}.compare_by_identity
+          @stem_source = {}.compare_by_identity
+          @stem_formula = {}.compare_by_identity
         end
 
         # Every (paragraph, immediate container) pair in the document, in
@@ -60,12 +75,58 @@ module Metanorma
           (@texts[node][strip] ||= extract_text(node, strip: strip)).dup
         end
 
+        # Every model node under +root+, in the shared breadth-first walk
+        # order — the #each_instance_of traversal with the widest possible
+        # class, computed once per run.
+        #
+        # @return [Array] frozen node list
+        def nodes(root)
+          @nodes[root] ||= each_instance_of(root, Lutaml::Model::Serializable).to_a.freeze
+        end
+
+        # Every instance of +klass+ under +root+, in the order the shared
+        # #each_instance_of walk yields them: a selection from {#nodes}, so
+        # asking for a class costs a scan, not a traversal.
+        #
+        # @return [Array] frozen instance list
+        def instances_of(root, klass)
+          per_root = (@instances[root] ||= {}.compare_by_identity)
+          per_root[klass] ||= nodes(root).grep(klass).freeze
+        end
+
         # Every inline xref element in the document, in TreeTraversal walk
         # order.
         #
         # @return [Array] frozen xref list
         def xrefs(root)
-          @xrefs[root] ||= each_xref(root).to_a.freeze
+          instances_of(root, Metanorma::Document::Components::Inline::XrefElement)
+        end
+
+        # Every inline eref element in the document, in TreeTraversal walk
+        # order.
+        #
+        # @return [Array] frozen eref list
+        def erefs(root)
+          instances_of(root, Metanorma::Document::Components::Inline::ErefElement)
+        end
+
+        # Every (node, id, anchor) the shared #each_node_with_id_or_anchor
+        # walk yields with no subtree skipped — the identity index for
+        # readers that do not narrow it. A rule that overrides
+        # +skip_descendants?+ narrows the walk and memoizes its own
+        # through {#rule_walk} instead of reading this list.
+        #
+        # @return [Array(Array(Node, String, String))] frozen triple list
+        def nodes_with_id_or_anchor(root)
+          @id_or_anchor[root] ||= each_node_with_id_or_anchor(root).to_a.freeze
+        end
+
+        # A rule's own narrowed walk, built by the block once per run under
+        # the rule class: UniqueIdRule skips render-mirror subtrees that
+        # the shared walk visits, so its identity list is its own.
+        def rule_walk(root, rule_class)
+          per_root = (@rule_walks[root] ||= {}.compare_by_identity)
+          per_root[rule_class] ||= yield
         end
 
         # Every term in the document (including nested subterms), in
@@ -74,6 +135,18 @@ module Metanorma
         # @return [Array] frozen term list
         def terms(root)
           @terms[root] ||= each_term(root).to_a.freeze
+        end
+
+        # The stem's stored math as [kind, payload] (see
+        # Rules::StemMath#math_source), resolved by the block once per run.
+        def stem_source(stem)
+          @stem_source[stem] ||= yield
+        end
+
+        # The stem's parsed plurimath formula, built by the block once per
+        # run: both stem rules read the same AST.
+        def stem_formula(stem)
+          @stem_formula[stem] ||= yield
         end
       end
     end

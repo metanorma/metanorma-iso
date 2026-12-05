@@ -23,7 +23,7 @@ module Metanorma
           end
 
           def check(context)
-            targets = collect_all_targets(context.root)
+            targets = collect_all_targets(context)
             issues = []
             context.walk_cache.xrefs(context.root).each do |xref|
               target = xref.target.to_s
@@ -38,9 +38,9 @@ module Metanorma
 
           private
 
-          def collect_all_targets(root)
+          def collect_all_targets(context)
             targets = Set.new
-            each_node_with_id_or_anchor(root) do |_node, id, anchor|
+            context.walk_cache.nodes_with_id_or_anchor(context.root).each do |_node, id, anchor|
               targets << id if id
               targets << anchor if anchor
             end
