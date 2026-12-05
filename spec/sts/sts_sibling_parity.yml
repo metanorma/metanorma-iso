@@ -119,7 +119,7 @@ files:
     oiml: ea4f663487b0b8e58ab821e5ba55276f485c396a8b8f76d4d29fea846d8d1436
     iso: d3db4b26afd40337ea17958b09ba87102deb8445b42cf79305fefe06f0b085c0
   transformer/front_transformer.rb:
-    oiml: 406d7e61c4d9ba31def269765a8214e6e01afa5c2f6a4c249cb2a219e506a1e6
+    oiml: ee0848b9a96a6d5cd5454536afe39d08fa22e41abd19c6a8601c93572dd1e185
     iso: e419ddfcec7a9cb6b61b9c56bf527e2d3b3c1a432ff6f7d983a2ce150cdda0ab
   transformer/id_generator.rb:
     oiml: e6a254295c2abc5c925d8b1eaed518e6c3e01c98a4d21e9535014c1ca3a55641
@@ -184,6 +184,3 @@ files:
   validator.rb:
     oiml: 1631ccc7fb2344050a6ec3fa18e1d10e205cbf54a45c032842946bae1b0de41e
     iso: 5c3b24540907919171f345ae65a04d95df6ebbd2edaf1335780265cd8e9db657
-  version.rb:
-    oiml: d625dfc924ef3b9dc169c16c52379d23e48f0ca9679f244ab4c9d4d0b4440c2e
-    iso:

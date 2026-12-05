@@ -48,7 +48,11 @@ module StsSiblingParity
   # { "relative/path" => sha256 of the normalised bytes }
   def digests(root, flavour)
     dir = Pathname.new(tree_dir(root, flavour))
-    dir.glob("**/*").select(&:file?).to_h do |f|
+    dir.glob("**/*").select(&:file?).reject do |f|
+      # The engine's own version file changes with every gem release; it is
+      # release metadata, not part of the mirrored engine content.
+      f.relative_path_from(dir).to_s == "version.rb"
+    end.to_h do |f|
       [f.relative_path_from(dir).to_s, Digest::SHA256.hexdigest(normalise(f.binread))]
     end.sort.to_h
   end
