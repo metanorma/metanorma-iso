@@ -3,6 +3,10 @@
 # resource kind's order; an absent element takes its trailing
 # punctuation with it.
 name: "ISO 690 (metanorma-iso flavour)"
+# A standard keeps the report entries below, with their home split: its
+# designation is the biblio-tag's, never led into the title
+types:
+  standard: report
 scheme:
   system: name-date
   nameForm:
