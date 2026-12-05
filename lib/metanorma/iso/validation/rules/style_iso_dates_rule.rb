@@ -47,9 +47,9 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_instance_of(
+            context.walk_cache.instances_of(
               context.root, Metanorma::Document::Components::Tables::TableCell
-            ) do |cell|
+            ).each do |cell|
               text = extract_text(cell).strip
               next if text.empty?
 

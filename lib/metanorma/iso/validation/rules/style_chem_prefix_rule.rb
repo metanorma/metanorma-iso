@@ -74,19 +74,14 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_stem(context.root) do |stem|
-              issues.concat(stem_issues(stem))
-            end
+            each_stem(context) { |stem| issues.concat(stem_issues(context, stem)) }
             issues
           end
 
           private
 
-          def stem_issues(stem)
-            source = math_source(stem)
-            return [] unless source
-
-            formula = parse_stem(*source)
+          def stem_issues(context, stem)
+            formula = stem_formula(context, stem)
             return [] unless formula
 
             chars = [] # [[character, :italic, :upright, or DEFAULT_STYLE]]

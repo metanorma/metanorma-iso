@@ -96,4 +96,32 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleStemSymbolRule do
       "<p>The volume vol is measured in cubic metres.</p>"
     ))).to eq([])
   end
+
+  # A MathML stem whose every text node is a number holds no identifier
+  # symbol, and an AsciiMath source without an adjacent letter pair cannot
+  # spell a flagged text: neither is handed to plurimath. Table-heavy
+  # documents store one numeric stem per cell.
+  def mathml_stem(markup)
+    <<~XML.gsub("\n", "")
+      <p>given <stem type="MathML">
+      <math xmlns="http://www.w3.org/1998/Math/MathML">#{markup}</math></stem></p>
+    XML
+  end
+
+  it "does not parse a MathML stem whose text is all numbers" do
+    allow(Plurimath::Math).to receive(:parse).and_call_original
+    rule.check(context_with(mathml_stem("<mn>-0.5e4</mn>")))
+    expect(Plurimath::Math).not_to have_received(:parse)
+  end
+
+  it "does not parse an AsciiMath stem without an adjacent letter pair" do
+    allow(Plurimath::Math).to receive(:parse).and_call_original
+    rule.check(context_with(stem("x + 2 = 5")))
+    expect(Plurimath::Math).not_to have_received(:parse)
+  end
+
+  it "still parses a MathML stem that carries a letter symbol" do
+    issues = rule.check(context_with(mathml_stem("<mi>vol</mi><mo>=</mo><mn>3</mn>")))
+    expect(issues.map(&:message)).to include(/'vol'/)
+  end
 end

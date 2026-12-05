@@ -67,22 +67,26 @@ module Metanorma
 
           SINGLE_LETTER_REGEX = /\A[A-Za-z]\z/.freeze
           MULTI_LETTER_REGEX = /\A[A-Za-z]{2,}\z/.freeze
+          LETTER_PAIR = /[A-Za-z]{2}/
 
           def check(context)
             issues = []
-            each_stem(context.root) do |stem|
-              issues.concat(stem_issues(stem))
-            end
+            each_stem(context) { |stem| issues.concat(stem_issues(context, stem)) }
             issues
           end
 
           private
 
-          def stem_issues(stem)
-            source = math_source(stem)
+          def stem_issues(context, stem)
+            source = stem_source(context, stem)
             return [] unless source
+            # Every flagged text is two or more ASCII letters that occur
+            # contiguously in the AsciiMath source (#contiguous_in_source?),
+            # so a source without an adjacent letter pair cannot flag —
+            # and is never handed to plurimath.
+            return [] if source[0] == :asciimath && !LETTER_PAIR.match?(source[1])
 
-            formula = parse_stem(*source)
+            formula = stem_formula(context, stem)
             return [] unless formula
 
             texts = []

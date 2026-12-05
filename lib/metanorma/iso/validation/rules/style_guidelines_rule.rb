@@ -34,7 +34,7 @@ module Metanorma
               Metanorma::Document::Components::Tables::TableBlock,
               Metanorma::Document::Components::AncillaryBlocks::FigureBlock,
             ].each do |klass|
-              each_instance_of(context.root, klass) do |block|
+              context.walk_cache.instances_of(context.root, klass).each do |block|
                 issues.concat(caption_issues(block))
               end
             end
