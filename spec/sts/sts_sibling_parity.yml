@@ -161,7 +161,7 @@ files:
     oiml:
     iso: 7d05b7a7354d57ecb0ac7319ba9a7dee0875ee0b201925971634d94f02bfa0ea
   transformer/section_transformer.rb:
-    oiml: e61ee0ddcfdc4e67fe6b08747be8cc8c93d677eb30507ad4abef786547ec40ef
+    oiml: ba136a3d46b33a5e8a3f785a1cbd18f2f57bb37e155c1872956c21307930bdb0
     iso: 2034aab54a74b9480d0629c79262098c727444ffcc3fc9c30df64d9730e03f76
   transformer/source_document.rb:
     oiml: b3de763c69769dd4f07d5f2a3c04ef436b0fc434424f8a1cd67f9a2851c0596e
