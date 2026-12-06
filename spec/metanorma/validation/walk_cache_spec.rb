@@ -81,6 +81,17 @@ RSpec.describe Metanorma::Iso::Validation::WalkCache do
         .not_to include("emphasis")
     end
 
+    it "extracts under a later strip set independently of an earlier one" do
+      cache.text_of(paragraph, strip: %i(em))
+      expect(cache.text_of(paragraph, strip: %i(xref))).to include("emphasis")
+    end
+
+    it "leaves a later strip set's element out after an earlier extraction" do
+      xref_paragraph = cache.paragraphs_with_parent(context.root)[1].first
+      cache.text_of(xref_paragraph, strip: %i(em))
+      expect(cache.text_of(xref_paragraph, strip: %i(xref))).not_to include("clause")
+    end
+
     it "returns a fresh string per call" do
       text = cache.text_of(paragraph, strip: [])
       text << " MUTATED"
@@ -128,17 +139,6 @@ RSpec.describe Metanorma::Iso::Validation::WalkCache do
 
     def object_pairs(pairs)
       pairs.map { |first, second| [first.object_id, second.object_id] }
-    end
-
-    # A one-slot counter on a real node: the attribute's reader counts
-    # how often a walk reads it.
-    def count_reads(node, name)
-      reads = [0]
-      node.define_singleton_method(name) do
-        reads[0] += 1
-        super()
-      end
-      reads
     end
 
     def run_shared_walks(cache, root)
@@ -203,6 +203,68 @@ RSpec.describe Metanorma::Iso::Validation::WalkCache do
         indexed = cache.each_paragraph_with_parent(context.root, [skipped_clause], index).to_a
         expect(object_pairs(indexed)).to eq(object_pairs(plain))
       end
+    end
+  end
+
+  describe "#document_nodes" do
+    def ordered(pairs)
+      pairs.map { |node, ancestors| [node.object_id, ancestors.map(&:object_id)] }
+    end
+
+    def first_clause
+      context.root.sections.clause.first
+    end
+
+    def run_ordered_readers(cache, root)
+      cache.document_nodes(root)
+      cache.document_paragraphs(root)
+      cache.document_nodes_with_position(root)
+    end
+
+    it "lists the nodes the document-order walk yields, with their chains" do
+      walked = cache.each_document_node(context.root).to_a
+      expect(ordered(cache.document_nodes(context.root))).to eq(ordered(walked))
+    end
+
+    it "is memoized per root" do
+      nodes = cache.document_nodes(context.root)
+      expect(cache.document_nodes(context.root)).to equal(nodes)
+    end
+
+    it "freezes the list" do
+      expect(cache.document_nodes(context.root)).to be_frozen
+    end
+
+    it "freezes every pair" do
+      expect(cache.document_nodes(context.root)).to all(be_frozen)
+    end
+
+    it "freezes every ancestor chain, which the readers share" do
+      expect(cache.document_nodes(context.root).map(&:last)).to all(be_frozen)
+    end
+
+    it "selects the paragraphs the paragraph walk yields" do
+      walked = cache.each_document_paragraph(context.root).to_a
+      expect(ordered(cache.document_paragraphs(context.root))).to eq(ordered(walked))
+    end
+
+    it "numbers the nodes as the positioned walk does" do
+      walked = cache.each_document_node_with_position(context.root).to_a
+      expect(cache.document_nodes_with_position(context.root).map(&:last))
+        .to eq(walked.map(&:last))
+    end
+
+    it "carries the nodes and chains of the positioned walk" do
+      walked = cache.each_document_node_with_position(context.root).to_a
+      expect(ordered(cache.document_nodes_with_position(context.root))).to eq(ordered(walked))
+    end
+
+    it "walk the document once across the ordered readers" do
+      one_walk = count_reads(first_clause, :paragraphs)
+      cache.each_document_node(context.root).to_a
+      readers = count_reads(first_clause, :paragraphs)
+      run_ordered_readers(cache, context.root)
+      expect(readers[0]).to eq(one_walk[0])
     end
   end
 
@@ -309,6 +371,17 @@ RSpec.describe Metanorma::Iso::Validation::WalkCache do
 
   def paragraph_class
     Metanorma::Document::Components::Paragraphs::ParagraphBlock
+  end
+
+  # A one-slot counter on a real node: the attribute's reader counts
+  # how often a walk reads it.
+  def count_reads(node, name)
+    reads = [0]
+    node.define_singleton_method(name) do
+      reads[0] += 1
+      super()
+    end
+    reads
   end
 
   def builds_per_call(stem)

@@ -75,25 +75,27 @@ module Metanorma
 
           def check(context)
             root = context.root
-            abbrevs = declared_abbreviations(root)
+            cache = context.walk_cache
+            nodes = cache.document_nodes(root)
+            abbrevs = declared_abbreviations(nodes)
             return [] if abbrevs.empty?
 
             issues = []
             issues.concat(check_titles(root, abbrevs))
-            issues.concat(check_scopes(root, abbrevs))
-            return issues if abbreviated_terms_list?(root)
+            issues.concat(check_scopes(nodes, abbrevs))
+            return issues if abbreviated_terms_list?(nodes)
 
-            issues.concat(check_running_text(root, abbrevs))
-            issues.concat(check_term_entries(root, abbrevs))
+            issues.concat(check_running_text(cache.document_paragraphs(root), abbrevs))
+            issues.concat(check_term_entries(nodes, abbrevs))
             issues
           end
 
           private
 
           # Declared abbreviations, keyed by abbreviated form.
-          def declared_abbreviations(root)
+          def declared_abbreviations(nodes)
             abbrevs = {}
-            each_document_node(root) do |node, ancestors|
+            nodes.each do |node, ancestors|
               case node
               when DEFINITION_LIST_CLASS
                 next unless inside_abbreviated_terms_list?(ancestors)
@@ -130,8 +132,8 @@ module Metanorma
                extract_text(node.title).match?(ABBREVIATED_TERMS_TITLE))
           end
 
-          def abbreviated_terms_list?(root)
-            each_document_node(root).any? do |node, _|
+          def abbreviated_terms_list?(nodes)
+            nodes.any? do |node, _|
               abbreviated_terms_definitions?(node)
             end
           end
@@ -183,10 +185,10 @@ module Metanorma
 
           # Scope: expanded within the Scope itself; abbreviated alone is
           # acceptable on later instances inside it.
-          def check_scopes(root, abbrevs)
+          def check_scopes(nodes, abbrevs)
             issues = []
             seen = {}
-            each_document_node(root) do |node, _|
+            nodes.each do |(node, _)|
               next unless scope_clause?(node)
 
               scope_text = subtree_text(node)
@@ -214,11 +216,11 @@ module Metanorma
           # inside terms sections are the per-entry check's domain; inside
           # the Scope the dedicated scope check applies; inside a list's
           # <dt> the text is the declaration itself.
-          def check_running_text(root, abbrevs)
+          def check_running_text(paragraphs, abbrevs)
             issues = []
             expanded = Hash.new(false)
             flagged = {}
-            each_document_paragraph(root) do |paragraph, ancestors|
+            paragraphs.each do |paragraph, ancestors|
               next if under_ancestor?(ancestors, ISO_TERMS_SECTION)
               next if under_ancestor?(ancestors, DT_CLASS)
               next if in_scope_clause?(ancestors)
@@ -245,10 +247,10 @@ module Metanorma
           end
 
           # Clause 3: expand at first use in each entry.
-          def check_term_entries(root, abbrevs)
+          def check_term_entries(nodes, abbrevs)
             issues = []
             seen = {}
-            each_document_node(root) do |node, _|
+            nodes.each do |(node, _)|
               next unless node.is_a?(ISO_TERM_CLASS)
 
               entry_text = term_entry_text(node)

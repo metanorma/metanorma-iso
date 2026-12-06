@@ -17,8 +17,10 @@ module Metanorma
         # element_order when the node carries it and falling back to the XML
         # mapping's element declaration order otherwise.
         #
-        # Included by individual rules (not mixed into Base) so the shared
-        # BFS helpers and this ordered walk stay MECE.
+        # Included by {WalkCache}, which memoizes the walks below for the
+        # rules that read them, and by the rules that compare positions
+        # inside them (not mixed into Base), so the shared BFS helpers and
+        # this ordered walk stay MECE.
         module DocumentOrderWalk
           PARAGRAPH_CLASS =
             Metanorma::Document::Components::Paragraphs::ParagraphBlock

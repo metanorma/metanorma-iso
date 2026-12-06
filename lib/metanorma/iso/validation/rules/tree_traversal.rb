@@ -435,6 +435,14 @@ module Metanorma
             end
           end
 
+          # Ruby attribute names of +klass+ whose values {#walk_text} reads
+          # under +stripped_types+: the declared attributes minus the
+          # metadata and the stripped ones, in declaration order. Memoized
+          # per class and strip set: an extraction visits every node of a
+          # subtree, and a MathML class declares around 280 attributes,
+          # nearly all of them empty on any one node.
+          TEXT_ATTRIBUTE_NAMES = {}.compare_by_identity
+
           # Serialization-only mirrors: carried by the JSON mapping, never
           # by XML. json_content duplicates the element's text content,
           # json_type names its type; walk_text skips both.
@@ -538,6 +546,17 @@ module Metanorma
             Set.new
           end
 
+          def text_attribute_names(klass, stripped_types)
+            per_strip = (TEXT_ATTRIBUTE_NAMES[klass] ||= {})
+            per_strip[stripped_types] ||= klass.attributes.values.filter_map do |attr_def|
+              name = attr_def.name.to_sym
+              next if stripped_types.include?(name)
+              next if metadata_attribute_names(klass).include?(name)
+
+              attr_def.name
+            end.freeze
+          end
+
           def walk_text(node, stripped_types, parts)
             return if node.nil?
 
@@ -547,14 +566,9 @@ module Metanorma
             end
 
             if node.is_a?(Lutaml::Model::Serializable)
-              metadata_names = metadata_attribute_names(node.class)
-              node.class.attributes.each_value do |attr_def|
-                name = attr_def.name.to_sym
-                next if stripped_types.include?(name)
-                next if metadata_names.include?(name)
-
-                value = node.public_send(attr_def.name)
-                walk_text_value(value, stripped_types, parts)
+              text_attribute_names(node.class, stripped_types).each do |name|
+                value = node.public_send(name)
+                walk_text_value(value, stripped_types, parts) unless value.nil?
               end
             else
               parts << node.to_s
