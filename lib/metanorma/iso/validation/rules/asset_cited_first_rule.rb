@@ -48,7 +48,7 @@ module Metanorma
             asset_at = {} # anchor → [node, walk position]
             cited_at = {} # anchor → earliest citing position
 
-            each_document_node_with_position(root) do |node, ancestors, position|
+            context.walk_cache.document_nodes_with_position(root).each do |node, ancestors, position|
               if asset?(node)
                 anchor = read_anchor_attr(node) || read_id_attr(node)
                 next if anchor.nil? || anchor.empty?

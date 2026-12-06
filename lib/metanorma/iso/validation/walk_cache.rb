@@ -10,7 +10,8 @@ module Metanorma
       # it: every key is a node of that run's deserialized model, so the
       # caches cannot outlive the model they refer to. Memoization changes
       # where a fact is computed, never what the fact is: every accessor
-      # wraps an unmodified {Rules::TreeTraversal} walk or extraction.
+      # wraps an unmodified {Rules::TreeTraversal} or {Rules::DocumentOrderWalk}
+      # walk, or an extraction.
       #
       # Keys are compared BY IDENTITY ({Hash#compare_by_identity}). lutaml
       # models define value-based #eql?/#hash (ComparableModel), which
@@ -36,6 +37,11 @@ module Metanorma
       #   shared-walk order;
       # - {#nodes_with_id_or_anchor}: the identity index the id and xref
       #   rules both read;
+      # - {#document_nodes}, {#document_paragraphs},
+      #   {#document_nodes_with_position}: the document-order walk and two
+      #   selections from it. The abbreviation, term-source and
+      #   asset-citation rules each ran that walk over the whole document —
+      #   the abbreviation rule up to five times;
       # - {#terms}: every term, re-enumerated by the term rules;
       # - {#stem_source}, {#stem_formula}: a stem's stored math and its
       #   parsed plurimath formula, each read by both stem rules.
@@ -46,6 +52,7 @@ module Metanorma
       # collections are frozen for the same reason.
       class WalkCache
         include Rules::TreeTraversal
+        include Rules::DocumentOrderWalk
 
         def initialize
           @child_index = {}.compare_by_identity
@@ -56,6 +63,9 @@ module Metanorma
           @instances = {}.compare_by_identity
           @id_or_anchor = {}.compare_by_identity
           @rule_walks = {}.compare_by_identity
+          @document_nodes = {}.compare_by_identity
+          @document_paragraphs = {}.compare_by_identity
+          @document_positions = {}.compare_by_identity
           @stem_source = {}.compare_by_identity
           @stem_formula = {}.compare_by_identity
         end
@@ -161,6 +171,40 @@ module Metanorma
         def rule_walk(root, rule_class)
           per_root = (@rule_walks[root] ||= {}.compare_by_identity)
           per_root[rule_class] ||= yield
+        end
+
+        # Every node of the document body in document order with its chain
+        # of structural containers (nearest last), exactly as
+        # #each_document_node yields the pairs, computed once per run.
+        #
+        # @return [Array(Array(Node, Array))] frozen pair list
+        def document_nodes(root)
+          @document_nodes[root] ||= begin
+            pairs = each_document_node(root).to_a
+            pairs.each do |pair|
+              pair.last.freeze
+              pair.freeze
+            end
+            pairs.freeze
+          end
+        end
+
+        # The paragraph nodes among {#document_nodes}, with their chains —
+        # what #each_document_paragraph yields.
+        #
+        # @return [Array(Array(Node, Array))] frozen pair list
+        def document_paragraphs(root)
+          @document_paragraphs[root] ||= document_nodes(root)
+            .select { |node, _| node.is_a?(Rules::DocumentOrderWalk::PARAGRAPH_CLASS) }.freeze
+        end
+
+        # {#document_nodes} with each node's 1-based document position, as
+        # #each_document_node_with_position yields the triples.
+        #
+        # @return [Array(Array(Node, Array, Integer))] frozen triple list
+        def document_nodes_with_position(root)
+          @document_positions[root] ||= document_nodes(root).each_with_index
+            .map { |(node, ancestors), index| [node, ancestors, index + 1].freeze }.freeze
         end
 
         # Every term in the document (including nested subterms), in

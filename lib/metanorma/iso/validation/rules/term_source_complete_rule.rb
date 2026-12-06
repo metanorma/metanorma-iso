@@ -42,7 +42,7 @@ module Metanorma
             issues = []
             seen = {}
 
-            each_document_node(root) do |node, _|
+            context.walk_cache.document_nodes(root).each do |(node, _)|
               next unless node.is_a?(ISO_TERM_CLASS)
 
               term_sources(node).each do |source|
