@@ -138,7 +138,8 @@ module Metanorma
         end
 
         # The stem's stored math as [kind, payload] (see
-        # Rules::StemMath#math_source), resolved by the block once per run.
+        # Rules::StemMath#inspectable_math_source), resolved by the block
+        # once per run; nil when the stem is ruled out without serializing.
         def stem_source(stem)
           @stem_source[stem] ||= yield
         end
