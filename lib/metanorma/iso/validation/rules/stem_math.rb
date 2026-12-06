@@ -95,7 +95,7 @@ module Metanorma
           # and the serialization carries the runs joined — so they are
           # joined here before the number test.
           def numeric_text?(value)
-            NUMERIC_MATHML_TEXT.match?(Array(value).map(&:to_s).join.strip)
+            NUMERIC_MATHML_TEXT.match?(Array(value).join.strip)
           end
 
           # A token with no element children of its own (an mn carrying an
