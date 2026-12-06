@@ -62,10 +62,13 @@ module Metanorma
 
           # This rule's identity walk skips render mirrors
           # (+skip_descendants?+), so it is memoized as the rule's own
-          # rather than read from the shared identity index.
+          # rather than read from the shared identity index. It follows
+          # the shared child index, so the narrowing reads no attribute
+          # tables.
           def identity_nodes(context)
-            context.walk_cache.rule_walk(context.root, self.class) do
-              each_node_with_id_or_anchor(context.root).to_a.freeze
+            cache = context.walk_cache
+            cache.rule_walk(context.root, self.class) do
+              each_node_with_id_or_anchor(context.root, cache.child_index(context.root)).to_a.freeze
             end
           end
 

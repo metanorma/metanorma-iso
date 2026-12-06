@@ -215,23 +215,18 @@ module Metanorma
           # duplicates and populate SharedState for xref rules. Walker is
           # breadth-first over the typed attribute graph; a visited-set
           # prevents infinite loops on cyclic references.
-          def each_node_with_id_or_anchor(root)
-            return enum_for(__method__, root) unless block_given?
+          #
+          # +children+ is a per-run child index (WalkCache#child_index):
+          # with one the walk follows the index and reads no attribute
+          # table; without one it reads each node's own values.
+          def each_node_with_id_or_anchor(root, children = nil)
+            return enum_for(__method__, root, children) unless block_given?
 
-            visited = Set.new
-            queue = [root].compact
-            until queue.empty?
-              node = queue.shift
-              next unless node.is_a?(Lutaml::Model::Serializable)
-              next if visited.include?(node.object_id)
-
-              visited << node.object_id
-
+            breadth_first(root) do |node, queue|
               if has_id_or_anchor?(node)
                 yield(node, read_id_attr(node), read_anchor_attr(node))
               end
-
-              enqueue_children(node, queue) unless skip_descendants?(node)
+              enqueue_children(node, queue, children) unless skip_descendants?(node)
             end
           end
 
@@ -266,12 +261,50 @@ module Metanorma
             value.to_s
           end
 
-          def enqueue_children(node, queue)
-            return unless node.is_a?(Lutaml::Model::Serializable)
+          # Breadth-first driver of the graph walks: yields every model node
+          # reachable from +root+ exactly once, in first-discovery order,
+          # with the walk's own queue. The block enqueues the node's
+          # children itself, so each walk keeps its narrowing rule; the
+          # visited-set prevents infinite loops on cyclic references.
+          def breadth_first(root)
+            visited = Set.new
+            queue = [root].compact
+            until queue.empty?
+              node = queue.shift
+              next unless node.is_a?(Lutaml::Model::Serializable)
+              next if visited.include?(node.object_id)
 
-            walkable_attribute_names(node.class).each do |name|
-              enqueue_value(node.public_send(name), queue)
+              visited << node.object_id
+              yield(node, queue)
             end
+          end
+
+          def enqueue_children(node, queue, children = nil)
+            child_values(node, children).each { |child| queue << child }
+          end
+
+          # The node-bearing values of +node+: every value held by a
+          # node-bearing attribute, in attribute order and — for a
+          # collection — in element order. This is the child relation all
+          # the graph walks follow.
+          #
+          # +children+ is a per-run child index (WalkCache#child_index)
+          # keyed by node: with one the values come from the index and the
+          # node's attribute tables stay unread.
+          def child_values(node, children = nil)
+            return children[node] if children
+
+            values = []
+            walkable_attribute_names(node.class).each do |name|
+              value = node.public_send(name)
+              case value
+              when Array
+                value.each { |v| values << v if v.is_a?(Lutaml::Model::Serializable) }
+              when Lutaml::Model::Serializable
+                values << value
+              end
+            end
+            values
           end
 
           # Walk every paragraph-bearing block in the document, yielding
@@ -319,28 +352,12 @@ module Metanorma
           # Walk every instance of a given model class anywhere in the tree.
           # Yields each match. Used for inline elements (xref, eref, concept)
           # that may appear inside any text-bearing block. BFS with visited-set.
-          def each_instance_of(root, klass)
-            return enum_for(__method__, root, klass) unless block_given?
+          def each_instance_of(root, klass, children = nil)
+            return enum_for(__method__, root, klass, children) unless block_given?
 
-            visited = Set.new
-            queue = [root].compact
-            until queue.empty?
-              node = queue.shift
-              next unless node.is_a?(Lutaml::Model::Serializable)
-              next if visited.include?(node.object_id)
-
-              visited << node.object_id
+            breadth_first(root) do |node, queue|
               yield(node) if node.is_a?(klass)
-
-              walkable_attribute_names(node.class).each do |name|
-                value = node.public_send(name)
-                case value
-                when Array
-                  value.each { |v| queue << v if v.is_a?(Lutaml::Model::Serializable) }
-                when Lutaml::Model::Serializable
-                  queue << value
-                end
-              end
+              enqueue_children(node, queue, children)
             end
           end
 
@@ -359,15 +376,20 @@ module Metanorma
           # excluded from the walk — e.g. the flavor-injected document
           # boilerplate, which is publisher boilerplate rather than
           # author prose (metanorma/metanorma-pdfa#118).
-          def each_paragraph_with_parent(root, skip_subtrees = [])
-            return enum_for(__method__, root, skip_subtrees) unless block_given?
+          #
+          # +children+ is a per-run child index (WalkCache#child_index),
+          # as in #each_node_with_id_or_anchor.
+          def each_paragraph_with_parent(root, skip_subtrees = [], children = nil)
+            return enum_for(__method__, root, skip_subtrees, children) unless block_given?
 
             visited = Set.new
             skip = Array(skip_subtrees).filter_map(&:object_id).to_set
-            walk_paragraph_with_parent(root, visited, nil, skip) { |p, parent| yield(p, parent) }
+            walk_paragraph_with_parent(root, visited, nil, skip, children) do |p, parent|
+              yield(p, parent)
+            end
           end
 
-          def walk_paragraph_with_parent(node, visited, parent, skip = nil, &block)
+          def walk_paragraph_with_parent(node, visited, parent, skip = nil, children = nil, &block)
             return unless node
             return unless node.is_a?(Lutaml::Model::Serializable)
             return if visited.include?(node.object_id)
@@ -377,8 +399,8 @@ module Metanorma
 
             yield_paragraphs(node, parent, &block)
 
-            walkable_attribute_names(node.class).each do |name|
-              walk_paragraph_children_with_parent(node.public_send(name), visited, node, skip, &block)
+            child_values(node, children).each do |child|
+              walk_paragraph_with_parent(child, visited, node, skip, children, &block)
             end
           end
 
@@ -390,18 +412,6 @@ module Metanorma
             return unless node.class.method_defined?(:paragraphs)
 
             Array(node.paragraphs).each { |p| yield(p, node) }
-          end
-
-          def walk_paragraph_children_with_parent(value, visited, parent, skip = nil, &block)
-            case value
-            when Array
-              value.each do |v|
-                next unless v.is_a?(Lutaml::Model::Serializable)
-                walk_paragraph_with_parent(v, visited, parent, skip, &block)
-              end
-            when Lutaml::Model::Serializable
-              walk_paragraph_with_parent(value, visited, parent, skip, &block)
-            end
           end
 
           # For a given paragraph, iterate its inline children (mixed content)
@@ -422,15 +432,6 @@ module Metanorma
 
               yield(item, accumulated_text.dup)
               accumulated_text.clear
-            end
-          end
-
-          def enqueue_value(value, queue)
-            case value
-            when Array
-              value.each { |v| queue << v if v.is_a?(Lutaml::Model::Serializable) }
-            when Lutaml::Model::Serializable
-              queue << value
             end
           end
 

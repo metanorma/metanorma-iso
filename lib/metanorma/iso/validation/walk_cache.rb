@@ -20,15 +20,18 @@ module Metanorma
       # identity is stable while the cache exists.
       #
       # Memoized facts (only what rules genuinely recompute per run):
+      # - {#child_index}: the reachable graph, read once — every node with
+      #   its node-bearing values. Each graph walk below traverses this
+      #   relation; before it, every walk re-readed every node's attribute
+      #   tables, and on a table-heavy document those reads were most of
+      #   the model validator's remaining wall, once per walk;
       # - {#paragraphs_with_parent}: the (paragraph, immediate container)
       #   pairs that every text-linting rule re-walks;
       # - {#text_of}: extracted node text, per (node, strip) — style rules
       #   re-extract every paragraph's text once per rule;
-      # - {#nodes}: every model node in walk order — the one traversal the
-      #   instance and identity lookups below select from. Rules that each
-      #   ran their own whole-tree walk re-walked the document once per
-      #   rule, and on a table-heavy document those walks were most of the
-      #   model validator's wall;
+      # - {#nodes}: every model node in walk order — the nodes of the
+      #   child index, in the order the index reached them. The instance
+      #   and identity lookups below select from it;
       # - {#instances_of}, {#xrefs}, {#erefs}: selections from {#nodes}, in
       #   shared-walk order;
       # - {#nodes_with_id_or_anchor}: the identity index the id and xref
@@ -45,15 +48,43 @@ module Metanorma
         include Rules::TreeTraversal
 
         def initialize
+          @child_index = {}.compare_by_identity
+          @node_order = {}.compare_by_identity
           @paragraph_pairs = {}.compare_by_identity
           @texts = Hash.new { |hash, node| hash[node] = {} }.compare_by_identity
           @terms = {}.compare_by_identity
-          @nodes = {}.compare_by_identity
           @instances = {}.compare_by_identity
           @id_or_anchor = {}.compare_by_identity
           @rule_walks = {}.compare_by_identity
           @stem_source = {}.compare_by_identity
           @stem_formula = {}.compare_by_identity
+        end
+
+        # The reachable graph under +root+, read once per run: every model
+        # node the shared breadth-first walk reaches, keyed by identity to
+        # its frozen node-bearing values ({Rules::TreeTraversal#child_values}
+        # order). {#nodes} lists the same nodes in the order they were
+        # reached.
+        #
+        # A rule's own walk takes the index too, so narrowing the descent
+        # costs no attribute reads:
+        #
+        #   each_node_with_id_or_anchor(root, cache.child_index(root))
+        #
+        # @return [Hash] frozen, identity-keyed node → frozen child list
+        def child_index(root)
+          @child_index[root] ||= begin
+            order = []
+            index = {}.compare_by_identity
+            breadth_first(root) do |node, queue|
+              order << node
+              children = child_values(node).freeze
+              index[node] = children
+              queue.concat(children)
+            end
+            @node_order[root] = order.freeze
+            index.freeze
+          end
         end
 
         # Every (paragraph, immediate container) pair in the document, in
@@ -62,7 +93,7 @@ module Metanorma
         #
         # @return [Array(Array(Node, Node))] frozen pair list
         def paragraphs_with_parent(root)
-          @paragraph_pairs[root] ||= each_paragraph_with_parent(root).to_a.freeze
+          @paragraph_pairs[root] ||= each_paragraph_with_parent(root, [], child_index(root)).to_a.freeze
         end
 
         # Extracted text content of +node+, memoized per (node, strip) pair.
@@ -77,11 +108,12 @@ module Metanorma
 
         # Every model node under +root+, in the shared breadth-first walk
         # order — the #each_instance_of traversal with the widest possible
-        # class, computed once per run.
+        # class, computed once per run as the node order of {#child_index}.
         #
         # @return [Array] frozen node list
         def nodes(root)
-          @nodes[root] ||= each_instance_of(root, Lutaml::Model::Serializable).to_a.freeze
+          child_index(root)
+          @node_order[root]
         end
 
         # Every instance of +klass+ under +root+, in the order the shared
@@ -118,12 +150,14 @@ module Metanorma
         #
         # @return [Array(Array(Node, String, String))] frozen triple list
         def nodes_with_id_or_anchor(root)
-          @id_or_anchor[root] ||= each_node_with_id_or_anchor(root).to_a.freeze
+          @id_or_anchor[root] ||= each_node_with_id_or_anchor(root, child_index(root)).to_a.freeze
         end
 
         # A rule's own narrowed walk, built by the block once per run under
         # the rule class: UniqueIdRule skips render-mirror subtrees that
-        # the shared walk visits, so its identity list is its own.
+        # the shared walk visits, so its identity list is its own. The
+        # block walks {#child_index}, so narrowing reads no attribute
+        # tables.
         def rule_walk(root, rule_class)
           per_root = (@rule_walks[root] ||= {}.compare_by_identity)
           per_root[rule_class] ||= yield
