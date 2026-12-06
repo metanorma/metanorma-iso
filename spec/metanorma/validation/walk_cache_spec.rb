@@ -88,6 +88,124 @@ RSpec.describe Metanorma::Iso::Validation::WalkCache do
     end
   end
 
+  describe "#child_index" do
+    it "keys every node the shared walk reaches, in the order it reaches them" do
+      walked = cache.each_instance_of(context.root, Lutaml::Model::Serializable).to_a
+      expect(cache.child_index(context.root).keys.map(&:object_id)).to eq(walked.map(&:object_id))
+    end
+
+    it "carries each node's node-bearing values in attribute order" do
+      paired = cache.child_index(context.root).flat_map do |node, children|
+        children.zip(cache.child_values(node))
+      end
+      expect(paired.all? { |indexed, read| indexed.equal?(read) }).to be(true)
+    end
+
+    it "is memoized per root" do
+      index = cache.child_index(context.root)
+      expect(cache.child_index(context.root)).to equal(index)
+    end
+
+    it "freezes the index" do
+      expect(cache.child_index(context.root)).to be_frozen
+    end
+
+    it "freezes every child list" do
+      expect(cache.child_index(context.root).values).to all(be_frozen)
+    end
+
+    it "is empty for a nil root" do
+      expect(cache.child_index(nil)).to be_empty
+    end
+
+    it "lists no node for a nil root through #nodes" do
+      expect(cache.nodes(nil)).to be_empty
+    end
+  end
+
+  describe "walks over the child index" do
+    let(:index) { cache.child_index(context.root) }
+
+    def object_pairs(pairs)
+      pairs.map { |first, second| [first.object_id, second.object_id] }
+    end
+
+    # A one-slot counter on a real node: the attribute's reader counts
+    # how often a walk reads it.
+    def count_reads(node, name)
+      reads = [0]
+      node.define_singleton_method(name) do
+        reads[0] += 1
+        super()
+      end
+      reads
+    end
+
+    def run_shared_walks(cache, root)
+      cache.nodes(root)
+      cache.instances_of(root, paragraph_class)
+      cache.xrefs(root)
+      cache.nodes_with_id_or_anchor(root)
+      cache.paragraphs_with_parent(root)
+      cache.each_node_with_id_or_anchor(root, cache.child_index(root)).to_a
+    end
+
+    it "reach the nodes the attribute-table walk reaches, in its order" do
+      plain = cache.each_instance_of(context.root, Lutaml::Model::Serializable).to_a
+      indexed = cache.each_instance_of(context.root, Lutaml::Model::Serializable, index).to_a
+      expect(indexed.map(&:object_id)).to eq(plain.map(&:object_id))
+    end
+
+    it "yield the identity triples the attribute-table walk yields, in its order" do
+      plain = cache.each_node_with_id_or_anchor(context.root).to_a
+      indexed = cache.each_node_with_id_or_anchor(context.root, index).to_a
+      expect(indexed.map { |node, id, anchor| [node.object_id, id, anchor] })
+        .to eq(plain.map { |node, id, anchor| [node.object_id, id, anchor] })
+    end
+
+    it "yield the paragraph pairs the attribute-table walk yields, in its order" do
+      plain = cache.each_paragraph_with_parent(context.root).to_a
+      indexed = cache.each_paragraph_with_parent(context.root, [], index).to_a
+      expect(object_pairs(indexed)).to eq(object_pairs(plain))
+    end
+
+    it "read each node's attribute tables once across the shared walks" do
+      paragraph, = cache.each_paragraph_with_parent(context.root).first
+      reads = count_reads(paragraph, :em)
+      run_shared_walks(cache, context.root)
+      expect(reads[0]).to eq(1)
+    end
+
+    context "with a skipped subtree" do
+      let(:xml) do
+        <<~XML
+          <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+            <bibdata><docidentifier>ISO 1</docidentifier></bibdata>
+            <sections>
+              <clause id="c1"><title>One</title><p id="p1">first</p></clause>
+              <clause id="c2"><title>Two</title><p id="p2">second</p></clause>
+            </sections>
+          </metanorma>
+        XML
+      end
+
+      def skipped_clause
+        context.root.sections.clause.first
+      end
+
+      it "keeps the subtree's paragraphs out of the attribute-table walk" do
+        pairs = cache.each_paragraph_with_parent(context.root, [skipped_clause]).to_a
+        expect(pairs.map { |paragraph, _| paragraph.id }).to eq(["p2"])
+      end
+
+      it "yields the pairs the attribute-table walk yields, in its order" do
+        plain = cache.each_paragraph_with_parent(context.root, [skipped_clause]).to_a
+        indexed = cache.each_paragraph_with_parent(context.root, [skipped_clause], index).to_a
+        expect(object_pairs(indexed)).to eq(object_pairs(plain))
+      end
+    end
+  end
+
   describe "#xrefs" do
     it "collects every xref" do
       expect(cache.xrefs(context.root).size).to eq(1)
