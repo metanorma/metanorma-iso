@@ -35,7 +35,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "isodoc", "~> 3.7.46", ">= 3.7.21"
   spec.add_dependency "metanorma-document", "~> 0.5.21"
-  spec.add_dependency "metanorma-standoc", "~> 3.5.42"
+  spec.add_dependency "metanorma-standoc", "~> 3.5.48"
   spec.add_dependency "mnconvert", "~> 1.14"
   spec.add_dependency "pubid", "~> 2.0.3"
   spec.add_dependency "sts", "~> 0.6.15"
