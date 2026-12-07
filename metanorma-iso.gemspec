@@ -33,7 +33,7 @@ Gem::Specification.new do |spec|
   end
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
-  spec.add_dependency "isodoc", "~> 3.7", ">= 3.7.21"
+  spec.add_dependency "isodoc", "~> 3.7.46", ">= 3.7.21"
   spec.add_dependency "metanorma-document", "~> 0.5.21"
   spec.add_dependency "metanorma-standoc", "~> 3.5.42"
   spec.add_dependency "mnconvert", "~> 1.14"
