@@ -546,5 +546,65 @@ RSpec.describe IsoDoc::Iso::Docx::TocBuilder do
         end
       end
     end
+
+    # The whole entry (heading text, page-number tab and PAGEREF) is
+    # one hyperlink to the heading bookmark, so a click anywhere on the
+    # entry follows the link, not just the dots and page number.
+    #
+    # Presentation XML always ids its sections; the shared fixture
+    # leaves <references> bare, which has no heading bookmark.
+    def linked_toc_document
+      @linked_toc_document ||= Dir.mktmpdir do |dir|
+        path = File.join(dir, "toc.docx")
+        xml = toc_entry_xml.sub("<references>", %(<references id="bib">))
+        build_adapter.convert(xml, path)
+        extract_docx(path) { |xml_doc, _ns| xml_doc }
+      end
+    end
+
+    def w_ns
+      { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
+    end
+
+    def linked_entries
+      linked_toc_document.xpath(
+        "//w:p[w:pPr/w:pStyle[starts-with(@w:val, 'TOC')]]", w_ns
+      )
+    end
+
+    def entry_link(entry)
+      entry.at_xpath("./w:hyperlink", w_ns)
+    end
+
+    it "gives every entry exactly one hyperlink", :aggregate_failures do
+      counts = linked_entries.map { |p| p.xpath("./w:hyperlink", w_ns).size }
+      expect(counts.size).to be >= 5
+      expect(counts.uniq).to eq([1])
+    end
+
+    it "points each hyperlink at a heading bookmark in the document" do
+      bookmarks = linked_toc_document.xpath("//w:bookmarkStart/@w:name", w_ns).map(&:value)
+      anchors = linked_entries.map { |p| entry_link(p)["w:anchor"] }
+      expect(anchors - bookmarks).to be_empty
+    end
+
+    it "keeps the heading text inside the hyperlink", :aggregate_failures do
+      texts = linked_entries.map { |p| entry_link(p).xpath(".//w:t", w_ns).text }
+      expect(texts).to all(match(/\S/))
+      expect(linked_entries.xpath(".//w:t[not(ancestor::w:hyperlink)]", w_ns)).to be_empty
+    end
+
+    it "puts the page-number tab inside the hyperlink" do
+      tabs = linked_entries.map { |p| entry_link(p).xpath(".//w:tab", w_ns).size }
+      expect(tabs.uniq).to eq([1])
+    end
+
+    it "names the hyperlink anchor in the PAGEREF inside it" do
+      mismatched = linked_entries.reject do |p|
+        link = entry_link(p)
+        link.at_xpath(".//w:instrText", w_ns).text.include?("PAGEREF #{link['w:anchor']} ")
+      end
+      expect(mismatched).to be_empty
+    end
   end
 end
