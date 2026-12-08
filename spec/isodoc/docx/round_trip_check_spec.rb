@@ -42,4 +42,39 @@ RSpec.describe IsoDoc::Iso::Docx::RoundTripCheck do
   it "preserves a generated DOCX" do
     expect(generated_differences).to be_empty, generated_differences.join("\n")
   end
+
+  describe "#compare" do
+    def write_paragraph_package(path, inline)
+      Zip::File.open(path, create: true) do |zip|
+        zip.get_output_stream("word/document.xml") do |entry|
+          entry.write(<<~XML)
+            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+              <w:body><w:p><w:r><w:t>Before</w:t>#{inline}<w:t>After</w:t></w:r></w:p></w:body>
+            </w:document>
+          XML
+        end
+      end
+    end
+
+    def compare_inline(inline)
+      Dir.mktmpdir do |dir|
+        original, saved = %w[original saved].map { |name| File.join(dir, "#{name}.docx") }
+        write_paragraph_package(original, inline)
+        write_paragraph_package(saved, "")
+        described_class.new.compare(original, saved)
+      end
+    end
+
+    {
+      "line break" => "<w:br/>",
+      "tab" => "<w:tab/>",
+      "carriage return" => "<w:cr/>",
+      "symbol" => '<w:sym w:font="Symbol" w:char="F041"/>',
+      "nonbreaking hyphen" => "<w:noBreakHyphen/>",
+    }.each do |name, inline|
+      it "reports a missing #{name} as a paragraph text difference" do
+        expect(compare_inline(inline)).to include(a_string_starting_with("word/document.xml (paragraph text,"))
+      end
+    end
+  end
 end

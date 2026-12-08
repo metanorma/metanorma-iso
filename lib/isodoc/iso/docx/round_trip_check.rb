@@ -113,8 +113,7 @@ module IsoDoc
 
         def document_value(property, node)
           case property
-          when "paragraph text"
-            paragraph_nodes(node, ".//w:t").map(&:text).join
+          when "paragraph text" then paragraph_text(node)
           when "table structure" then [node.name, node.ancestors.map(&:name)]
           when "paragraph styles" then signatures(node, "w:pPr/w:pStyle")
           when "run styles"
@@ -123,6 +122,14 @@ module IsoDoc
           when "sections" then sections(node)
           else signature(node)
           end
+        end
+
+        def paragraph_text(paragraph)
+          xpath = ".//w:t | .//w:br | .//w:tab | .//w:cr | .//w:sym | .//w:noBreakHyphen"
+          paragraph_nodes(paragraph, xpath).chunk { |node| node.name == "t" }
+            .flat_map do |text, nodes|
+              text ? [nodes.map(&:text).join] : nodes.map { |node| signature(node) }
+            end
         end
 
         def paragraph_nodes(paragraph, xpath)
