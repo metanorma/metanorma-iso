@@ -58,4 +58,33 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
     expect(rows.map { |row| row.map(&:colspan) }).to eq([[3], [nil, nil, nil], [nil, nil, nil]])
     expect(rows.map { |row| row.map { |cell| cell.text.join } }).to eq(body_text)
   end
+
+  context "with smart tags, several runs and several paragraphs" do
+    def document_body
+      <<~XML
+        #{OsdDocxBuilder.paragraph('Tabletitle', OsdDocxBuilder.text('Table 1 — ') + smart_tag('Terms'))}
+        <w:tbl>
+          #{row('No.', 'English', style: 'Tableheader0')}
+          <w:tr>
+            <w:tc>#{paragraph('Tablebody', '7')}</w:tc>
+            <w:tc>
+              #{OsdDocxBuilder.paragraph('Tablebody', OsdDocxBuilder.text('wind ') + smart_tag('Geneva') +
+                                                       OsdDocxBuilder.text(' tunnel'))}
+              #{paragraph('Tablebody', 'second line')}
+            </w:tc>
+          </w:tr>
+        </w:tbl>
+      XML
+    end
+
+    def smart_tag(value)
+      %(<w:smartTag w:uri="urn:test" w:element="city">#{OsdDocxBuilder.text(value)}</w:smartTag>)
+    end
+
+    it "keeps smart tag text in the caption and in the cells", :aggregate_failures do
+      expect(table.name.text).to eq(["Table 1 — Terms"])
+      expect(table.tbody.tr.map { |row| row.td.map { |cell| cell.text.join } })
+        .to eq([["7", "wind Geneva tunnel\nsecond line"]])
+    end
+  end
 end

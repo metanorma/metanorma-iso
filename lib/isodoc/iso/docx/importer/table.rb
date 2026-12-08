@@ -10,8 +10,9 @@ module IsoDoc
           Tables = Components::Tables
           Sections = Metanorma::Iso::Document::Sections
 
-          def initialize(body)
-            @body = body
+          def initialize(reader)
+            @reader = reader
+            @body = reader.body
           end
 
           def build
@@ -60,7 +61,7 @@ module IsoDoc
           end
 
           def table_name(caption)
-            Components::Inline::NameWithIdElement.new(text: [caption.text]) if caption
+            Components::Inline::NameWithIdElement.new(text: [@reader.text(caption)]) if caption
           end
 
           def header_row(row)
@@ -73,8 +74,13 @@ module IsoDoc
 
           def cells(row, type)
             row.cells.map do |cell|
-              type.new(colspan: cell.properties&.grid_span&.value, text: [cell.text])
+              type.new(colspan: cell.properties&.grid_span&.value, text: [cell_text(cell)])
             end
+          end
+
+          # Same paragraph separator as Uniword's TableCell#text.
+          def cell_text(cell)
+            cell.paragraphs.map { |paragraph| @reader.text(paragraph) }.join("\n")
           end
         end
       end

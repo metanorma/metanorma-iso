@@ -22,9 +22,22 @@ module IsoDoc
             end
           end
 
+          # Table parts whose cell paragraphs keep the smart tag mapping.
+          class TableCell < Word::TableCell
+            attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
+          end
+
+          class TableRow < Word::TableRow
+            attribute :cells, TableCell, collection: true, initialize_empty: true
+          end
+
+          class Table < Word::Table
+            attribute :rows, TableRow, collection: true, initialize_empty: true
+          end
+
           class Body < Lutaml::Model::Serializable
             attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
-            attribute :tables, Word::Table, collection: true, initialize_empty: true
+            attribute :tables, Table, collection: true, initialize_empty: true
 
             xml do
               element "body"
@@ -69,6 +82,10 @@ module IsoDoc
               text = paragraph_text(paragraph).strip
               yield paragraph.style&.value, text unless text.empty?
             end
+          end
+
+          def text(paragraph)
+            paragraph_text(paragraph)
           end
 
           private

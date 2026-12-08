@@ -15,7 +15,7 @@ module IsoDoc
         def import(path)
           reader = Reader.new(path)
           document = FrontMatter.new(reader).build
-          sections = Table.new(reader.body).build
+          sections = Table.new(reader).build
           document.sections = sections if sections
           document
         end
