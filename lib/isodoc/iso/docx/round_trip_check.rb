@@ -149,8 +149,9 @@ module IsoDoc
           mappings = doc.xpath("/w:numbering/w:num", W).map do |num|
             [num["w:numId"], num.at_xpath("w:abstractNumId/@w:val", W)&.value]
           end
+          owner_names = %w[abstractNum num]
           levels = doc.xpath("/w:numbering/*//w:lvl", W).map do |level|
-            owner = level.ancestors.find { |node| %w[abstractNum num].include?(node.name) }
+            owner = level.ancestors.find { |node| owner_names.include?(node.name) }
             [owner.name, owner["w:#{owner.name}Id"], level["w:ilvl"],
              signatures(level, "w:numFmt | w:lvlText").sort_by(&:inspect)]
           end
