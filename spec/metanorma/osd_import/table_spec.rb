@@ -8,6 +8,13 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
   subject(:importer) { described_class.new }
 
   let(:table) { import_table.sections.clause.first.tables.first }
+  let(:body_text) do
+    [
+      ["A"],
+      ["1", " air--flow / inlet ", "débit–entrée"],
+      ["3", "air-flow; outlet", "débit — sortie"],
+    ]
+  end
 
   def import_table
     Dir.mktmpdir do |dir|
@@ -49,8 +56,6 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
     rows = table.tbody.tr.map(&:td)
 
     expect(rows.map { |row| row.map(&:colspan) }).to eq([[3], [nil, nil, nil], [nil, nil, nil]])
-    expect(rows.map { |row| row.map { |cell| cell.text.join } }).to eq([
-                                                                         ["A"], ["1", " air--flow / inlet ", "débit–entrée"], ["3", "air-flow; outlet", "débit — sortie"]
-                                                                       ])
+    expect(rows.map { |row| row.map { |cell| cell.text.join } }).to eq(body_text)
   end
 end
