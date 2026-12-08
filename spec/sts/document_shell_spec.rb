@@ -2,8 +2,8 @@
 
 require_relative "spec_helper"
 
-# Document shell conformance: the NISO STS schema pins
-# <standard dtd-version> to the fixed value "1.0", and <ics> is a plain
+# Document shell conformance: <standard dtd-version> declares NISO STS 1.2
+# (ANSI/NISO Z39.102-2022; metanorma-iso#1993), and <ics> is a plain
 # string element on std-meta — typed models there would serialize their
 # #to_s as content.
 RSpec.describe "Document shell" do
@@ -28,8 +28,8 @@ RSpec.describe "Document shell" do
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
   let(:doc) { Nokogiri::XML(sts) }
 
-  it "pins dtd-version to the schema's fixed value" do
-    expect(doc.root["dtd-version"]).to eq("1.0")
+  it "declares NISO STS 1.2" do
+    expect(doc.root["dtd-version"]).to eq("1.2")
   end
 
   it "emits ics codes as plain string content" do
