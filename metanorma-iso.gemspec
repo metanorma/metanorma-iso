@@ -31,16 +31,31 @@ Gem::Specification.new do |spec|
   end
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
+  spec.add_dependency "asciidoctor"
   spec.add_dependency "base64"
+  spec.add_dependency "base_convert"
+  spec.add_dependency "htmlentities"
+  spec.add_dependency "html2doc", "~> 1.12.0"
   spec.add_dependency "isodoc", "~> 3.7.46", ">= 3.7.21"
+  spec.add_dependency "isodoc-i18n"
+  spec.add_dependency "lutaml-model", "~> 0.8.214"
+  spec.add_dependency "metanorma-core"
   spec.add_dependency "metanorma-document", "~> 0.5.21"
+  spec.add_dependency "metanorma-mirror", "~> 1.0"
   spec.add_dependency "metanorma-standoc", "~> 3.5.48"
+  spec.add_dependency "mn-requirements"
   spec.add_dependency "mnconvert", "~> 1.14"
+  spec.add_dependency "moxml"
+  spec.add_dependency "omml", "~> 0.2.11"
+  spec.add_dependency "plurimath"
   spec.add_dependency "pubid", "~> 2.0.3"
+  spec.add_dependency "relaton", "~> 3.1.24"
   spec.add_dependency "sts", "~> 0.6.15"
+  spec.add_dependency "thor"
   spec.add_dependency "tokenizer", "~> 0.3.0"
   spec.add_dependency "unitsdb", "~> 2.2.14"
   spec.add_dependency "uniword", "~> 1.7.6"
+  spec.add_dependency "zip"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 end
