@@ -2,7 +2,7 @@ source "https://rubygems.org"
 
 gemspec
 gem "metanorma-mirror", "~> 1.0"
-gem "relaton", "~> 3.1.22"
+gem "relaton", "~> 3.1.24"
 
 gem "canon"
 gem "isodoc", "~> 3.7.46" # carries the relaton-render range #846
