@@ -2,7 +2,6 @@ source "https://rubygems.org"
 
 gemspec
 
-gem "benchmark"
 gem "canon"
 gem "debug"
 gem "guard", "~> 2.14"
