@@ -38,7 +38,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "html2doc", "~> 1.12.0"
   spec.add_dependency "isodoc", "~> 3.7.46", ">= 3.7.21"
   spec.add_dependency "isodoc-i18n"
-  spec.add_dependency "lutaml-model", "~> 0.8.214", "!= 0.8.215", "!= 0.8.216"
+  spec.add_dependency "lutaml-model", "~> 0.8.217"
   spec.add_dependency "metanorma-core"
   spec.add_dependency "metanorma-document", "~> 0.5.21"
   spec.add_dependency "metanorma-mirror", "~> 1.0"
