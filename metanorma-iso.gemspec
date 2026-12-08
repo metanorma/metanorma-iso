@@ -50,12 +50,12 @@ Gem::Specification.new do |spec|
   spec.add_dependency "plurimath"
   spec.add_dependency "pubid", "~> 2.0.3"
   spec.add_dependency "relaton", "~> 3.1.24"
+  spec.add_dependency "rubyzip"
   spec.add_dependency "sts", "~> 0.6.15"
   spec.add_dependency "thor"
   spec.add_dependency "tokenizer", "~> 0.3.0"
   spec.add_dependency "unitsdb", "~> 2.2.14"
   spec.add_dependency "uniword", "~> 1.7.6"
-  spec.add_dependency "zip"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 end
