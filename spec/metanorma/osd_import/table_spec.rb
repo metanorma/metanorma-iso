@@ -119,4 +119,36 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
       expect(cells.last).to eq("new")
     end
   end
+
+  context "with a tracked move and a cell-level content control" do
+    def document_body
+      <<~XML
+        <w:tbl>
+          #{row('No.', 'English', style: 'Tableheader0')}
+          <w:tr>
+            <w:tc>#{paragraph('Tablebody', '1')}</w:tc>
+            <w:tc>#{OsdDocxBuilder.paragraph('Tablebody', move_to('moved'))}</w:tc>
+          </w:tr>
+          <w:tr>
+            <w:tc>#{paragraph('Tablebody', '2')}</w:tc>
+            <w:sdt><w:sdtContent><w:tc>#{paragraph('Tablebody', 'x')}</w:tc></w:sdtContent></w:sdt>
+          </w:tr>
+        </w:tbl>
+      XML
+    end
+
+    def move_to(value)
+      %(<w:moveTo w:id="3" w:author="a">#{OsdDocxBuilder.text(value)}</w:moveTo>)
+    end
+
+    let(:rows) { table.tbody.tr.map { |row| row.td.map { |cell| cell.text.join } } }
+
+    it "keeps text moved into a cell" do
+      expect(rows.first).to eq(%w[1 moved])
+    end
+
+    it "keeps a cell wrapped in a content control, in place" do
+      expect(rows.last).to eq(%w[2 x])
+    end
+  end
 end

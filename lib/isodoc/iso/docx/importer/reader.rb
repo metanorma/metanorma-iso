@@ -31,9 +31,12 @@ module IsoDoc
           class Paragraph < Word::Paragraph
             attribute :runs, Run, collection: true, initialize_empty: true
             attribute :insertions, Insertion, collection: true, initialize_empty: true
+            # A tracked move destination wraps runs the same way w:ins does.
+            attribute :move_tos, Insertion, collection: true, initialize_empty: true
             attribute :smart_tags, self, collection: true, initialize_empty: true
 
             xml do
+              map_element "moveTo", to: :move_tos
               map_element "smartTag", to: :smart_tags
             end
           end
@@ -43,8 +46,34 @@ module IsoDoc
             attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
           end
 
+          # Cells wrapped in a row-level content control (w:tr/w:sdt).
+          class CellContent < Lutaml::Model::Serializable
+            attribute :cells, TableCell, collection: true, initialize_empty: true
+
+            xml do
+              element "sdtContent"
+              namespace WordNamespace
+              map_element "tc", to: :cells
+            end
+          end
+
+          class CellContentControl < Lutaml::Model::Serializable
+            attribute :content, CellContent
+
+            xml do
+              element "sdt"
+              namespace WordNamespace
+              map_element "sdtContent", to: :content
+            end
+          end
+
           class TableRow < Word::TableRow
             attribute :cells, TableCell, collection: true, initialize_empty: true
+            attribute :content_controls, CellContentControl, collection: true, initialize_empty: true
+
+            xml do
+              map_element "sdt", to: :content_controls
+            end
           end
 
           class Table < Word::Table
@@ -127,7 +156,10 @@ module IsoDoc
 
           def paragraph_text(paragraph)
             extra = { "fldSimple" => paragraph.simple_fields, "smartTag" => paragraph.smart_tags }
-            extra["ins"] = paragraph.insertions if @exact
+            if @exact
+              extra["ins"] = paragraph.insertions
+              extra["moveTo"] = paragraph.move_tos
+            end
             ordered_text(paragraph, extra)
           end
 

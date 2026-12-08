@@ -55,8 +55,21 @@ module IsoDoc
           end
 
           def header?(row)
-            row&.cells&.any? do |cell|
+            row && row_cells(row).any? do |cell|
               cell.paragraphs.any? { |paragraph| paragraph.style&.value == "Tableheader0" }
+            end
+          end
+
+          # Direct cells and cells inside row-level content controls, in order.
+          def row_cells(row)
+            cells = row.cells.dup
+            controls = row.content_controls.dup
+            Array(row.element_order).flat_map do |entry|
+              case entry.name
+              when "tc" then [cells.shift]
+              when "sdt" then Array(controls.shift&.content&.cells)
+              else []
+              end
             end
           end
 
@@ -73,7 +86,7 @@ module IsoDoc
           end
 
           def cells(row, type)
-            row.cells.map do |cell|
+            row_cells(row).map do |cell|
               type.new(colspan: cell.properties&.grid_span&.value, text: [cell_text(cell)])
             end
           end
