@@ -30,21 +30,119 @@ module Metanorma
             Metanorma::Document::Components::TextElements::StemElement,
           ].freeze
 
-          # Yield every stem element in the document.
-          def each_stem(root, &block)
-            STEM_CLASSES.each { |klass| each_instance_of(root, klass, &block) }
+          # Yield every stem element in the document, from the per-run
+          # instance index: the stem rules share one traversal instead of
+          # each walking the tree per stem class.
+          def each_stem(context, &block)
+            STEM_CLASSES.each do |klass|
+              context.walk_cache.instances_of(context.root, klass).each(&block)
+            end
           end
 
-          # The math content stored on a stem, as [kind, payload]: kind
-          # is :asciimath or :mathml, payload is the string plurimath
-          # parses. AsciiMath is preferred: it is the canonical authored
-          # source; MathML is the fallback for stems stored rendered.
-          def math_source(stem)
-            source = stem_asciimath_source(stem)
-            return [:asciimath, source] unless source.nil? || source.empty?
+          # The stem's stored math as [kind, payload], resolved once per
+          # run ({WalkCache#stem_source}); nil when the stem stores none
+          # or when it is ruled out without serializing — a MathML model
+          # whose only content is numeric tokens
+          # ({#numeric_only_math_model?}). A rule that can rule a stem out
+          # from the source alone reads this and never asks for the
+          # formula.
+          def stem_source(context, stem)
+            context.walk_cache.stem_source(stem) { inspectable_math_source(stem) }
+          end
+
+          def inspectable_math_source(stem)
+            # The math content stored on a stem, as [kind, payload]: kind
+            # is :asciimath or :mathml, payload is the string plurimath
+            # parses. AsciiMath is preferred: it is the canonical authored
+            # source; MathML is the fallback for stems stored rendered.
+            asciimath = stem_asciimath_source(stem)
+            return [:asciimath, asciimath] unless asciimath.nil? || asciimath.empty?
 
             math = stem_math_model(stem)
-            [:mathml, math.to_xml] if math
+            return nil unless math
+            return nil if numeric_only_math_model?(math)
+
+            [:mathml, math.to_xml]
+          end
+
+          # The MathML model's attribute for its mn tokens.
+          MN_VALUE = :mn_value
+
+          # True when the model's only content is numeric mn tokens: the
+          # serialization would carry numbers and nothing else, which is
+          # what {#numeric_only_mathml?} reads the slow way — serializing
+          # each stem was the larger half of the stem rules' remaining
+          # wall. Decided from the model, so anything unexpected — any
+          # other token or container present — keeps the stem
+          # inspectable.
+          def numeric_only_math_model?(math)
+            math.is_a?(Lutaml::Model::Serializable) &&
+              walkable_attribute_names(math.class).all? do |name|
+                value = math.public_send(name)
+                next true if value.nil? || (value.respond_to?(:empty?) && value.empty?)
+
+                name == MN_VALUE && numeric_tokens?(value)
+              end
+          end
+
+          def numeric_tokens?(tokens)
+            Array(tokens).all? do |token|
+              numeric_text?(token.value) && content_free?(token)
+            end
+          end
+
+          # The token's text. Its value is a run collection on these models,
+          # and the serialization carries the runs joined — so they are
+          # joined here before the number test.
+          def numeric_text?(value)
+            NUMERIC_MATHML_TEXT.match?(Array(value).join.strip)
+          end
+
+          # A token with no element children of its own (an mn carrying an
+          # mglyph or malignmark is not a plain number).
+          def content_free?(node)
+            walkable_attribute_names(node.class).all? do |name|
+              value = node.public_send(name)
+              value.nil? || (value.respond_to?(:empty?) && value.empty?)
+            end
+          end
+
+          # The stem's parsed plurimath formula, built once per run
+          # ({WalkCache#stem_formula}): both stem rules read the same AST.
+          # nil when the stem stores no math, when the stored math provably
+          # carries nothing a stem rule inspects (see
+          # {#numeric_only_mathml?}), or when plurimath cannot parse it.
+          def stem_formula(context, stem)
+            source = stem_source(context, stem)
+            return nil unless source && inspectable_source?(source)
+
+            context.walk_cache.stem_formula(stem) { parse_stem(*source) }
+          end
+
+          # A MathML payload whose every text node is a number (or blank)
+          # holds no identifier symbol: nothing the stem rules inspect.
+          # Table-heavy documents store one numeric stem per cell, and
+          # parsing those with plurimath was most of the model validator's
+          # wall on them. Anything else — a letter, an operator, a text
+          # node — keeps the stem inspectable.
+          NUMERIC_MATHML_TEXT =
+            /\A[-+−]?(?:\d[\d,]*)?(?:\.\d+)?(?:[eE][-+]?\d+)?\z/
+
+          def inspectable_source?(source)
+            source[0] != :mathml || !numeric_only_mathml?(source[1])
+          end
+
+          def numeric_only_mathml?(payload)
+            # Text nodes are what follows ">" in each "<"-delimited segment
+            # of the serialization; a linear scan (the equivalent regex is
+            # polynomial on runs of ">"). Anything unusual — an attribute
+            # value carrying ">", a stray character — yields a non-number
+            # and keeps the stem inspectable.
+            texts = payload.split("<").map { |segment| segment.partition(">").last }
+            texts.all? do |text|
+              stripped = text.strip
+              stripped.empty? || NUMERIC_MATHML_TEXT.match?(stripped)
+            end
           end
 
           # Parse a stored stem source into a Plurimath AST, or nil when

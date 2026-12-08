@@ -96,4 +96,19 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleChemPrefixRule do
       "<p>The cis isomer of butane is separated by distillation.</p>"
     ))).to eq([])
   end
+
+  # A MathML stem whose every text node is a number holds no prefix symbol:
+  # it is not handed to plurimath. Table-heavy documents store one numeric
+  # stem per cell.
+  it "does not parse a MathML stem whose text is all numbers" do
+    allow(Plurimath::Math).to receive(:parse).and_call_original
+    rule.check(context_with(mathml_stem("<mn>-0.5e4</mn>")))
+    expect(Plurimath::Math).not_to have_received(:parse)
+  end
+
+  it "still parses a MathML stem with a letter beside a hyphen" do
+    markup = '<mi mathvariant="normal">n</mi><mo>-</mo><mn>2</mn>'
+    issues = rule.check(context_with(mathml_stem(markup)))
+    expect(issues.map(&:message)).to include(/'n'/)
+  end
 end

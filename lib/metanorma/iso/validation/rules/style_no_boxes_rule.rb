@@ -28,7 +28,7 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_instance_of(context.root, ADMONITION_CLASS) do |admonition|
+            context.walk_cache.instances_of(context.root, ADMONITION_CLASS).each do |admonition|
               next if exempt_type?(admonition)
 
               issues << build_warning(admonition, LABEL)

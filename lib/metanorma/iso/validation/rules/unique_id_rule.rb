@@ -54,9 +54,21 @@ module Metanorma
             shared = context.shared
             return unless shared
 
-            each_node_with_id_or_anchor(context.root) do |node, id, anchor|
+            identity_nodes(context).each do |node, id, anchor|
               add_id(shared, id, node) if id
               add_anchor(shared, anchor, node) if anchor
+            end
+          end
+
+          # This rule's identity walk skips render mirrors
+          # (+skip_descendants?+), so it is memoized as the rule's own
+          # rather than read from the shared identity index. It follows
+          # the shared child index, so the narrowing reads no attribute
+          # tables.
+          def identity_nodes(context)
+            cache = context.walk_cache
+            cache.rule_walk(context.root, self.class) do
+              each_node_with_id_or_anchor(context.root, cache.child_index(context.root)).to_a.freeze
             end
           end
 
@@ -75,7 +87,7 @@ module Metanorma
             seen_ids = {}
             seen_anchors = {}
 
-            each_node_with_id_or_anchor(context.root) do |node, id, anchor|
+            identity_nodes(context).each do |node, id, anchor|
               if id
                 if seen_ids.key?(id)
                   issues << build_issue(location: model_location(node),

@@ -2,13 +2,13 @@ source "https://rubygems.org"
 
 gemspec
 gem "metanorma-mirror", "~> 1.0"
-gem "relaton", "~> 3.1.8"
+gem "relaton", "~> 3.1.24"
 
 gem "canon"
-gem "isodoc", "~> 3.7.9" # carries the relaton-render range #846
+gem "isodoc", "~> 3.7.46" # carries the relaton-render range #846
 gem "metanorma-plugin-lutaml", "~> 0.7"
 gem "metanorma-utils", "~> 2.0" # GcBudget + the array-join table cell buffer
-gem "metanorma-standoc", "~> 3.5.7" # Standoc::Document split + the pubid-dispatch refs world
+gem "metanorma-standoc", "~> 3.5.42"
 # Dev pin: golden capture and the engine-delegation parity runs execute
 # against the released engine (metanorma-document#165); the gemspec
 # floor is raised in the engine-delegation wave.
@@ -23,7 +23,10 @@ gem "rubocop-rake"
 gem "simplecov"
 gem "timecop"
 gem "webmock"
-gem "lutaml-model", "~> 0.8"
+# 0.8.213 drops the element_order of plan-hydrated content-bearing
+# models (an STS xref loses its text): held at the last good release
+# until lutaml-model#1369 ships.
+gem "lutaml-model", "0.8.212"
 # html2doc >= 1.12 is required for correct OMML math handling in Word output
 # (isodoc main also pins ~> 1.12).
 gem "html2doc", "~> 1.12.0"

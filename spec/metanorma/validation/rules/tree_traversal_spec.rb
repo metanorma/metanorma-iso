@@ -88,4 +88,33 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TreeTraversal do
       expect(issues.first.message).to include("per cent")
     end
   end
+
+  describe "#walkable_attribute_names" do
+    let(:walker) { Metanorma::Iso::Validation::Rules::StylePerCentRule.new }
+    let(:root_class) { Metanorma::IsoDocument::Root }
+
+    it "names the node-bearing attributes" do
+      expect(walker.walkable_attribute_names(root_class))
+        .to include(:sections, :bibdata, :preface, :annex)
+    end
+
+    it "skips the scalar attributes" do
+      expect(walker.walkable_attribute_names(root_class))
+        .not_to include(:version, :type, :schema_version, :flavor)
+    end
+
+    it "is memoized per class" do
+      expect(walker.walkable_attribute_names(root_class))
+        .to equal(walker.walkable_attribute_names(root_class))
+    end
+
+    it "walks to the same paragraphs through the node-bearing attributes only" do
+      root = context_with("plain text").root
+
+      pairs = walker.each_paragraph_with_parent(root).to_a
+
+      expect(pairs.map { |paragraph, _parent| walker.extract_text(paragraph) })
+        .to eq(["plain text"])
+    end
+  end
 end

@@ -25,7 +25,7 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_eref(context.root) do |eref|
+            context.walk_cache.erefs(context.root).each do |eref|
               next unless has_locality?(eref)
               citeas = eref.citeas.to_s
               next unless ISO_IEC_PREFIX.match?(citeas)

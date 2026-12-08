@@ -2,7 +2,8 @@
 
 Recorded 2026-12-01 against checkout `abb1547835eb4f9e58bef1a03c93e2d5a84f505d`.
 Status: reference investigation complete; unresolved acceptance choices are
-escalated below. This document authorizes no renderer or template change.
+escalated below, except point 4 (#1840), which the owner settled on 2026-12-02.
+This document authorizes no renderer or template change.
 
 ## Evidence and limits
 
@@ -61,7 +62,7 @@ Private input and output files must stay out of this repository.
 |---|---|---|
 | 1 — Cover | DOC/DOCX title structure differs on the DIS fixture; PDF was not built. | **Cited ruling for PDF:** matching PDF cover styling is not required. **Escalated for DOC/DOCX:** split DIS title versus the accepted DOC title treatment needs a matching-stage submitted artifact. Keep any fix for this remaining cover difference blocked. |
 | 2 — Header/footer alignment | **Did not reproduce** in the inspected DIS fixture markup: both outputs have alternating left/right headers and left-aligned copyright footer paragraphs. | **Decided 2026-12-01:** Keep the current DOC-matching layout from 96c49337. See the Point 2 ruling below for the reopening criterion. |
-| 4 — Copyright after cover | **Did not reproduce** for the reported boxed, justified DOCX: both outputs are blue; DOCX is left-aligned and unboxed. | No fixture-based fix. Historical template styles differ from the current patched templates; the reference choice for [#1840](https://github.com/metanorma/metanorma-iso/issues/1840) remains **escalated**. Keep further colour/alignment/box changes blocked pending the evidence below. |
+| 4 — Copyright after cover | **Did not reproduce** for the reported boxed DOCX on 3.5.31–3.5.41; the box and colour were fixed in 3.5.31 and the justification in 3.5.42. | **Decided 2026-12-02 by the owner** ([#1840 comment](https://github.com/metanorma/metanorma-iso/issues/1840#issuecomment-7338763124)): no box, blue `0000FF`, body justified, address lines left. Guarded by `spec/isodoc/docx/copyright_colour_spec.rb`. See section 4 for the reopen criterion. |
 
 These gates concern future fixes; they do not request reopening or reverting
 already-landed work. “Did not reproduce” applies only to the named fixture and
@@ -117,22 +118,48 @@ Decided 2026-12-01 under the 2026-11-18 style rule: keep the current DOC-matchin
 
 | Evidence | Style, alignment, colour and box treatment |
 |---|---|
-| D now | `word/document.xml` p[8..16] uses `zzCopyright` / `zzCopyrightaddress`. In `word/styles.xml`, `zzCopyright` specifies left alignment and `0000FF` blue; the address inherits it. Neither style nor those paragraphs has a border. |
+| D now | `word/document.xml` p[8..16] uses `zzCopyright` / `zzCopyrightaddress`. In `word/styles.xml`, `zzCopyright` specifies `w:jc="both"` (justified) and `0000FF` blue; `zzCopyrightaddress` pins `w:jc="left"`. Neither style nor those paragraphs has a border (no `pBdr`). |
 | D before 96c49337 | `word/styles.xml`, `w:style[@w:styleId='zzCopyright']`: single auto-colour borders on all four sides, no explicit text colour, and no alignment override; `Normal` supplies `w:jc="both"` (justified). This is materially different from D now. |
-| S now | `zzCopyright` in `word/styles.xml` is blue, left-aligned and unboxed. However, `word/document.xml` p[16..24] adds direct borders and run colour `auto`. The specimen copyright is therefore boxed with automatic text colour, despite the patched style. The first paragraph directly sets left alignment; the others inherit the current left style. |
+| S now | `zzCopyright` in `word/styles.xml` is blue `0000FF`, `w:jc="both"` and unboxed; the Simple template has no separate address style, so the address lines are justified too. However, `word/document.xml` p[16..24] adds direct borders and run colour `auto`. The specimen copyright is therefore boxed with automatic text colour, despite the patched style. The first paragraph directly sets left alignment. The owner ruling below covers the verified DIS/IS stage only; this Simple specimen difference is unresolved. |
 | S before 96c49337 | `zzCopyright` has blue single borders and blue text, inherits justified `Normal`, and has no left override. The document's direct run colours and borders must still be considered; reading the style alone does not describe the specimen. |
 
 Both current templates place copyright after the cover section break (D p[7],
 S p[15]); P1-004 independently records the existing ordering fix. Page
 placement does not decide colour, justification or box treatment.
 
-**Escalation to Ronald (#1840):** for the verified DIS/IS stage, retain the
-current blue, left-aligned, unboxed DOC treatment, or follow the earlier
-boxed/justified DIS template treatment? For any pre-DIS follow-up, explicitly
-resolve S's style-versus-specimen difference too. Provide an accepted
-submission and matching source/stage, or an explicit owner choice covering
-style, alignment, colour and borders. Do not infer acceptance from the edits
-made in 96c49337 or copy S's direct-formatting box into D.
+**Decided 2026-12-02 by the owner (Ronald)**, in
+[#1840](https://github.com/metanorma/metanorma-iso/issues/1840#issuecomment-7338763124),
+verified against the DOC baseline on the IS (stage 60) fixture: the page-2 ISO
+copyright block has no box, blue `0000FF` text, a justified body (matching DOC
+`p.zzCopyright { text-align: justify }`) and left-aligned address lines.
+
+- Box removed and text set to `0000FF` in 3.5.31
+  ([96c49337](https://github.com/metanorma/metanorma-iso/commit/96c4933741e300a12f90c3cb1423feeb57ba584f)).
+- Body justified and `zzCopyrightaddress` pinned left in
+  [PR #1953](https://github.com/metanorma/metanorma-iso/pull/1953)
+  ([eb18465e](https://github.com/metanorma/metanorma-iso/commit/eb18465e)), shipping in 3.5.42.
+- Guard: [`copyright_colour_spec.rb`](../spec/isodoc/docx/copyright_colour_spec.rb)
+  asserts the style colour, no `pBdr`, `jc=both`, and the left address style.
+
+Plan departure: table rebuilt from template history, not the owner comment.
+
+Comparison (DIS template, IS fixture). Sources: **[A]** commit message of
+eb18465e; **[B]** `git diff eb18465e^ eb18465e -- data/iso-dis/styles.yml`
+(zzCopyright `alignment: left` → `both`; `alignment: left` added to
+`zzCopyrightaddress`); **[C]** the “D before 96c49337” row above
+(`git show 96c49337^:data/iso-dis/template.docx`, `word/styles.xml`); **[D]**
+`copyright_colour_spec.rb`.
+
+| | DOC baseline | DOCX 3.5.30 | DOCX 3.5.31–3.5.41 | DOCX 3.5.42 |
+|---|---|---|---|---|
+| Box | none [A] | boxed, single borders [C] | none [A] | none [D] |
+| Colour | blue [A] | auto, no explicit colour [C] | `0000FF` [A] | `0000FF` [D] |
+| Body alignment | justified [A] | justified, inherited from `Normal` [C] | left [A][B] | justified [B][D] |
+| Address lines | left [A] | not recorded | not recorded | left [B][D] |
+
+**Reopen criterion:** reopen only if an accepted submission of the verified
+DIS/IS stage shows a different copyright treatment; use that document as the
+reference. Do not infer a change from the fixture alone.
 
 ## Verification
 

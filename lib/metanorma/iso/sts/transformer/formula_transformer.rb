@@ -9,6 +9,11 @@ module Metanorma
     module Sts
       module Transformer
         class FormulaTransformer < Metanorma::Document::Sts::Transformer::FormulaTransformer
+          def transform(source_formula)
+            formula = super
+            formula.specific_use = "unnumbered" if source_formula.unnumbered
+            formula
+          end
         end
       end
     end

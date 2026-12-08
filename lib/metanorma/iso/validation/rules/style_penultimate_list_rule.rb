@@ -25,7 +25,7 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_list(context.root) do |list|
+            each_list(context) do |list|
               item_text = penultimate_item_text(list)
               next unless item_text
 
@@ -44,12 +44,13 @@ module Metanorma
 
           private
 
-          def each_list(root)
-            return enum_for(__method__, root) unless block_given?
+          def each_list(context, &block)
+            return enum_for(__method__, context) unless block
 
-            each_instance_of(root, Metanorma::Document::Components::Lists::List) do |list|
-              yield(list)
-            end
+            lists = context.walk_cache.instances_of(
+              context.root, Metanorma::Document::Components::Lists::List
+            )
+            lists.each(&block)
           end
 
           def penultimate_item_text(list)

@@ -21,7 +21,7 @@ module Metanorma
 
           def check(context)
             issues = []
-            each_list(context.root) do |list, kind|
+            each_list(context) do |list, kind|
               nested_kind = offending_nested_kind(list, kind)
               next unless nested_kind
 
@@ -39,10 +39,13 @@ module Metanorma
           # Yield every list in the document with its kind (:ordered or
           # :unordered). OrderedList subclasses UnorderedList in the model,
           # so the kind is resolved by exact type, not by is_a? alone.
-          def each_list(root)
-            return enum_for(__method__, root) unless block_given?
+          def each_list(context)
+            return enum_for(__method__, context) unless block_given?
 
-            each_instance_of(root, Metanorma::Document::Components::Lists::UnorderedList) do |list|
+            lists = context.walk_cache.instances_of(
+              context.root, Metanorma::Document::Components::Lists::UnorderedList
+            )
+            lists.each do |list|
               kind = list.is_a?(Metanorma::Document::Components::Lists::OrderedList) ? :ordered : :unordered
               yield(list, kind)
             end

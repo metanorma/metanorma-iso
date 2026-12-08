@@ -63,12 +63,15 @@ Printed in Switzerland
 &#xa9; span:std_publisher[{{ agency }}&#xa0;]span:date[{{ bibdata.copyright | map: "from" | compact | first }}]
 
 [[boilerplate-message]]
-All rights reserved. Unless otherwise specified, or required in the context of its implementation,
-no part of this publication may be
-reproduced or utilized otherwise in any form or by any means, electronic or
-mechanical, including photocopying, or posting on the internet or an intranet,
-without prior written permission. Permission can be requested from either ISO
-at the address below or ISO's member body in the country of the requester.
+All rights reserved.
+
+This ISO publication is protected by copyright and is owned by ISO and/or its licensors.
+
+The content of this ISO publication is provided under licence, not sold. Use is subject to the applicable licence terms issued by ISO, an ISO member body, or an authorized third-party distributor.
+
+Except as required for implementation or expressly permitted by a separate licence, no part of this ISO publication may be reproduced, distributed, modified, used, or made available in any form or by any means – electronic or mechanical, including photocopying, scanning, recording, or posting on internal or external digital platforms.
+
+Any use beyond the scope of the granted rights is prohibited and may result in legal action.
 
 [[boilerplate-address]]
 [align=left]
