@@ -87,4 +87,36 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
         .to eq([["7", "wind Geneva tunnel\nsecond line"]])
     end
   end
+
+  context "with special characters and tracked changes in cells" do
+    def document_body
+      <<~XML
+        <w:tbl>
+          #{row('No.', 'English', 'Français', 'Symbol', 'Revised', style: 'Tableheader0')}
+          <w:tr>
+            #{cell('<w:r><w:t>a</w:t><w:tab/><w:t>b</w:t><w:br/><w:t>c</w:t></w:r>')}
+            #{cell('<w:r><w:t>air</w:t><w:noBreakHyphen/><w:t>flow</w:t></w:r>')}
+            #{cell('<w:r><w:t>dé</w:t><w:softHyphen/><w:t>bit</w:t></w:r>')}
+            #{cell('<w:r><w:t>a</w:t><w:sym w:font="Symbol" w:char="F0B0"/></w:r>')}
+            #{cell('<w:ins w:id="1" w:author="a"><w:r><w:t>new</w:t></w:r></w:ins>' \
+                   '<w:del w:id="2" w:author="a"><w:r><w:delText>old</w:delText></w:r></w:del>')}
+          </w:tr>
+        </w:tbl>
+      XML
+    end
+
+    def cell(runs)
+      "<w:tc>#{OsdDocxBuilder.paragraph('Tablebody', runs)}</w:tc>"
+    end
+
+    let(:cells) { table.tbody.tr.first.td.map { |cell| cell.text.join } }
+
+    it "keeps tabs, breaks, hyphens and symbols in place" do
+      expect(cells.first(4)).to eq(["a\tb\nc", "air\u2011flow", "dé\u00ADbit", "a\uF0B0"])
+    end
+
+    it "keeps tracked inserted text and leaves deleted text out" do
+      expect(cells.last).to eq("new")
+    end
+  end
 end
