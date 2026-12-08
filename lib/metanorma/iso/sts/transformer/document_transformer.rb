@@ -13,7 +13,7 @@ module Metanorma
 
             std = ModelBuilder.standard(
               lang: context.language,
-              dtd_version: "1.0",
+              dtd_version: dtd_version,
               front: front_model,
               body: body_model,
               back: back_model
