@@ -20488,6 +20488,18 @@
 		<xsl:choose>
 			<xsl:when test="@continue = 'true'"> <!-- it's using for figure/table on top level for block span -->
 				<fo:block role="SKIP">
+					<!-- for case when empty annex with id found in the previous page_sequence:
+					<page_sequence main_page_sequence="">
+							<annex id="_46df126b-3b22-164f-7a38-ea9d6900c5a0" obligation="normative" autonum="A" displayorder="11"/>
+						</page_sequence>
+						<page_sequence orientation="landscape"role="NonStruct">
+							<annex obligation="normative" autonum="A" displayorder="11" continue="true" role="NonStruct">
+					-->
+					<xsl:variable name="displayorder" select="@displayorder"/>
+					<xsl:variable name="previous_page_sequence_annex_id" select="normalize-space(parent::mn:page_sequence/preceding-sibling::*[1][self::mn:page_sequence]/mn:annex[@displayorder = $displayorder]/@id)"/>
+					<xsl:if test="not(@id) and        count(parent::mn:page_sequence/preceding-sibling::*[1][self::mn:page_sequence]/mn:annex[@displayorder = $displayorder]/node()) = 0       and $previous_page_sequence_annex_id != ''">
+						<xsl:attribute name="id"><xsl:value-of select="$previous_page_sequence_annex_id"/></xsl:attribute>
+					</xsl:if>
 					<xsl:apply-templates/>
 				</fo:block>
 			</xsl:when>
