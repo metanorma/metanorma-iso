@@ -7,8 +7,9 @@ RSpec.describe Metanorma::Iso::Sts do
     it "returns an ISO NISO STS XML string" do
       output = described_class.convert(input)
       expect(output).to include("<standard")
-      # The NISO STS XSD pins the root dtd-version to the fixed "1.0".
-      expect(output).to include('dtd-version="1.0"')
+      # NISO STS 1.2 (ANSI/NISO Z39.102-2022), the version the legs
+      # declare (metanorma-iso#1993).
+      expect(output).to include('dtd-version="1.2"')
       expect(output).to include("<processing-meta")
       # ISO flavor front matter is <std-meta> (guidelines ed 2.1
       # §4.3.2); its <std-ident> decomposes the identifier into

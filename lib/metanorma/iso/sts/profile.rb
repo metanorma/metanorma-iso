@@ -11,10 +11,16 @@ module Metanorma
       # document-model reader and the ISO validator; class_overrides
       # activate ISO-specific wiring as the delegation waves proceed.
       class Profile
+        # The legs carry <processing-meta> and the validator follows the
+        # IEC/ISO Coding Guidelines ed. 2.1; both are NISO STS 1.2
+        # (ANSI/NISO Z39.102-2022) structures (metanorma-iso#1993).
+        DTD_VERSION = "1.2"
+
         def self.instance
           @instance ||= Metanorma::Document::Sts::Profile.new(
             name: :iso,
             org_abbrev: "ISO",
+            dtd_version: DTD_VERSION,
             reader_class: Metanorma::Iso::Document::Root,
             validator_class: Metanorma::Iso::Sts::Validator,
             identity: Metanorma::Document::Sts::Profile::Identity.new(

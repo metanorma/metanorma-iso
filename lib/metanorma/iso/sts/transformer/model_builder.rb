@@ -9,9 +9,10 @@ module Metanorma
         module ModelBuilder
           module_function
 
-          # The NISO STS XSD pins <standard dtd-version> to the fixed
-          # value "1.0"; anything else fails schema validation.
-          def standard(lang:, dtd_version: "1.0", front: nil, body: nil, back: nil)
+          # NISO STS 1.0 fixed the attribute; from 1.2 (ANSI/NISO
+          # Z39.102-2022) it enumerates "1.0", "1.1d1" and "1.2", and 1.2
+          # is the version the legs declare.
+          def standard(lang:, dtd_version: "1.2", front: nil, body: nil, back: nil)
             ::Sts::NisoSts::Standard.new(
               lang: lang,
               dtd_version: dtd_version
