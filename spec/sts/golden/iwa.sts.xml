@@ -13,9 +13,9 @@
         <originator>ISO</originator>
         <doc-type>IWA</doc-type>
         <doc-number>IWA 30</doc-number>
+        <part-number>1</part-number>
         <edition>1</edition>
         <version>1</version>
-        <part-number>1</part-number>
       </std-ident>
       <std-org std-org-type="sdo">
         <std-org-abbrev>ISO</std-org-abbrev>
