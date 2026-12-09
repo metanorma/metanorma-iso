@@ -7,28 +7,89 @@ module IsoDoc
         # Exposes typed properties and text from top-level styled paragraphs.
         class Reader
           IGNORED_FIELDS = %w[TOC PAGEREF REF].freeze
+          # Run children that stand for a character in the text as written.
+          RUN_CHARACTERS = {
+            "tab" => "\t", "br" => "\n", "cr" => "\n",
+            "noBreakHyphen" => "\u2011", "softHyphen" => "\u00AD"
+          }.freeze
 
           Word = Uniword::Wordprocessingml
           Ooxml = Uniword::Ooxml
           WordNamespace = Ooxml::Namespaces::WordProcessingML
 
+          # Uniword maps a single w:sym per run; keep every one.
+          class Run < Word::Run
+            attribute :sym, Word::Symbol, collection: true, initialize_empty: true
+          end
+
+          class Insertion < Word::Insertion
+            attribute :runs, Run, collection: true, initialize_empty: true
+          end
+
           # Teach Lutaml about inline smart tags without changing Uniword's
           # shared paragraph mapping. Their contents use the same run mapping.
           class Paragraph < Word::Paragraph
+            attribute :runs, Run, collection: true, initialize_empty: true
+            attribute :insertions, Insertion, collection: true, initialize_empty: true
+            # A tracked move destination wraps runs the same way w:ins does.
+            attribute :move_tos, Insertion, collection: true, initialize_empty: true
             attribute :smart_tags, self, collection: true, initialize_empty: true
 
             xml do
+              map_element "moveTo", to: :move_tos
               map_element "smartTag", to: :smart_tags
             end
           end
 
+          # Table parts whose cell paragraphs keep the smart tag mapping.
+          class TableCell < Word::TableCell
+            attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
+          end
+
+          # Cells wrapped in a row-level content control (w:tr/w:sdt).
+          class CellContent < Lutaml::Model::Serializable
+            attribute :cells, TableCell, collection: true, initialize_empty: true
+
+            xml do
+              element "sdtContent"
+              namespace WordNamespace
+              map_element "tc", to: :cells
+            end
+          end
+
+          class CellContentControl < Lutaml::Model::Serializable
+            attribute :content, CellContent
+
+            xml do
+              element "sdt"
+              namespace WordNamespace
+              map_element "sdtContent", to: :content
+            end
+          end
+
+          class TableRow < Word::TableRow
+            attribute :cells, TableCell, collection: true, initialize_empty: true
+            attribute :content_controls, CellContentControl, collection: true, initialize_empty: true
+
+            xml do
+              map_element "sdt", to: :content_controls
+            end
+          end
+
+          class Table < Word::Table
+            attribute :rows, TableRow, collection: true, initialize_empty: true
+          end
+
           class Body < Lutaml::Model::Serializable
             attribute :paragraphs, Paragraph, collection: true, initialize_empty: true
+            attribute :tables, Table, collection: true, initialize_empty: true
 
             xml do
               element "body"
               namespace WordNamespace
+              ordered
               map_element "p", to: :paragraphs
+              map_element "tbl", to: :tables
             end
           end
 
@@ -42,7 +103,7 @@ module IsoDoc
             end
           end
 
-          attr_reader :core
+          attr_reader :core, :body
 
           def initialize(path)
             parts = Uniword::Infrastructure::ZipExtractor.new.extract(path)
@@ -68,6 +129,15 @@ module IsoDoc
             end
           end
 
+          # Text as written: special run characters stay in place and tracked
+          # insertions are read as accepted; deleted text is left out.
+          def text(paragraph)
+            @exact = true
+            paragraph_text(paragraph)
+          ensure
+            @exact = false
+          end
+
           private
 
           def read_part(parts, key)
@@ -85,8 +155,12 @@ module IsoDoc
           end
 
           def paragraph_text(paragraph)
-            ordered_text(paragraph, "fldSimple" => paragraph.simple_fields,
-                                    "smartTag" => paragraph.smart_tags)
+            extra = { "fldSimple" => paragraph.simple_fields, "smartTag" => paragraph.smart_tags }
+            if @exact
+              extra["ins"] = paragraph.insertions
+              extra["moveTo"] = paragraph.move_tos
+            end
+            ordered_text(paragraph, extra)
           end
 
           def ordered_text(container, extra = {})
@@ -131,7 +205,26 @@ module IsoDoc
               return
             end
 
-            run.text_string unless @fields.any? { |instruction| ignored_field?(instruction) }
+            return if @fields.any? { |instruction| ignored_field?(instruction) }
+
+            @exact ? exact_run_text(run) : run.text_string
+          end
+
+          def exact_run_text(run)
+            texts = Array(run.text).dup
+            symbols = Array(run.sym).dup
+            run.element_order.filter_map do |entry|
+              case entry.name
+              when "t" then texts.shift.to_s
+              when "sym" then symbol_text(symbols.shift)
+              else RUN_CHARACTERS[entry.name]
+              end
+            end.join
+          end
+
+          # The character code as written; font-specific code points are kept.
+          def symbol_text(symbol)
+            [symbol.char.to_i(16)].pack("U") if symbol&.char
           end
 
           def ignored_field?(instruction)
