@@ -14,9 +14,9 @@
         <originator>ISO</originator>
         <doc-type>IS</doc-type>
         <doc-number>17301</doc-number>
+        <part-number>1</part-number>
         <edition>2</edition>
         <version>2016-05-01</version>
-        <part-number>1</part-number>
       </std-ident>
       <std-org std-org-type="sdo">
         <std-org-abbrev>ISO</std-org-abbrev>

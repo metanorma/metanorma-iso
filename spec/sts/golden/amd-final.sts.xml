@@ -14,8 +14,8 @@
         <originator>ISO</originator>
         <doc-type>Amd</doc-type>
         <doc-number>17301</doc-number>
-        <edition>2</edition>
         <part-number>1</part-number>
+        <edition>2</edition>
       </std-ident>
       <std-org std-org-type="sdo">
         <std-org-abbrev>ISO</std-org-abbrev>
