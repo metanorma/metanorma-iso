@@ -20,6 +20,7 @@ module Metanorma
           # guidelines' table-cell styling.
           def transform(source_table, id: nil, content_type: nil,
                         specific_use: nil, bold_header: false)
+            specific_use ||= "unnumbered" if source_table.unnumbered
             attrs = {}
             attrs[:id] = id || source_id_of(source_table)
             attrs[:content_type] = content_type if content_type
