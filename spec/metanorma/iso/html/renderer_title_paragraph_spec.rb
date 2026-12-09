@@ -22,15 +22,13 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     expect(renderer.send(:collect_ordered_children, document.sections).grep(paragraph_class)).not_to be_empty
   end
 
-  it "drops section paragraphs when the ISO document title is rendered" do
-    expect(renderer.send(:render_doc_title, document)).not_to be_empty
-    expect(section_paragraphs(document)).to be_empty
+  it "drops the title paragraphs when the ISO document title is rendered" do
+    expect(section_paragraphs(document).map { |p| p.class_attr.to_s }).not_to include(start_with("zzSTDTitle"))
   end
 
   it "keeps title paragraphs when no document title is rendered" do
     allow(renderer).to receive(:render_doc_title).and_return(nil)
     kept = section_paragraphs(document)
-    expect(kept).not_to be_empty
-    expect(kept.map { |p| p.class_attr.to_s }).to all(start_with("zzSTDTitle"))
+    expect(kept.map { |p| p.class_attr.to_s }).to include(start_with("zzSTDTitle"))
   end
 end

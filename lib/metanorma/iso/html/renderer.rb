@@ -535,7 +535,7 @@ module Metanorma
             section_children.reject! do |node|
               next false unless node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
 
-              title_rendered || !title_paragraph?(node)
+              title_rendered && title_paragraph?(node)
             end
             items.concat(section_children)
           end
