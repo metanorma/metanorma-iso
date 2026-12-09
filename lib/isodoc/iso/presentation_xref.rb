@@ -4,7 +4,7 @@ module IsoDoc
   module Iso
     class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
       def xref_init(lang, script, _klass, labels, options)
-        html = HtmlConvert.new(language: @lang, script: @script)
+        html = WordConvert.new(language: @lang, script: @script)
         @xrefs = Xref.new(lang, script, html, labels, options)
       end
 

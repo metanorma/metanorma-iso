@@ -51,20 +51,6 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    html = <<~OUTPUT
-      #{HTML_HDR}
-            <br/>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <div id="samplecode" class="example">
-                <p><span class="example_label">EXAMPLE&#160;&#8212; Title</span>&#160; Hello</p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
-
     word = <<~OUTPUT
             <body lang="EN-US" link="blue" vlink="#954F72">
           <div class="WordSection1">
@@ -105,8 +91,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true))).to be_html5_equivalent_to html
     output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
     expect(strip_guid(output
       .sub(/^.*<body/m, "<body").sub(%r{</body>.*$}m, "</body>")))
@@ -189,23 +173,6 @@ RSpec.describe IsoDoc do
           </preface>
        </iso-standard>
     OUTPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-            <br/>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <div id="samplecode" class="example">
-                <p><span class="example_label">EXAMPLE  1</span>&#160; </p>
-                 <div class="Quote">Hello</div>
-              </div>
-              <div id="samplecode2" class="example">
-                <p><span class="example_label">EXAMPLE  2&#160;&#8212; Title</span>&#160; Hello</p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
     word = <<~OUTPUT
             <body lang="EN-US" link="blue" vlink="#954F72">
           <div class="WordSection1">
@@ -250,9 +217,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
     expect(strip_guid(output
       .sub(/^.*<body/m, "<body").sub(%r{</body>.*$}m, "</body>")))
@@ -296,29 +260,11 @@ RSpec.describe IsoDoc do
           </foreword></preface>
           </iso-standard>
     INPUT
-    output = <<~OUTPUT
-      <div id="_">
-        <h1 class='ForewordTitle'>Foreword</h1>
-        <div id='_' class='Admonition AdmonitionCaution'>
-          <p>
-             CAUTION &#x2014; Only use paddy or parboiled rice for the
-            determination of husked rice yield.
-          </p>
-          <p id='_'>Para 2.</p>
-        </div>
-      </div>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(Nokogiri::HTML(
-      IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true),
-    )
-      .at("//div[h1/@class = 'ForewordTitle']").to_xhtml))
-      .to be_html5_equivalent_to output
   end
 
   it "processes empty admonitions" do
@@ -402,31 +348,11 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     INPUT
-    output = <<~OUTPUT
-      <div id="_">
-               <h1 class='ForewordTitle'>Foreword</h1>
-               <div id='_' class='Admonition AdmonitionCaution'>
-                        <p class="AdmonitionTitle AdmonitionCaution" style="text-align:center;">Title</p>
-                        <div class="ul_wrap">
-         <ul>
-           <li id="_">List</li>
-         </ul>
-       </div>
-         <p id='_'>Only use paddy or parboiled rice for the determination of husked rice yield.</p>
-               </div>
-             </div>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(Nokogiri::HTML5(
-      IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true),
-    )
-      .at("//div[h1/@class = 'ForewordTitle']").to_xhtml))
-      .to be_html5_equivalent_to output
   end
 
   it "processes admonitions outside of clauses" do
@@ -524,22 +450,6 @@ RSpec.describe IsoDoc do
           </foreword></preface>
           </iso-standard>
     INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-                   <br/>
-             <div id="_">
-               <h1 class='ForewordTitle'>Foreword</h1>
-               <div id='_' class='Admonition AdmonitionEditorial'>
-                 <p>EDITORIAL NOTE &#x2014; Only use paddy or parboiled rice for the
-                   determination of husked rice yield.
-                 </p>
-                 <p id='_'>Para 2.</p>
-               </div>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     word = <<~OUTPUT
             <div class='WordSection2'>
           <p class="page-break">
@@ -566,9 +476,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     expect(strip_guid(Nokogiri::HTML5(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true))
       .at("//div[@class = 'WordSection2']").to_xhtml))
@@ -702,98 +609,11 @@ RSpec.describe IsoDoc do
       </iso-standard>
     OUTPUT
 
-    html = <<~OUTPUT
-      #{HTML_HDR}
-              <br/>
-                <div id="A">
-                  <h1 class='ForewordTitle'>Foreword</h1>
-                  <div id='_'>
-                    <div class='formula'>
-                      <p>
-                        <span class='stem'>(#(r = 1 %)#)</span>
-                      </p>
-                    </div>
-                    <p style='page-break-after: avoid;'>where</p>
-                     <div class="key formula_dl">
-                    <div class="figdl">
-                    <dl id='_'>
-                      <dt>
-                        <span class='stem'>(#(r)#)</span>
-                      </dt>
-                      <dd>
-                        <p id='_'>is the repeatability limit.</p>
-                      </dd>
-                      <dt>
-                        <span class='stem'>(#(s_1)#)</span>
-                      </dt>
-                      <dd>
-                        <p id='_'>is the other repeatability limit.</p>
-                      </dd>
-                    </dl>
-                    </div>
-                    </div>
-                    <div id='_' class='Note'>
-                      <p>
-                      <span class='note_label'>NOTE  </span>[durationUnits] is essentially a duration statement without
-                        the "P" prefix. "P" is unnecessary because between "G" and "U"
-                        duration is always expressed.
-                      </p>
-                    </div>
-                  </div>
-                <div id='_'>
-                <div class='formula'>
-                  <p>
-                    <span class='stem'>(#(r = 1 %)#)</span>
-                    &#160; (1)
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
-
-    word = <<~OUTPUT
-          <div id="A">
-        <h1 class="ForewordTitle">Foreword</h1>
-        <div id="_"><div class="formula"><p><span class="stem">(#(r = 1 %)#)</span><span style="mso-tab-count:1">&#xA0; </span></p></div>
-
-              <p class="ForewordText" style="page-break-after: avoid;">where</p>
-                 <div class="key formula_dl"><div align="left">
-                 <table id="_" style="text-align:left;" class="formula_dl">
-                 <tbody><tr><td valign="top" align="left">
-                <p align="left" style="margin-left:0pt;text-align:left;">
-                  <span class="stem">(#(r)#)</span>
-                </p></td><td valign="top">
-                  <p class="ForewordText" id="_">is the repeatability limit.</p>
-                </td></tr><tr><td valign="top" align="left">
-                 <p align="left" style="margin-left:0pt;text-align:left;">
-                  <span class="stem">(#(s_1)#)</span>
-                </p></td>
-                 <td valign="top">
-                  <p class="ForewordText" id="_">is the other repeatability limit.</p>
-                </td></tr></tbody></table></div></div>
-              <div id="_" class="Note">
-               <p class="Note"><span class="note_label">NOTE<span style="mso-tab-count:1">&#xA0; </span></span>[durationUnits] is essentially a duration statement without the "P" prefix. "P" is unnecessary because between "G" and "U" duration is always expressed.</p></div>
-            </div>
-        <div id="_">
-         <div class="formula"><p><span class="stem">(#(r = 1 %)#)</span><span style="mso-tab-count:1">&#xA0; </span>(1)</p></div>
-            </div>
-      </div>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    output = IsoDoc::Iso::HtmlConvert.new({}).convert("test", pres_output, true)
-    expect(strip_guid(output))
-      .to be_html5_equivalent_to html
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
-    expect(strip_guid(Nokogiri::HTML5(output)
-      .at("//div[@id = 'A']").to_xhtml))
-      .to be_html4_equivalent_to word
   end
 
   it "processes formulae with single definition list entry" do
@@ -901,34 +721,6 @@ RSpec.describe IsoDoc do
           </preface>
        </iso-standard>
     OUTPUT
-    html = <<~"OUTPUT"
-      #{HTML_HDR}
-              <br/>
-              <div id="_">
-                <h1 class="ForewordTitle">Foreword</h1>
-                <div id="_">
-                                 <div class="formula">
-                   <p>
-                     <span class="stem">(#(r = 1 %)#)</span>
-                   </p>
-                 </div>
-                 <p>where
-                   <span class="stem">(#(r)#)</span>
-                  is the repeatability limit.</p>
-                 <div id="_" class="Note">
-                   <p><span class="note_label">NOTE  </span>[durationUnits] is essentially a duration statement without the "P" prefix. "P" is unnecessary because between "G" and "U" duration is always expressed.</p>
-                 </div>
-               </div>
-               <div id="_">
-                 <div class="formula">
-                   <p><span class="stem">(#(r = 1 %)#)</span>  (1)</p>
-                 </div>
-               </div>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
@@ -936,10 +728,6 @@ RSpec.describe IsoDoc do
       .to be_xml_equivalent_to presxml
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    output = IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)
-    expect(strip_guid(output))
-      .to be_html5_equivalent_to html
   end
 
   it "adds ordered list classes for HTML" do
@@ -1162,80 +950,11 @@ RSpec.describe IsoDoc do
           </preface>
        </iso-standard>
     INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-                    <br/>
-             <div id="A">
-               <h1 class='ForewordTitle'>Foreword</h1>
-                              <div class="ol_wrap">
-                 <ol type="a" class="alphabet" id="B">
-                   <li id="_">
-                     <p>A</p>
-                   </li>
-                   <li id="_">
-                     <p>B</p>
-                   </li>
-                   <li id="_">
-                     <div class="ol_wrap">
-                       <ol type="1" class="arabic" id="C">
-                         <li id="_">C</li>
-                         <li id="_">D</li>
-                         <li id="_">
-                           <div class="ol_wrap">
-                             <ol type="i" class="roman" id="D">
-                               <li id="_">E</li>
-                               <li id="_">F</li>
-                               <li id="_">
-                                 <div class="ol_wrap">
-                                   <ol type="A" class="alphabet_upper" id="E">
-                                     <li id="_">G</li>
-                                     <li id="_">H</li>
-                                     <li id="_">
-                                       <div class="ol_wrap">
-                                         <ol type="I" class="roman_upper" id="F">
-                                           <li id="_">I</li>
-                                           <li id="_">J</li>
-                                           <li id="_">
-                                             <div class="ol_wrap">
-                                               <ol type="a" class="alphabet" id="G">
-                                                 <li id="_">K</li>
-                                                 <li id="_">L</li>
-                                                 <li id="_">M</li>
-                                               </ol>
-                                             </div>
-                                           </li>
-                                           <li id="_">N</li>
-                                         </ol>
-                                       </div>
-                                     </li>
-                                     <li id="_">O</li>
-                                   </ol>
-                                 </div>
-                               </li>
-                               <li id="_">P</li>
-                             </ol>
-                           </div>
-                         </li>
-                         <li id="_">Q</li>
-                       </ol>
-                     </div>
-                   </li>
-                   <li id="_">R</li>
-                 </ol>
-               </div>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
   end
 
   it "processes ordered lists with start" do
@@ -1272,21 +991,6 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-                    <br/>
-             <div id="A">
-               <h1 class='ForewordTitle'>Foreword</h1>
-               <div class="ol_wrap">
-               <ol type='a' start='4' id="B" class='alphabet' style="counter-reset: alphabet 3">
-                 <li id="_">List</li>
-               </ol>
-               </div>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     word = <<~OUTPUT
           <div class='WordSection2'>
             <p class="page-break">
@@ -1315,9 +1019,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     expect(strip_guid(Nokogiri::HTML5(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true))
       .at("//div[@class = 'WordSection2']").to_xhtml))

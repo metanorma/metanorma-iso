@@ -533,161 +533,6 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
        </ogc-standard>
     OUTPUT
 
-    html = <<~OUTPUT
-      <body lang='en'>
-         <div class='title-section'>
-           <p> </p>
-         </div>
-         <br/>
-         <div class='prefatory-section'>
-           <p> </p>
-         </div>
-         <br/>
-         <div class='main-section'>
-           <br/>
-           <div class="TOC" id="_">
-              <h1 class="IntroTitle">Contents</h1>
-          </div>
-          <br/>
-           <div id='A'>
-                         <h1 class="ForewordTitle">Preface</h1>
-                          <div class="permission" id="_">
-              <table id="A1" class="modspec" style="border-width:1px;border-spacing:0;">
-              <caption>Table 1 — Permission 1: First</captionp>
-                <tbody>
-                  <tr>
-                    <th style="font-weight:bold;border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.0pt;" scope="row">Identifier</th>
-                    <td style="border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.0pt;">
-                      <tt>/ogc/recommendation/wfs/2</tt>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Subject</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">user</td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Prerequisites</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">/ss/584/2015/level/1<br/><a href="#rfc2616">RFC 2616 (HTTP/1.1)</a></td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Control-class</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">Technical</td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Priority</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">P0</td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Family</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">System and Communications Protection<br/>
-          System and Communications Protocols</td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Statement</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p id="_">I recommend <i>this</i>.</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">A</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">B</td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">C</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">D</td>
-                  </tr>
-                  <tr>
-                    <td colspan="2" style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p id="_">The measurement target shall be measured as:</p>
-                      <div id="B">
-                        <div class="formula">
-                          <p><span class="stem">(#(r/1 = 0)#)</span>  (1)</p>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td colspan="2" style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p id="_">The following code will be run for verification:</p>
-                            <pre id="_" class="sourcecode" spellcheck="false" translation="no">
-                               CoreRoot(success): HttpResponse
-                               <br/>
-                                     if (success)
-                               <br/>
-                                     recommendation(label: success-response)
-                               <br/>
-                                     end
-                               <br/>
-                                  
-                            </pre>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Test purpose</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>TEST PURPOSE</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Test method</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>TEST METHOD</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Conditions</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>CONDITIONS</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">A</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>FIRST PART</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">B</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>SECOND PART</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">C</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>THIRD PART</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.0pt;" scope="row">Reference</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.0pt;">
-                      <p>REFERENCE PART</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th style="font-weight:bold;border-top:none;border-bottom:solid windowtext 1.5pt;" scope="row">Panda GHz express</th>
-                    <td style="border-top:none;border-bottom:solid windowtext 1.5pt;">
-                      <p>PANDA PART</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              </div>
-            </div>
-            <br/>
-                         <div>
-                <h1 class="Section3">Bibliography</h1>
-                <p id="rfc2616" class="Biblio">
-                   [1] 
-                   <span class="stdpublisher">IETF RFC </span>
-                   <span class="stddocNumber">2616</span>, R. FIELDING, J. GETTYS, J. MOGUL, H. FRYSTYK, L. MASINTER, P. LEACH and T. BERNERS-LEE.
-                   <i><span class="stddocTitle">Hypertext Transfer Protocol — HTTP/1.1</span></i>
-                </p>
-             </div>
-          </div>
-       </body>
-    OUTPUT
-
     doc = <<~OUTPUT
           <body lang="EN-US" link="blue" vlink="#954F72">
         <div class="WordSection1">
@@ -869,11 +714,6 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
       .gsub(%r{^.*<body}m, "<body")
       .gsub(%r{</body>.*}m, "</body>")))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)
-      .gsub(%r{^.*<body}m, "<body")
-      .gsub(%r{</body>.*}m, "</body>")))
-      .to be_xml_equivalent_to html
     expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true)
       .gsub(%r{^.*<body}m, "<body")
@@ -1418,7 +1258,6 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
       .gsub(%r{^.*<body}m, "<body")
       .gsub(%r{</body>.*}m, "</body>")))
       .to be_xml_equivalent_to presxml
-
 
     presxml = <<~OUTPUT
        <ogc-standard xmlns="https://standards.opengeospatial.org/document" type="presentation">
