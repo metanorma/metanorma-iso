@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "uniword"
+require "metanorma-utils"
 require "metanorma/iso/document"
 
 module IsoDoc
@@ -11,13 +12,21 @@ module IsoDoc
         autoload :Reader, "isodoc/iso/docx/importer/reader"
         autoload :FrontMatter, "isodoc/iso/docx/importer/front_matter"
         autoload :Table, "isodoc/iso/docx/importer/table"
+        autoload :Defects, "isodoc/iso/docx/importer/defects"
+
+        # Known OSD content defects are logged to +log+, never fixed.
+        attr_reader :log
+
+        def initialize(log: Metanorma::Utils::Log.new)
+          @log = log
+        end
 
         def import(path)
           reader = Reader.new(path)
           document = FrontMatter.new(reader).build
           sections = Table.new(reader).build
           document.sections = sections if sections
-          document
+          Defects.new(reader, log).check(document)
         end
       end
     end
