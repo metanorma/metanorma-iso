@@ -6,6 +6,7 @@ require "metanorma/document"
 # lib precedes metanorma-document's lib in $LOAD_PATH).
 require "metanorma/iso/document"
 require_relative "custom_xml_items"
+require_relative "pre_parse_pruner"
 
 module IsoDoc
   module Iso
@@ -408,6 +409,7 @@ module IsoDoc
           document = Nokogiri::XML(xml, &:huge)
           return xml if document.errors.any? { |e| e.error? || e.fatal? }
 
+          PreParsePruner.prune(document)
           prune_stem_twins(document)
           wrap_rich_monospace(document)
           document.xpath("//*[local-name()='stem' or local-name()='fmt-stem']" \

@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+require_relative "spec_helper"
+require "isodoc/iso/docx/pre_parse_pruner"
+require "tmpdir"
+
+RSpec.describe IsoDoc::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/SpecFilePathFormat
+  let(:rice) { File.expand_path("../../examples/rice.presentation.xml", __dir__) }
+
+  let(:document) do
+    Nokogiri::XML(<<~XML)
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc" xmlns:x="urn:example">
+        <metanorma-extension/><localized-strings/><fmt-footnote-container/><termdocsource/>
+        <x:localized-strings/>
+        <formula><fmt-footnote-container/></formula>
+      </metanorma>
+    XML
+  end
+
+  it "retains formula and foreign elements while removing root metadata", :aggregate_failures do
+    described_class.prune(document)
+
+    expect(document.root.element_children.map { |node| [node.namespace.prefix, node.name] })
+      .to eq([%w[x localized-strings], [nil, "formula"]])
+    expect(document.xpath("//*[local-name()='fmt-footnote-container']").map { |node| node.parent.name })
+      .to eq(["formula"])
+  end
+
+  it "reduces the element count on rice" do
+    xml = Nokogiri::XML(File.read(rice))
+    before = xml.xpath("//*").size
+    described_class.prune(xml)
+
+    expect(xml.xpath("//*").size).to be < before
+  end
+
+  it "preserves the canonical rice DOCX document XML", :slow do
+    pruned = canonical_document
+    allow(described_class).to receive(:prune)
+
+    expect(canonical_document).to eq(pruned)
+  end
+
+  def canonical_document
+    Dir.mktmpdir("pre-parse-pruner-") do |dir|
+      output = File.join(dir, "rice.docx")
+      IsoDoc::Iso::Docx::Adapter.new.convert(rice, output)
+      extract_docx(output) { |xml, ns| canonicalize(xml, ns) }
+    end
+  end
+
+  def canonicalize(xml, namespaces)
+    # Uniword generates fresh paragraph/revision IDs and uses a temporary
+    # image filename as the drawing name. Keep links and drawing content.
+    namespaces = namespaces.merge(
+      "w14" => "http://schemas.microsoft.com/office/word/2010/wordml",
+      "wp" => "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+    )
+    xml.xpath("//w:p/@w14:paraId | //w:p/@w:rsidR", namespaces).remove
+    xml.xpath("//wp:docPr", namespaces).each do |drawing|
+      next unless drawing["name"]&.match?(/\Aimg\d{8}-\d+-[a-z0-9]+\z/)
+
+      drawing["name"] = "embedded image"
+      drawing.remove_attribute("id")
+    end
+    xml.canonicalize
+  end
+end
