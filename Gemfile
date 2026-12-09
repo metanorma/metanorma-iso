@@ -23,10 +23,11 @@ gem "rubocop-rake"
 gem "simplecov"
 gem "timecop"
 gem "webmock"
-# 0.8.213 drops the element_order of plan-hydrated content-bearing
-# models (an STS xref loses its text): held at the last good release
-# until lutaml-model#1369 ships.
-gem "lutaml-model", "0.8.212"
+# 0.8.213 dropped the element_order of plan-hydrated content-bearing
+# models (an STS xref lost its text). 0.8.214 carries the fix
+# (lutaml-model#1369) and parsanol ~> 1.7, which amath 0.2.4 and
+# plurimath 0.12.13 require; held below it no longer resolves.
+gem "lutaml-model", "0.8.214"
 # html2doc >= 1.12 is required for correct OMML math handling in Word output
 # (isodoc main also pins ~> 1.12).
 gem "html2doc", "~> 1.12.0"
