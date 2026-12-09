@@ -363,11 +363,11 @@ RSpec.describe IsoDoc do
                      <td style="text-align:left;border-top:none;border-bottom:solid windowtext 1.5pt;;text-align:center;vertical-align:middle;" scope="col">Arborio</td>
                      <td style="text-align:center;border-top:none;border-bottom:solid windowtext 1.5pt;;text-align:center;vertical-align:middle;" scope="col">
                         Drago
-                        <a href="#tableD-1a" class="TableFootnoteRef">a</a>
+                        <a href="#fn:tableD-1a" class="TableFootnoteRef">a</a>
                      </td>
                      <td style="text-align:center;border-top:none;border-bottom:solid windowtext 1.5pt;;text-align:center;vertical-align:middle;" scope="col">
                         Balilla
-                        <a href="#tableD-1a" class="TableFootnoteRef">a</a>
+                        <a href="#fn:tableD-1a" class="TableFootnoteRef">a</a>
                      </td>
                      <td style="text-align:center;border-top:none;border-bottom:solid windowtext 1.5pt;;text-align:center;vertical-align:middle;" scope="col">Thaibonnet</td>
                   </tr>
@@ -477,11 +477,11 @@ RSpec.describe IsoDoc do
                   <td align="center" style="border-top:none;mso-border-top-alt:none;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:avoid;" valign="middle">Arborio</td>
                   <td align="center" style="border-top:none;mso-border-top-alt:none;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:avoid;" valign="middle">
                      Drago
-                     <a href="#tableD-1a" class="TableFootnoteRef">a</a>
+                     <a href="#ftntableD-1a" class="TableFootnoteRef">a</a>
                   </td>
                   <td align="center" style="border-top:none;mso-border-top-alt:none;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:avoid;" valign="middle">
                      Balilla
-                     <a href="#tableD-1a" class="TableFootnoteRef">a</a>
+                     <a href="#ftntableD-1a" class="TableFootnoteRef">a</a>
                   </td>
                   <td align="center" style="border-top:none;mso-border-top-alt:none;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:avoid;" valign="middle">Thaibonnet</td>
                </tr>
