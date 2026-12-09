@@ -185,6 +185,7 @@ module Metanorma
           doctype = extract_doctype(bibdata)
           title_text = cover_title(bibdata, "en")
           title_fr = cover_title(bibdata, "fr")
+          title_text ||= cover_title_fallback(bibdata) unless title_fr
           # Amendments carry their own title line ("AMENDMENT 1: …") under
           # each language's title on the isodoc titlepage.
           title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
@@ -219,6 +220,16 @@ module Metanorma
 
           prefix = localized.title_amendment_prefix&.value.to_s
           prefix.empty? ? amd : "#{prefix}: #{amd}"
+        end
+
+        # A document whose titles are in neither English nor French (a
+        # Japanese-only standard) still shows its first title on the cover.
+        def cover_title_fallback(bibdata)
+          titles = safe_attr(bibdata, :titles)
+          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+
+          first = Array(titles.per_language).first
+          first&.to_s
         end
 
         def cover_title(bibdata, language)
