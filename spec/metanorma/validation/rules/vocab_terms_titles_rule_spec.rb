@@ -77,7 +77,6 @@ RSpec.describe Metanorma::Iso::Validation::Rules::VocabTermsTitlesRule do
     end
 
     it "passes when all multi terms clauses have correct prefix" do
-      # Note: model parses sections.terms as singular; only first survives.
       # The test verifies applicable?-gate behavior with vocab=true.
       expect(rule).to be_applicable(context_with(xml_multi_correct))
     end
