@@ -21,7 +21,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para = root.preface.foreword.paragraphs.first
+      para = root.preface.foreword.first.paragraphs.first
       texts = utilizer.extract_texts(para)
       expect(texts).to include("Plain text paragraph.")
     end
@@ -42,7 +42,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para = root.preface.foreword.paragraphs.first
+      para = root.preface.foreword.first.paragraphs.first
       expect(utilizer.collect_text(para)).to eq("Plain text paragraph.")
     end
 
@@ -62,7 +62,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para = root.preface.foreword.paragraphs.first
+      para = root.preface.foreword.first.paragraphs.first
       expect(utilizer.ordered?(para)).to be(true)
     end
 
@@ -86,7 +86,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para = root.preface.foreword.paragraphs.first
+      para = root.preface.foreword.first.paragraphs.first
 
       items = []
       utilizer.each_ordered_element(para) { |type, obj| items << [type, obj] }
@@ -110,7 +110,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para = root.preface.foreword.paragraphs.first
+      para = root.preface.foreword.first.paragraphs.first
 
       enum = utilizer.each_ordered_element(para)
       expect(enum).to be_a(Enumerator)
@@ -127,7 +127,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      paras = root.preface.foreword.paragraphs
+      paras = root.preface.foreword.first.paragraphs
       expect(paras.size).to eq(2)
 
       cache = IsoDoc::Iso::Docx::ModelUtils::ELEMENT_MAPPING_CACHE
@@ -200,7 +200,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       end
 
       it "populates element_order on mixed inline paragraph content" do
-        paragraph = root.preface.foreword.paragraphs.first
+        paragraph = root.preface.foreword.first.paragraphs.first
         expect(utilizer.ordered?(paragraph)).to be(true)
       end
     end

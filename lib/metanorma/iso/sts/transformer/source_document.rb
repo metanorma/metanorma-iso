@@ -127,8 +127,10 @@ module Metanorma
             copyright_year
           end
 
+          # STS front matter carries one foreword; ISO-based prefaces may
+          # hold several sibling forewords, the ISO one first.
           def foreword
-            typed_root.preface&.foreword
+            Array(typed_root.preface&.foreword).first
           end
 
           def introduction

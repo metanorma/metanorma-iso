@@ -124,7 +124,7 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
   it "imports foreword paragraphs in order without TOC or reference results", :aggregate_failures do
     body = toc + styled("ForewordTitle", "Foreword") + foreword + styled("ForewordText", "Second paragraph.")
-    section = import(body).preface.foreword
+    section = import(body).preface.foreword.first
 
     expect(section.title.text).to eq(["Foreword"])
     expect(section.paragraphs.map(&:text)).to eq([["See the introduction."], ["Second paragraph."]])
@@ -141,7 +141,7 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
     runs = '<w:r><w:t xml:space="preserve">A </w:t></w:r><w:smartTag w:uri="urn:test" w:element="city"><w:r><w:t>Geneva</w:t></w:r></w:smartTag><w:r><w:t xml:space="preserve"> B</w:t></w:r>'
     doc = import(OsdDocxBuilder.paragraph("ForewordText", runs))
 
-    expect(doc.preface.foreword.paragraphs.first.text).to eq(["A Geneva B"])
+    expect(doc.preface.foreword.first.paragraphs.first.text).to eq(["A Geneva B"])
   end
 
   it "reads the cover title from an inline content control" do

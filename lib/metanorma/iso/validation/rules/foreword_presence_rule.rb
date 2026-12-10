@@ -30,8 +30,7 @@ module Metanorma
           end
 
           def check(context)
-            foreword = context.root.preface.foreword
-            return [] unless foreword.nil?
+            return [] unless Array(context.root.preface.foreword).empty?
 
             [build_issue(location: "IsoPreface", params: ["foreword element is required in preface"])]
           end
