@@ -3,6 +3,7 @@
 require "bundler/setup"
 require "fileutils"
 require "tmpdir"
+require "nokogiri"
 require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
@@ -19,6 +20,9 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
           <docidentifier>TST 1</docidentifier>
           <language>en</language>
         </bibdata>
+        <boilerplate>
+          <copyright-statement><clause><p>Sample copyright notice.</p></clause></copyright-statement>
+        </boilerplate>
         <sections><clause id="c"><title>Scope</title><p>Body text.</p></clause></sections>
         <colophon><clause id="col"><p>Colophon publisher line</p></clause></colophon>
       </metanorma>
@@ -28,6 +32,17 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
 
   def render_with(renderer_class)
     renderer_class.new.generate_full_document(root)
+  end
+
+  it "renders the boilerplate immediately after the default ISO cover" do
+    html = render_with(described_class)
+    expect(Nokogiri::HTML(html)
+      .at_css(".title-section + .cover-separator + .prefatory-section")&.text)
+      .to include("Sample copyright notice.")
+  end
+
+  it "renders the boilerplate text only once" do
+    expect(render_with(described_class).scan("Sample copyright notice.").size).to eq(1)
   end
 
   it "renders the colophon once, after the sections" do
@@ -41,6 +56,26 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
   end
 
   context "with a flavor theme that declares a cover_template" do
+    let(:flavor_root_class) do
+      stub_const("FrontMatterFlavorRoot", Class.new(Lutaml::Model::Serializable))
+      FrontMatterFlavorRoot.class_eval do
+        include Metanorma::Standoc::Document::RootAttributes
+
+        attribute :bibdata, Metanorma::Iso::Document::Metadata::IsoBibliographicItem
+        attribute :preface, Metanorma::Iso::Document::Sections::IsoPreface
+        attribute :sections, Metanorma::Iso::Document::Sections::IsoSections
+        attribute :annex, Metanorma::Iso::Document::Sections::IsoAnnexSection,
+                  collection: true
+
+        xml do
+          element "metanorma"
+          namespace Metanorma::Standoc::Document::Namespace
+          Metanorma::Standoc::Document::RootXmlMapping.apply(self)
+        end
+      end
+      FrontMatterFlavorRoot
+    end
+
     let(:theme_dir) do
       dir = File.join(Dir.mktmpdir, "flavor")
       FileUtils.cp_r(Metanorma::Iso::Html::THEME_DIR, dir)
@@ -54,11 +89,22 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
 
     let(:flavor_renderer) do
       dir = theme_dir
-      Class.new(described_class) { @theme_dir = dir }
+      root_class = flavor_root_class
+      Class.new(described_class) do
+        @theme_dir = dir
+        register_render root_class, :render_document
+      end
     end
 
     it "uses the flavor cover template" do
       expect(render_with(flavor_renderer)).to include('class="flavor-cover"')
+    end
+
+    it "renders boilerplate from a flavor's own document root" do
+      document = flavor_root_class.from_xml(xml)
+      html = flavor_renderer.new.generate_full_document(document)
+      expect(Nokogiri::HTML(html).at_css(".flavor-cover + .prefatory-section")&.text)
+        .to include("Sample copyright notice.")
     end
   end
 end

@@ -467,7 +467,7 @@ module Metanorma
         def render_boilerplate(boilerplate, **_opts)
           return nil unless boilerplate
           # The engine's front matter passes the document, not its boilerplate.
-          return render_boilerplate_section(boilerplate) if boilerplate.is_a?(Metanorma::Iso::Document::Root)
+          return render_boilerplate_section(boilerplate) if boilerplate.respond_to?(:boilerplate)
 
           parts = []
           parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
