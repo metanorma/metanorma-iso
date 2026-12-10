@@ -8,11 +8,6 @@ gem "guard", "~> 2.14"
 gem "guard-rspec", "~> 4.7"
 gem "html2doc", "~> 1.12.0"
 gem "isodoc", "~> 3.7.46"
-# 0.8.213 dropped the element_order of plan-hydrated content-bearing
-# models and 0.8.213+ crashed on metanorma-iso STS documents
-# (lutaml-model#1369, metanorma/lutaml-model#1373, #1388); fixed in
-# 0.8.218.
-gem "lutaml-model", "0.8.218"
 
 gem "metanorma-document", "~> 0.5.21"
 gem "metanorma-mirror", "~> 1.0"
