@@ -752,10 +752,6 @@ module Metanorma
                  end)
           r.call("iso-gdg-6.2.2-1", "Guidelines 6.2.2", "//table-wrap",
                  lambda do |node, *_|
-                   # Explicitly unnumbered tables (such as IEC voting tables)
-                   # are not formal tables, even when their IDs are UUIDs.
-                   return nil if node["specific-use"] == "unnumbered"
-
                    label = nbsp_strip(at(node, "./label"))
                    return "a formal table carries a <label>" if label.empty?
                    unless at(node, "./caption/title")
