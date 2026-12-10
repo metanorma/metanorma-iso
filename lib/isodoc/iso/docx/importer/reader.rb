@@ -103,13 +103,17 @@ module IsoDoc
             end
           end
 
-          attr_reader :core, :body
+          ITEM_PROPS = %r{\AcustomXml/itemProps(\d+)\.xml\z}
+
+          # custom_xml_kinds: [item index, sorted schema URIs] per customXml item.
+          attr_reader :core, :body, :custom_xml_kinds
 
           def initialize(path)
             parts = Uniword::Infrastructure::ZipExtractor.new.extract(path)
             @core = read_part(parts, :core_properties)
             @custom_properties = read_part(parts, :custom_properties)
             @body = document_body(parts)
+            @custom_xml_kinds = read_custom_xml_kinds(parts)
             @fields = []
           end
 
@@ -144,6 +148,14 @@ module IsoDoc
             definition = Ooxml::PartRegistry.find_by_key(key)
             xml = parts[definition.path]
             definition.loader_model.from_xml(xml) if xml
+          end
+
+          def read_custom_xml_kinds(parts)
+            parts.filter_map do |name, xml|
+              index = name[ITEM_PROPS, 1] or next
+              refs = Uniword::Customxml::DataStoreItem.from_xml(xml).schema_refs
+              [index.to_i, Array(refs&.refs).map(&:uri).sort]
+            end.sort_by(&:first)
           end
 
           def document_body(parts)
