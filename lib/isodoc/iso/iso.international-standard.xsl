@@ -11888,8 +11888,7 @@
 							<fo:inline font-weight="bold" font-style="normal" role="SKIP">
 								<fo:retrieve-table-marker retrieve-class-name="table_number"/>
 							</fo:inline>
-							<fo:inline font-weight="normal" font-style="italic" role="SKIP">
-								<xsl:text> </xsl:text>
+							<fo:inline font-weight="normal" font-style="italic" role="SKIP"><xsl:text> </xsl:text>
 								<fo:retrieve-table-marker retrieve-class-name="table_continued"/>
 							</fo:inline>
 						</xsl:if>
@@ -12529,7 +12528,9 @@
 			</xsl:variable>
 
 			<xsl:variable name="title_start" select="ancestor::mn:table[1]/mn:fmt-name/node()[1][self::text()]"/>
-			<xsl:variable name="table_number" select="substring-before($title_start, '—')"/>
+			<xsl:variable name="table_number">
+					<xsl:value-of select="substring-before($title_start, '—')"/>
+			</xsl:variable>
 
 			<fo:table-row height="0" keep-with-next.within-page="always" role="SKIP">
 				<fo:table-cell role="SKIP">
