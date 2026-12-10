@@ -169,6 +169,8 @@ module Metanorma
             parts << (render(node) || "")
           end
 
+          # The index follows the bibliography, as in the legacy HTML.
+          parts << (render(doc.indexsect) || "") if doc.indexsect
           parts << (render(doc.colophon) || "") if doc.colophon
           parts << (render_footnotes_section || "")
 
