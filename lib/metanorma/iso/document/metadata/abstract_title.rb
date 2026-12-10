@@ -69,8 +69,7 @@ module Metanorma
         json do
           map "_type", to: :_type
           map "language", to: :language
-          map "value", to: :value,
-                       with: { to: :write_json_value, from: :read_json_value }
+          map "value", to: :value
         end
 
         # The title as one string: text and inline element text in document
@@ -81,40 +80,11 @@ module Metanorma
           text_of(self)
         end
 
-        def value=(text)
-          return if Lutaml::Model::Utils.uninitialized?(text)
-
-          unset = !@value_initialized
-          @value_initialized = true
-          @value = text
-          # XML seeds the unmapped value after parsing the mixed content.
-          return if text.nil? && unset
-
-          value_set_for(:value)
-          self.content = text.nil? ? [] : [text.to_s]
-          self.element_order = nil
-          %i[em strong sub sup tt fn stem].each do |name|
-            public_send("#{name}=", [])
-          end
-        end
-
-        def write_json_value(model, json)
-          text = model.value
-          json["value"] = text unless text.empty? && Array(model.content).empty?
-        end
-
-        def read_json_value(model, text)
-          model.value = text.to_s
-        end
-
         private
 
         def text_of(node)
           return node if node.is_a?(String)
           return "" unless node.is_a?(Lutaml::Model::Serializable)
-
-          # Non-mixed children (sub, fn, stem) still record XML order.
-          return unmixed_text(node) unless node.mixed? || node.ordered?
 
           runs = node.each_mixed_content.to_a
           if runs.empty?
@@ -122,22 +92,6 @@ module Metanorma
           end
 
           runs.map { |run| text_of(run) }.join
-        end
-
-        def unmixed_text(node)
-          mapping = node.class.mappings_for(:xml, node.lutaml_register)
-          rules = mapping.mapping_elements_hash.values.flatten
-          indices = Hash.new(0)
-          Array(node.element_order).map do |element|
-            next element.text_content if element.text?
-
-            rule = rules.find { |candidate| candidate.name.to_s == element.name }
-            next unless rule
-
-            index = indices[rule.to]
-            indices[rule.to] += 1
-            text_of(Array(node.public_send(rule.to))[index])
-          end.join
         end
       end
     end
