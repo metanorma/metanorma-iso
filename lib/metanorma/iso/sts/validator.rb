@@ -90,6 +90,13 @@ module Metanorma
           at(node, "@xlink:href")&.value.to_s
         end
 
+        def unpublished_normative_reference?(node)
+          # The source's Unpublished-Status note is rendered separately;
+          # STS identifies the unpublished edition by an undated dash year.
+          ref = at(node, "./std-ref[@type='undated']")
+          ref&.text.to_s.match?(/:\s*—\s*\z/)
+        end
+
         def nbsp_strip(text)
           case text
           when Moxml::Node then text.text.to_s.tr(" ", " ").strip
@@ -855,9 +862,10 @@ module Metanorma
                  "ref-list[@content-type='norm-refs']/ref/std",
                  lambda do |node, *_|
                    problems = []
-                   unless node.xpath("./std-id[@std-id-link-type='urn']" \
-                                     "[@std-id-type='dated' or " \
-                                     "@std-id-type='undated']", NS).any?
+                   unless unpublished_normative_reference?(node) ||
+                       node.xpath("./std-id[@std-id-link-type='urn']" \
+                                  "[@std-id-type='dated' or " \
+                                  "@std-id-type='undated']", NS).any?
                      problems << "<std-id @std-id-link-type='urn'> with " \
                        "@std-id-type dated/undated"
                    end
