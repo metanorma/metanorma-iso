@@ -154,8 +154,9 @@ module Metanorma
 
         def render_document(doc, **_opts)
           parts = []
-          parts << (render_coverpage(doc) || "")
-          parts << (render_boilerplate_section(doc) || "")
+          # The engine's front matter slots (cover, titlepage, intro and the
+          # boilerplate placement), so a flavor theme's templates apply.
+          parts << render_front_matter(doc)
 
           parts << (render(doc.preface) || "") if doc.preface
           parts << (render_doc_title(doc) || "")
@@ -168,6 +169,7 @@ module Metanorma
             parts << (render(node) || "")
           end
 
+          parts << (render(doc.colophon) || "") if doc.colophon
           parts << (render_footnotes_section || "")
 
           render_liquid("_main_content.html.liquid", {
@@ -453,6 +455,8 @@ module Metanorma
 
         def render_boilerplate(boilerplate, **_opts)
           return nil unless boilerplate
+          # The engine's front matter passes the document, not its boilerplate.
+          return render_boilerplate_section(boilerplate) if boilerplate.is_a?(Metanorma::Iso::Document::Root)
 
           parts = []
           parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
