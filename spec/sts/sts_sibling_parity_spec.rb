@@ -28,6 +28,11 @@ RSpec.describe StsSiblingParity do # rubocop:disable RSpec/MultipleMemoizedHelpe
     expect(described_class.drift(root, own, expected)).to eq([]), sync_hint
   end
 
+  it "records the validator changes retained after reverting table handling" do
+    expect(expected.fetch("validator.rb").fetch(own))
+      .to eq(described_class.digests(root, own).fetch("validator.rb"))
+  end
+
   it "records the files of both trees" do
     expect(expected.values.flat_map(&:keys).uniq.sort)
       .to eq(described_class::FLAVOURS)
