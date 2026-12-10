@@ -556,6 +556,9 @@ module Metanorma
           end
 
           doc.bibliography&.references&.each { |r| items << r }
+          # A bibliography can group its reference lists in clauses
+          # (JIS: bibliography > clause > references).
+          doc.bibliography&.clause&.each { |c| items << c }
           doc.annex&.each { |a| items << a }
 
           items.compact!
