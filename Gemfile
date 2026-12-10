@@ -8,6 +8,7 @@ gem "guard", "~> 2.14"
 gem "guard-rspec", "~> 4.7"
 gem "html2doc", "~> 1.12.0"
 gem "isodoc", "~> 3.7.46"
+gem "kaleidl", "~> 0.1"
 
 gem "metanorma-document", "~> 0.5.21"
 gem "metanorma-mirror", "~> 1.0"
