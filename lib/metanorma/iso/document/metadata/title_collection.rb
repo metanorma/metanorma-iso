@@ -26,6 +26,7 @@ module Metanorma
               route "title-intro" => :title_intro
               route "intro" => :title_intro
               route "title-main" => :title_main
+              route "title-complementary" => :title_complementary
               route "title-part" => :title_part
               route "title-part-prefix" => :title_part_prefix
               route "title-amd" => :title_amd
