@@ -67,7 +67,7 @@ RSpec.describe "quote and admonition blocks" do
 
     it "carries the attribution text" do
       quote = doc.at_xpath("//body//disp-quote")
-      expect(quote.at_xpath("./attribution")&.text).to include("RFC 7932")
+      expect(quote.at_xpath("./attrib")&.text).to include("RFC 7932")
     end
   end
 
