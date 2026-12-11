@@ -45,4 +45,11 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::SourceOrder, :aggregate_failure
   it "ignores a requested attribute the class does not have" do
     expect(described_class.entries(clause, [:no_such_attribute])).to eq([])
   end
+
+  it "yields nothing for a non-node entry instead of aborting the walk" do
+    # A raw Array reaching the block dispatch has no attribute registry;
+    # the walk skips it (the iec STS fixtures died here with
+    # `undefined method 'attributes' for class Array`).
+    expect(described_class.entries(["not", "a", "node"])).to eq([])
+  end
 end
