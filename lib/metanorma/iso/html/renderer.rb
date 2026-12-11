@@ -169,6 +169,8 @@ module Metanorma
             parts << (render(node) || "")
           end
 
+          # The index follows the bibliography, as in the legacy HTML.
+          parts << (render(doc.indexsect) || "") if doc.indexsect
           parts << (render(doc.colophon) || "") if doc.colophon
           parts << (render_footnotes_section || "")
 
@@ -467,7 +469,7 @@ module Metanorma
         def render_boilerplate(boilerplate, **_opts)
           return nil unless boilerplate
           # The engine's front matter passes the document, not its boilerplate.
-          return render_boilerplate_section(boilerplate) if boilerplate.is_a?(Metanorma::Iso::Document::Root)
+          return render_boilerplate_section(boilerplate) if boilerplate.respond_to?(:boilerplate)
 
           parts = []
           parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
@@ -556,6 +558,9 @@ module Metanorma
           end
 
           doc.bibliography&.references&.each { |r| items << r }
+          # A bibliography can group its reference lists in clauses
+          # (JIS: bibliography > clause > references).
+          doc.bibliography&.clause&.each { |c| items << c }
           doc.annex&.each { |a| items << a }
 
           items.compact!

@@ -6,6 +6,8 @@ module Metanorma
       # Prefatory clauses in an ISO/IEC document.
       # Corresponds to isostandard.rng:
       #   preface = element preface { abstract?, foreword, introduction? }
+      # Tastes add national and regional forewords as sibling <foreword>
+      # elements, so foreword is a collection.
       #
       # This class deliberately does NOT inherit StandardDocument::Preface:
       # lutaml-model deep-duplicates a parent's XML mappings into subclasses,
@@ -21,7 +23,7 @@ module Metanorma
       # dual mapping.
       class IsoPreface < Lutaml::Model::Serializable
         attribute :abstract, IsoAbstractSection
-        attribute :foreword, IsoForewordSection, required: true
+        attribute :foreword, IsoForewordSection, collection: true
         attribute :introduction, IsoClauseSection
 
         # Presentation front-matter clauses (e.g. table of contents placeholder)

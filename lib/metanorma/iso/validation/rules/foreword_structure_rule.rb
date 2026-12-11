@@ -23,15 +23,13 @@ module Metanorma
           end
 
           def check(context)
-            foreword = context.root.preface.foreword
-            return [] unless foreword
-
             # IsoForewordSection inherits ContentSection, which maps child
             # <clause> elements to :subsection (not :clause).
-            subsections = safe_collection(foreword, :subsection)
-            return [] if subsections.empty?
+            Array(context.root.preface.foreword).filter_map do |foreword|
+              next if safe_collection(foreword, :subsection).empty?
 
-            [build_issue(location: model_location(foreword), params: [])]
+              build_issue(location: model_location(foreword), params: [])
+            end
           end
 
           private

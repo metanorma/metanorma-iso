@@ -55,9 +55,10 @@ module Metanorma
             return unless preface
 
             order = document_order_of(preface)
+            forewords = Array(preface.foreword).each
             order.each do |name|
               case name
-              when "foreword"     then items << SectionItem.new(kind: :foreword, node: preface.foreword) if preface.foreword
+              when "foreword"     then items << SectionItem.new(kind: :foreword, node: forewords.next)
               when "introduction" then items << SectionItem.new(kind: :introduction, node: preface.introduction) if preface.introduction
               end
             end

@@ -31,7 +31,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -51,7 +51,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -69,7 +69,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -85,7 +85,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -101,7 +101,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -117,7 +117,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -158,7 +158,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -183,7 +183,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -205,7 +205,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      list = root.preface.foreword.unordered_lists.first
+      list = root.preface.foreword.first.unordered_lists.first
 
       expect(list).not_to be_nil
       items = list.listitem
@@ -227,7 +227,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      list = root.preface.foreword.ordered_lists.first
+      list = root.preface.foreword.first.ordered_lists.first
 
       expect(list).not_to be_nil
       items = list.listitem
@@ -246,7 +246,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -262,7 +262,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -280,7 +280,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -298,7 +298,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -316,7 +316,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       renderer.render(para_node, para)
@@ -334,7 +334,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -352,7 +352,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
         </preface>
       INNER
       root = parse_iso_document(xml)
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
 
       para = build_para
       expect { renderer.render(para_node, para) }.not_to raise_error
@@ -467,7 +467,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderer do
 
     def render_paragraph(content)
       root = parse_iso_document(paragraph_xml(content))
-      para_node = root.preface.foreword.paragraphs.first
+      para_node = root.preface.foreword.first.paragraphs.first
       para = build_para
       renderer.render(para_node, para)
       para.build
