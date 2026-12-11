@@ -19,6 +19,8 @@ module Metanorma
           #   (programmatically built nodes, unnamed mappings) follow in
           #   attribute-declaration order, so nothing is lost.
           def self.entries(node, attrs = nil)
+            return [] unless node.class.respond_to?(:attributes)
+
             queues = queues_for(node, attrs)
             by_element = element_attrs(node)
             ordered = []
