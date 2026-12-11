@@ -138,10 +138,8 @@ module IsoDoc
         end
 
         def add_preface_entries(entries, preface)
-          if preface.foreword
-            entries << build_entry(
-              preface.foreword, 1
-            )
+          Array(preface.foreword).each do |foreword|
+            entries << build_entry(foreword, 1)
           end
 
           if preface.introduction

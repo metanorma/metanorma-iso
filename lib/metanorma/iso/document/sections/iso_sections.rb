@@ -18,8 +18,9 @@ module Metanorma
                   Metanorma::Document::Components::MultiParagraph::AdmonitionBlock,
                   collection: true
 
-        # Override: ISO terms is singular (zero or one), uses IsoTermsSection
-        attribute :terms, IsoTermsSection
+        # Override: ISO terms uses IsoTermsSection. Several sibling terms
+        # sections can occur (vocabulary documents carry one per concept).
+        attribute :terms, IsoTermsSection, collection: true
 
         # Override: ISO definitions is singular (zero or one)
         attribute :definitions,

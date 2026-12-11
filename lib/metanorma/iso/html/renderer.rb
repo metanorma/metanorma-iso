@@ -154,8 +154,9 @@ module Metanorma
 
         def render_document(doc, **_opts)
           parts = []
-          parts << (render_coverpage(doc) || "")
-          parts << (render_boilerplate_section(doc) || "")
+          # The engine's front matter slots (cover, titlepage, intro and the
+          # boilerplate placement), so a flavor theme's templates apply.
+          parts << render_front_matter(doc)
 
           parts << (render(doc.preface) || "") if doc.preface
           parts << (render_doc_title(doc) || "")
@@ -168,6 +169,9 @@ module Metanorma
             parts << (render(node) || "")
           end
 
+          # The index follows the bibliography, as in the legacy HTML.
+          parts << (render(doc.indexsect) || "") if doc.indexsect
+          parts << (render(doc.colophon) || "") if doc.colophon
           parts << (render_footnotes_section || "")
 
           render_liquid("_main_content.html.liquid", {
@@ -185,6 +189,7 @@ module Metanorma
           doctype = extract_doctype(bibdata)
           title_text = cover_title(bibdata, "en")
           title_fr = cover_title(bibdata, "fr")
+          title_text ||= cover_title_fallback(bibdata) unless title_fr
           # Amendments carry their own title line ("AMENDMENT 1: …") under
           # each language's title on the isodoc titlepage.
           title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
@@ -219,6 +224,16 @@ module Metanorma
 
           prefix = localized.title_amendment_prefix&.value.to_s
           prefix.empty? ? amd : "#{prefix}: #{amd}"
+        end
+
+        # A document whose titles are in neither English nor French (a
+        # Japanese-only standard) still shows its first title on the cover.
+        def cover_title_fallback(bibdata)
+          titles = safe_attr(bibdata, :titles)
+          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+
+          first = Array(titles.per_language).first
+          first&.to_s
         end
 
         def cover_title(bibdata, language)
@@ -453,6 +468,8 @@ module Metanorma
 
         def render_boilerplate(boilerplate, **_opts)
           return nil unless boilerplate
+          # The engine's front matter passes the document, not its boilerplate.
+          return render_boilerplate_section(boilerplate) if boilerplate.respond_to?(:boilerplate)
 
           parts = []
           parts << (render_boilerplate_items(boilerplate.copyright_statement) || "")
@@ -535,12 +552,15 @@ module Metanorma
             section_children.reject! do |node|
               next false unless node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
 
-              title_rendered || !title_paragraph?(node)
+              title_rendered && title_paragraph?(node)
             end
             items.concat(section_children)
           end
 
           doc.bibliography&.references&.each { |r| items << r }
+          # A bibliography can group its reference lists in clauses
+          # (JIS: bibliography > clause > references).
+          doc.bibliography&.clause&.each { |c| items << c }
           doc.annex&.each { |a| items << a }
 
           items.compact!

@@ -248,7 +248,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderers do
       xml = minimal_iso_xml(
         "<sections><terms><term><preferred><expression><name>Rice</name></expression></preferred></term></terms></sections>",
       )
-      term = parse_iso_document(xml).sections.terms.term.first
+      term = parse_iso_document(xml).sections.terms.first.term.first
       name = term.preferred.first.expression.name.first
 
       para = build_para
@@ -264,7 +264,7 @@ RSpec.describe IsoDoc::Iso::Docx::InlineRenderers do
         "<sections><terms><term><preferred><expression><name>Rice</name></expression></preferred></term></terms></sections>",
       )
       expression = parse_iso_document(xml)
-                         .sections.terms.term.first.preferred.first.expression
+        .sections.terms.first.term.first.preferred.first.expression
 
       para = build_para
       described_class.new(parent).render(expression, para)

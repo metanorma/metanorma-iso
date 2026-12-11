@@ -5,6 +5,17 @@ require_relative "../spec_helper"
 RSpec.describe IsoDoc::Iso::Docx::Renderers::ExampleRenderer do
   let(:adapter) { build_adapter }
 
+  let(:inline_example_xml) do
+    minimal_iso_xml(<<~INNER)
+      <sections>
+        <clause id="c1">
+          <title>Scope</title>
+          <example id="ex1"><fmt-name>EXAMPLE 1</fmt-name><p>This is an example.</p></example>
+        </clause>
+      </sections>
+    INNER
+  end
+
   let(:nested_note_xml) do
     minimal_iso_xml(<<~INNER)
       <sections>
@@ -50,6 +61,14 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::ExampleRenderer do
         "the EXAMPLE label should run inline in the first body paragraph, got: #{texts.inspect}"
       expect(texts).to include("This is an example."),
         "the example body should continue on the same paragraph, got: #{texts.inspect}"
+    end
+  end
+
+  it "separates the EXAMPLE number from the text with a tab, as DOC does" do
+    convert_and_extract(adapter, inline_example_xml) do |pkg|
+      runs = pkg.document.body.paragraphs.find { |p| para_style_value(p) == "Example" }.runs
+      label_idx = runs.index { |r| run_text(r) == "EXAMPLE 1" }
+      expect(label_idx && runs[label_idx + 1].tab).not_to be_nil
     end
   end
 

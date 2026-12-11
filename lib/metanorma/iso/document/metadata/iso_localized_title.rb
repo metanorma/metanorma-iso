@@ -19,6 +19,9 @@ module Metanorma
         # Main component of title.
         attribute :title_main, AbstractTitle
 
+        # Complementary component of title (type="title-complementary").
+        attribute :title_complementary, AbstractTitle
+
         # Title of document part, if applicable.
         attribute :title_part, AbstractTitle
 
@@ -41,6 +44,7 @@ module Metanorma
           parts << title_intro&.value if title_intro
           parts << title_main&.value if title_main
           parts << title_full&.value if title_full && !title_main
+          parts << title_complementary&.value if title_complementary
           if title_part
             prefix = title_part_prefix&.value.to_s.strip
             part_val = title_part.value

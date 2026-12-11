@@ -94,6 +94,17 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TermsPresenceRule do
   end
 
   describe "#check" do
+    let(:sibling_terms_xml) do
+      <<~XML
+        <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+          <sections>
+            <terms id="t1"><title>Terms</title></terms>
+            <terms id="t2"><title>More terms</title></terms>
+          </sections>
+        </metanorma>
+      XML
+    end
+
     it "flags ISO_31 when sections has no terms" do
       xml = <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
@@ -117,6 +128,10 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TermsPresenceRule do
         </metanorma>
       XML
       expect(rule.check(context_with(xml))).to eq([])
+    end
+
+    it "passes when sections has two sibling terms sections" do
+      expect(rule.check(context_with(sibling_terms_xml))).to eq([])
     end
   end
 

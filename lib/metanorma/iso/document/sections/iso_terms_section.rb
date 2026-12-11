@@ -29,6 +29,12 @@ module Metanorma
                   Metanorma::Document::Components::AncillaryBlocks::ExampleBlock,
                   collection: true
 
+        # Notes directly inside terms section (a note before the entries,
+        # e.g. on where the definitions come from)
+        attribute :note,
+                  Metanorma::Document::Components::Blocks::NoteBlock,
+                  collection: true
+
         # Admonitions directly inside terms section
         attribute :admonition,
                   Metanorma::Document::Components::MultiParagraph::AdmonitionBlock,
@@ -67,6 +73,7 @@ module Metanorma
           map_element "ul", to: :ul
           map_element "term", to: :term
           map_element "example", to: :example
+          map_element "note", to: :note
           map_element "admonition", to: :admonition
           map_element "dl", to: :dl
           map_element "definitions", to: :definitions

@@ -155,7 +155,7 @@ module IsoDoc
 
             title = Inline::TitleWithAnnotationElement.new(text: [heading]) if heading
             foreword = Document::Sections::IsoForewordSection.new(title: title, paragraphs: paragraphs)
-            Document::Sections::IsoPreface.new(foreword: foreword)
+            Document::Sections::IsoPreface.new(foreword: [foreword])
           end
         end
       end

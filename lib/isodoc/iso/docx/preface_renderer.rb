@@ -37,11 +37,13 @@ module IsoDoc
 
         def render_foreword(preface, doc)
           return unless preface.class.attributes.key?(:foreword)
-          foreword = preface.foreword
-          return unless foreword
+          forewords = Array(preface.foreword)
+          return if forewords.empty?
 
           @context.with_foreword do
-            render_titled_section(foreword, doc, :foreword)
+            forewords.each do |foreword|
+              render_titled_section(foreword, doc, :foreword)
+            end
             doc.page_break if has_content_after_foreword?(preface)
           end
         end

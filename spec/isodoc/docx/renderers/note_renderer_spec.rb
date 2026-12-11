@@ -5,6 +5,17 @@ require_relative "../spec_helper"
 RSpec.describe IsoDoc::Iso::Docx::Renderers::NoteRenderer do
   let(:adapter) { build_adapter }
 
+  let(:note_xml) do
+    minimal_iso_xml(<<~INNER)
+      <sections>
+        <clause id="c1">
+          <title>Scope</title>
+          <note id="n1"><fmt-name>NOTE 1</fmt-name><p>This is a note.</p></note>
+        </clause>
+      </sections>
+    INNER
+  end
+
   it "runs the NOTE label inline at the head of the first body paragraph" do
     xml = minimal_iso_xml(<<~INNER)
       <sections>
@@ -30,6 +41,14 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::NoteRenderer do
         "the NOTE label should run inline in the first body paragraph, got: #{texts.inspect}"
       expect(texts).to include("This is a note."),
         "the note body should continue on the same paragraph, got: #{texts.inspect}"
+    end
+  end
+
+  it "separates the NOTE number from the text with a tab, as DOC does" do
+    convert_and_extract(adapter, note_xml) do |pkg|
+      runs = pkg.document.body.paragraphs.find { |p| para_style_value(p) == "Note" }.runs
+      label_idx = runs.index { |r| run_text(r) == "NOTE 1" }
+      expect(label_idx && runs[label_idx + 1].tab).not_to be_nil
     end
   end
 

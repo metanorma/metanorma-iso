@@ -517,6 +517,35 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter do
 
     # ── Bibliography ──────────────────────────────────────────────────
 
+    it "bookmarks the bibliography heading with the references section id" do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "output.docx")
+        adapter.convert(bibliography_bookmark_xml, path)
+        expect(bibliography_bookmark_heading_text(path)).to eq("Bibliography")
+      end
+    end
+
+    def bibliography_bookmark_xml
+      minimal_iso_xml(<<~INNER)
+        <sections/>
+        <bibliography>
+          <references id="bib-refs" normative="false">
+            <fmt-title>Bibliography</fmt-title>
+          </references>
+        </bibliography>
+      INNER
+    end
+
+    def bibliography_bookmark_heading_text(path)
+      extract_docx(path) do |doc, ns|
+        heading = doc.at_xpath(
+          "//w:p[w:pPr/w:pStyle[@w:val='BiblioTitle']]" \
+          "[w:bookmarkStart[@w:name='bib-refs']]", ns
+        )
+        heading&.xpath(".//w:t", ns)&.text
+      end
+    end
+
     # BUG 010: Bibliography entries must include formattedref content
     # (the human-readable title) in addition to the biblio-tag.
     it "renders bibitem formattedref (title) alongside biblio-tag" do
