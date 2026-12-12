@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-metanorma-iso is a Ruby gem that processes Metanorma AsciiDoc documents following ISO International Standard templates. It generates XML, HTML (standard + alt), Word (.doc), PDF, and STS output formats. It builds on top of metanorma-standoc and isodoc.
+metanorma-iso is a Ruby gem that processes Metanorma AsciiDoc documents following ISO International Standard templates. It generates XML, HTML (document engine), Word (.doc), PDF, and STS output formats. It builds on top of metanorma-standoc and isodoc.
 
 ## Spec Safety Rules
 
@@ -46,11 +46,10 @@ Tests use VCR cassettes (in `spec/vcr_cassettes/`) for external HTTP interaction
 - `cleanup.rb`, `cleanup_biblio.rb` — Post-processing of generated XML (footnote renumbering, ordered list cleanup, editorial group defaults, unpublished reference footnotes)
 - `section.rb` — ISO-specific section parsing (scope, terms, patent notice)
 - `validate.rb` + `validate_*.rb` — ISO-specific document validation (doctype, titles, section sequencing, cross-references, list formatting, style rules). Errors are logged via `log.rb` using keyed messages (ISO_1 through ISO_52)
-- `processor.rb` — `Metanorma::Processor` subclass registering output formats (html, html_alt, doc, pdf, sts, isosts, presentation)
+- `processor.rb` — `Metanorma::Processor` subclass registering output formats (html, doc, pdf, sts, isosts, presentation)
 
 **Layer 2: ISO XML → Rendered output** (`lib/isodoc/iso/`)
-- `base_convert.rb` — Shared rendering mixins (examples, tables, figures, admonitions) used by HTML and Word converters
-- `html_convert.rb` — HTML output
+- `base_convert.rb` — Shared rendering mixins (examples, tables, figures, admonitions) used by the Word converters
 - `word_convert.rb` — Word (.doc) output; `word_dis_convert.rb` handles distributed Word format
 - `pdf_convert.rb` — PDF output
 - `sts_convert.rb`, `isosts_convert.rb` — STS (ISO Standards Tag Set) XML output

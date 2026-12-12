@@ -13,7 +13,6 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          html_alt: "alt.html",
           doc: "doc",
           docx: "docx",
           pdf: "pdf",
@@ -64,7 +63,7 @@ module Metanorma
 
       def use_presentation_xml(ext)
         return false if ext == :sts_html
-        return true if %i[html_alt sts isosts doc docx].include?(ext)
+        return true if %i[sts isosts doc docx].include?(ext)
 
         super
       end
@@ -73,11 +72,11 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
-          IsoDoc::Iso::HtmlConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
-        when :html_alt
-          IsoDoc::Iso::HtmlConvert.new(options.merge(alt: true))
-            .convert(inname, isodoc_node, nil, outname)
+          Metanorma::Core::Isodoc.create(
+            :iso, presxml: false, html_engine: :document,
+                  lang: options[:language] || "en",
+                  script: options[:script] || "Latn"
+          ).convert(inname, isodoc_node, nil, outname)
         when :doc
           # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
           # isodoc WordConvert (MHTML) chain through the transition; the

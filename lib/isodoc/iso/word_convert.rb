@@ -38,8 +38,6 @@ module IsoDoc
       def default_file_locations(options)
         a = options[:alt] ? "style-human.css" : "style-iso.css"
         { htmlstylesheet: html_doc_path(a),
-          htmlcoverpage: html_doc_path("html_iso_titlepage.html"),
-          htmlintropage: html_doc_path("html_iso_intro.html"),
           wordstylesheet: html_doc_path("wordstyle.css"),
           standardstylesheet: html_doc_path("isodoc.css"),
           header: html_doc_path("header.html"),

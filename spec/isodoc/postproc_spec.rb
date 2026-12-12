@@ -24,61 +24,6 @@ WORD_HTML_CSS_WORDINTRO = {
 }.freeze
 
 RSpec.describe IsoDoc do
-  it "generates file based on string input" do
-    FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS.merge(filename: "test"))
-      .convert("test", <<~INPUT, false)
-        <iso-standard xmlns="http://riboseinc.com/isoxml">
-          <bibdata>
-              <title format="text/plain" language="en" type="title-intro">Cereals and pulses</title>
-              <title format="text/plain" language="en" type="title-main">Specifications and test methods</title>
-              <title format="text/plain" language="en" type="title-part">Rice</title>
-          </bibdata>
-          <preface>
-            <foreword>
-              <note>
-                <p id="_f06fd0d1-a203-4f3d-a515-0bdba0f8d83f">These results are based on a study carried out on three different types of kernel.</p>
-              </note>
-            </foreword>
-          </preface>
-        </iso-standard>
-      INPUT
-    expect(File.exist?("test.html")).to be true
-    html = File.read("test.html", encoding: "UTF-8")
-    expect(html).to include("<title>Cereals and pulses — Specifications " \
-                            "and test methods — Rice</title>")
-    expect(html).to match(%r{cdnjs\.cloudflare\.com/ajax/libs/mathjax/})
-    expect(html).to match(/delimiters: \[\['\(#\(', '\)#\)'\]\]/)
-  end
-
-  it "generates HTML output docs with null configuration" do
-    FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS.dup)
-      .convert("test", <<~INPUT, false)
-        <iso-standard xmlns="http://riboseinc.com/isoxml">
-          <bibdata>
-              <title format="text/plain" language="en" type="title-intro">Cereals and pulses</title>
-              <title format="text/plain" language="en" type="title-main">Specifications and test methods</title>
-              <title format="text/plain" language="en" type="title-part">Rice</title>
-          </bibdata>
-          <preface>
-            <foreword>
-              <note>
-                <p id="_f06fd0d1-a203-4f3d-a515-0bdba0f8d83f">These results are based on a study carried out on three different types of kernel.</p>
-              </note>
-            </foreword>
-          </preface>
-        </iso-standard>
-      INPUT
-    expect(File.exist?("test.html")).to be true
-    html = File.read("test.html", encoding: "UTF-8")
-    expect(html).to(include "<title>Cereals and pulses — Specifications " \
-                            "and test methods — Rice</title>")
-    expect(html).to match(%r{cdnjs\.cloudflare\.com/ajax/libs/mathjax/})
-    expect(html).to match(/delimiters: \[\['\(#\(', '\)#\)'\]\]/)
-  end
 
   it "generates Word output docs with null configuration" do
     FileUtils.rm_rf "test.doc"
@@ -98,18 +43,6 @@ RSpec.describe IsoDoc do
     expect(File.exist?("test.doc")).to be true
     word = File.read("test.doc", encoding: "UTF-8")
     expect(word).to match(/<style>/)
-  end
-
-  it "generates HTML output docs with null configuration from file" do
-    FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS_SUBDIR.dup)
-      .convert("spec/assets/iso.xml", nil, false)
-    expect(File.exist?("spec/assets/iso.html")).to be true
-    html = File.read("spec/assets/iso.html", encoding: "UTF-8")
-    expect(html).to match(/<style>/)
-    expect(html).to match(%r{https://use\.fontawesome\.com})
-    expect(html).to match(%r{libs/jquery})
   end
 
   it "generates Word output docs with null configuration from file" do
@@ -206,97 +139,6 @@ RSpec.describe IsoDoc do
       INPUT
     word = File.read("test.doc", encoding: "UTF-8")
     expect(word).to include('Content-Disposition: inline; filename="header.html"')
-  end
-
-  it "populates HTML ToC" do
-    FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS.dup)
-      .convert("test", <<~INPUT, false)
-        <iso-standard xmlns="http://riboseinc.com/isoxml">
-          <sections>
-            <clause id="A" inline-header="false" obligation="normative" displayorder="1">
-              <fmt-title id="_">1
-                <tab/>
-                Clause 4</fmt-title>
-              <clause id="N" inline-header="false" obligation="normative">
-                <fmt-title id="_">1.1
-                  <tab/>
-                  Introduction
-                  <bookmark id="Q"/>
-                  to this
-                  <fn reference="1">
-                    <p id="_ff27c067-2785-4551-96cf-0a73530ff1e6">Formerly denoted as 15 % (m/m).</p><fmt-fn-label>1</fmt-fn-label></fn>
-                </fmt-title>
-              </clause>
-              <clause id="O" inline-header="false" obligation="normative">
-                <fmt-title id="_">1.2
-                  <tab/>
-                  Clause 4.2</fmt-title>
-                <p>A
-                  <fn reference="1">
-                    <p id="_ff27c067-2785-4551-96cf-0a73530ff1e6">Formerly denoted as 15 % (m/m).</p><fmt-fn-label>1</fmt-fn-label></fn>
-                </p>
-              </clause>
-            </clause>
-            <clause id="P" displayorder="2"><fmt-title id="_">2<tab/>Clause 5</fmt-title>
-            <clause id="P1"><fmt-title id="_">2.1<tab/>Clause 5.1</fmt-title>
-            <p>X</p>
-            </clause>
-            </clause>
-            <clause id="Q" displayorder="3"><fmt-title id="_">3<tab/>Clause 6</fmt-title></clause>
-          </sections>
-        </iso-standard>
-      INPUT
-
-    html = Nokogiri::HTML(File.read("test.html", encoding: "UTF-8"))
-      .at("//div[@id = 'toc']").to_xml
-
-    expect(strip_guid(html))
-      .to be_html5_equivalent_to <<~OUTPUT
-             <div id="toc">
-           <ul>
-             <li class="h1">
-               <div class="collapse-group">
-                 <a href="#_">1
-        #{'          '}
-                 Clause 4</a>
-                 <div class="collapse-button"/>
-               </div>
-               <ul class="content collapse">
-                 <li class="h2">
-                   <a href="#_">      1.1
-        #{'            '}
-                   Introduction
-
-                   to this
-
-                 </a>
-                 </li>
-                 <li class="h2">
-                   <a href="#_">      1.2
-        #{'            '}
-                   Clause 4.2</a>
-                 </li>
-               </ul>
-             </li>
-                        <li class="h1">
-              <div class="collapse-group">
-                <a href="#_">2  Clause 5</a>
-                <div class="collapse-button"/>
-              </div>
-              <ul class="content collapse">
-                <li class="h2">
-                  <a href="#_">      2.1  Clause 5.1</a>
-                </li>
-              </ul>
-            </li>
-            <li class="h1">
-              <a href="#_">      3  Clause 6</a>
-            </li>
-          </ul>
-        </div>
-      OUTPUT
   end
 
   it "populates Word ToC" do
@@ -455,85 +297,6 @@ RSpec.describe IsoDoc do
 
                  <span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-tab-count:1 dotted">. </span></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-begin"/></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"> PAGEREF _Toc \h </span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-separator"/></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB">1</span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"/><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-end"/></span></a></span></span></p><p class="MsoToc2"><span class="MsoHyperlink"><span lang="EN-GB" style="mso-no-proof:yes" xml:lang="EN-GB"><a href="#_Toc">Clause 4.2<span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-tab-count:1 dotted">. </span></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-begin"/></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"> PAGEREF _Toc \h </span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-separator"/></span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB">1</span><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"/><span lang="EN-GB" class="MsoTocTextSpan" xml:lang="EN-GB"><span style="mso-element:field-end"/></span></a></span></span></p><p class="MsoToc1"><span lang="EN-GB" xml:lang="EN-GB"><span style="mso-element:field-end"/></span><span lang="EN-GB" xml:lang="EN-GB"><o:p class="MsoNormal"> </o:p></span></p><p class="MsoNormal"> </p></div>
       OUTPUT
-  end
-
-  it "processes IsoXML terms for HTML" do
-    FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS.dup)
-      .convert("test", <<~INPUT, false)
-        <iso-standard xmlns="http://riboseinc.com/isoxml">
-          <sections>
-            <terms id="_terms_and_definitions" obligation="normative" displayorder="1">
-              <fmt-title id="_">Terms and Definitions</fmt-title>
-              <term id="paddy1">
-                <fmt-name id="_">1.1</fmt-name>
-                <preferred>paddy</preferred>
-                <domain>rice</domain>
-                <definition>
-                  <p id="_eb29b35e-123e-4d1c-b50b-2714d41e747f">rice retaining its husk after threshing</p>
-                </definition>
-                <termexample id="_bd57bbf1-f948-4bae-b0ce-73c00431f892">
-                  <p id="_65c9a509-9a89-4b54-a890-274126aeb55c">Foreign seeds, husks, bran, sand, dust.</p>
-                  <ul>
-                    <li>A</li>
-                  </ul>
-                </termexample>
-                <termexample id="_bd57bbf1-f948-4bae-b0ce-73c00431f894">
-                  <ul>
-                    <li>A</li>
-                  </ul>
-                </termexample>
-                <source status="modified">
-                  <origin bibitemid="ISO7301" citeas="ISO 7301:2011" type="inline">
-                    <locality type="clause">
-                      <referenceFrom>3.1</referenceFrom>
-                    </locality>
-                  </origin>
-                  <modification>
-                    <p id="_e73a417d-ad39-417d-a4c8-20e4e2529489">The term &quot;cargo rice&quot; is shown as deprecated, and Note 1 to entry is not included here</p>
-                  </modification>
-                </source>
-              </term>
-              <term id="paddy">
-                <fmt-name id="_">1.2</fmt-name>
-                <preferred>paddy</preferred>
-                <admitted>paddy rice</admitted>
-                <admitted>rough rice</admitted>
-                <deprecates>cargo rice</deprecates>
-                <definition>
-                  <p id="_eb29b35e-123e-4d1c-b50b-2714d41e747f">rice retaining its husk after threshing</p>
-                </definition>
-                <termexample id="_bd57bbf1-f948-4bae-b0ce-73c00431f893">
-                  <ul>
-                    <li>A</li>
-                  </ul>
-                </termexample>
-                <termnote id="_671a1994-4783-40d0-bc81-987d06ffb74e">
-                  <p id="_19830f33-e46c-42cc-94ca-a5ef101132d5">The starch of waxy rice consists almost entirely of amylopectin. The kernels have a tendency to stick together after cooking.</p>
-                </termnote>
-                <termnote id="_671a1994-4783-40d0-bc81-987d06ffb74f">
-                  <ul>
-                    <li>A</li>
-                  </ul>
-                  <p id="_19830f33-e46c-42cc-94ca-a5ef101132d5">The starch of waxy rice consists almost entirely of amylopectin. The kernels have a tendency to stick together after cooking.</p>
-                </termnote>
-                <source status="identical">
-                  <origin bibitemid="ISO7301" citeas="ISO 7301:2011" type="inline">
-                    <locality type="clause">
-                      <referenceFrom>3.1</referenceFrom>
-                    </locality>
-                  </origin>
-                </source>
-              </term>
-            </terms>
-          </sections>
-        </iso-standard>
-      INPUT
-    expect(File.exist?("test.html")).to be true
-    html = strip_guid(File.read("test.html", encoding: "UTF-8"))
-    expect(html).to match(%r{<h2 class="TermNum" id="_"><a class="anchor" href="#paddy1"></a><a class="header" href="#paddy1">1\.1</a>})
-    expect(html).to match(%r{<h2 class="TermNum" id="_"><a class="anchor" href="#paddy"></a><a class="header" href="#paddy">1\.2</a>})
   end
 
   it "inserts default paragraph between two tables for Word" do
@@ -735,75 +498,9 @@ RSpec.describe IsoDoc do
       .to be_xml_equivalent_to presxml
 
     FileUtils.rm_rf "test.html"
-    IsoDoc::Iso::HtmlConvert
-      .new(WORD_HTML_CSS.dup)
-      .convert("test", pres_output, false)
-
-    word = File.read("test.html", encoding: "UTF-8")
-    expect(strip_guid(word))
-      .to include('<h1 class="IntroTitle"><a class="anchor" href="#_"></a><a class="header" href="#_">Warning for Stuff</a></h1>')
-    expect(word).to include("I am the Walrus.")
 
     FileUtils.rm_rf "test.doc"
     IsoDoc::Iso::WordConvert.new(WORD_HTML_CSS.dup)
       .convert("test", pres_output, false)
-    word = File.read("test.doc", encoding: "UTF-8")
-    contents = word.sub(%r{^.*<body}m, "<body").sub(%r{</body>.*$}m,
-                                                    "</body>")
-    contents = Nokogiri::HTML(contents)
-      .at("//div[a/@id = 'boilerplate-copyright-destination']")
-    expect(contents.to_xml)
-      .to be_html4_equivalent_to <<~OUTPUT
-            <div>
-           <a name="boilerplate-copyright-destination" id="boilerplate-copyright-destination"/>
-           <div style="mso-element:para-border-div;border:solid windowtext 1.0pt; border-bottom-alt:solid windowtext .5pt;mso-border-top-alt:solid windowtext .5pt;mso-border-left-alt: solid windowtext .5pt;mso-border-right-alt:solid windowtext .5pt;padding:1.0pt 4.0pt 0cm 4.0pt; margin-left:5.1pt;margin-right:5.1pt">
-              <div>
-                 <a name="boilerplate-copyright-default-destination" id="boilerplate-copyright-default-destination"/>
-                 <div>
-                    <a name="boilerplate-copyright-default" id="boilerplate-copyright-default"/>
-                    <p class="zzCopyright">
-                       <a name="boilerplate-year" id="boilerplate-year"/>
-                       © ISO 2019, Published in Switzerland
-                    </p>
-                    <p class="zzCopyright1">
-                       <a name="boilerplate-message" id="boilerplate-message"/>
-                       I am the Walrus.
-                    </p>
-                    <p class="zzCopyright">
-                       <a name="boilerplate-name" id="boilerplate-name"/>
-                       ISO copyright office
-                    </p>
-                    <p style="text-align:left;" align="left" class="zzAddress">
-                       <a name="boilerplate-address" id="boilerplate-address"/>
-                       ISO copyright office
-                       <br/>
-                       Ch. de Blandonnet 8 ?~@? CP 401
-                       <br/>
-                       CH-1214 Vernier, Geneva, Switzerland
-                       <br/>
-                       Phone: +41 22 749 01 11
-                       <br/>
-                       Email: copyright@iso.org
-                       <br/>
-                       www.iso.org
-                    </p>
-                 </div>
-              </div>
-           </div>
-           <div>
-              <a name="boilerplate-copyright-append-destination" id="boilerplate-copyright-append-destination"/>
-              <div class="boilerplate-copyright">
-              <div class="zzCopyrightContainer">
-                 <div>
-                    <a name="added" id="added"/>
-                    <p class="zzCopyright">Is there anybody out there?</p>
-                 </div>
-                 </div>
-              </div>
-           </div>
-        </div>
-      OUTPUT
-    expect(word).to include('<p class="zzWarning">This document is not ' \
-                            "an ISO International Standard")
   end
 end

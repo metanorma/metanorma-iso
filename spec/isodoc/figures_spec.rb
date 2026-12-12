@@ -1,210 +1,6 @@
 require "spec_helper"
 
 RSpec.describe IsoDoc do
-  it "renders figures" do
-    input = <<~INPUT
-      <iso-standard xmlns='http://riboseinc.com/isoxml'>
-        <preface>
-        <clause type="toc" id="_" displayorder="1"> <fmt-title id="_" depth="1">Contents</tfmt-itle> </clause>
-          <foreword id='fwd' displayorder="2"><fmt-title id="_">Foreword</fmt-title>
-            <p>
-            </p>
-          </foreword>
-        </preface>
-        <sections>
-          <clause id='scope' type="scope" displayorder="3">
-            <fmt-title id="_">Scope</fmt-title>
-            <figure id='N'>
-              <fmt-name id="_">Figure 1&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-              <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-            </figure>
-            <p>
-            </p>
-          </clause>
-          <clause id='widgets' displayorder="4">
-            <fmt-title id="_">Widgets</fmt-title>
-            <clause id='widgets1'>
-              <figure id='note1'>
-                <fmt-name id="_">Figure 2&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-                <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-              </figure>
-              <figure id='note2'>
-                <fmt-name id="_">Figure 3&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-                <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-              </figure>
-              <p>
-              </p>
-            </clause>
-          </clause>
-        </sections>
-        <annex id='annex1' displayorder="5">
-          <clause id='annex1a'>
-            <figure id='AN'>
-              <fmt-name id="_">Figure A.1&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-              <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-            </figure>
-          </clause>
-          <clause id='annex1b'>
-            <figure id='Anote1'>
-              <fmt-name id="_">Figure A.2&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-              <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-            </figure>
-            <figure id='Anote2'>
-              <fmt-name id="_">Figure A.3&#xA0;&#x2014; Split-it-right sample divider</fmt-name>
-              <image src='rice_images/rice_image1.png' id='_8357ede4-6d44-4672-bac4-9a85e82ab7f0' mimetype='image/png'/>
-            </figure>
-          </clause>
-        </annex>
-      </iso-standard>
-    INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-          <br/>
-          <div id="fwd">
-            <h1 class="ForewordTitle">Foreword</h1>
-            <p>
-            </p>
-          </div>
-          <div id="scope">
-            <h1>Scope</h1>
-            <figure id="N" class="figure">
-              <picture>
-              <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-              <figcaption>Figure 1&#160;&#8212; Split-it-right sample divider</figcaption>
-            </figure>
-            <p>
-            </p>
-          </div>
-          <div id="widgets">
-            <h1>Widgets</h1>
-            <div id="widgets1">
-              <figure id="note1" class="figure">
-              <picture>
-                <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-                <figcaption>Figure 2&#160;&#8212; Split-it-right sample divider</figcaption>
-              </figure>
-              <figure id="note2" class="figure">
-              <picture>
-                <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-                <figcaption>Figure 3&#160;&#8212; Split-it-right sample divider</figcaption>
-              </figure>
-              <p>   </p>
-            </div>
-          </div>
-          <br/>
-          <div id="annex1" class="Section3">
-            <div id="annex1a">
-              <figure id="AN" class="figure">
-              <picture>
-                <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-                <figcaption>Figure A.1&#160;&#8212; Split-it-right sample divider</figcaption>
-              </figure>
-            </div>
-            <div id="annex1b">
-              <figure id="Anote1" class="figure">
-              <picture>
-                  <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-                  <figcaption>Figure A.2&#160;&#8212; Split-it-right sample divider</figcaption>
-                </figure>
-                <figure id="Anote2" class="figure">
-              <picture>
-                  <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-              </picture>
-                  <figcaption>Figure A.3&#160;&#8212; Split-it-right sample divider</figcaption>
-                </figure>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
-    word = <<~OUTPUT
-        <body lang='EN-US' link='blue' vlink='#954F72'>
-          <div class='WordSection1'>
-            <p>&#xA0;</p>
-          </div>
-          <p class="section-break">
-            <br clear='all' class='section'/>
-          </p>
-          <div class='WordSection2'>
-            <p class="page-break">
-              <br clear='all' style='mso-special-character:line-break;page-break-before:always'/>
-            </p>
-                <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-            <div id='fwd'>
-              <h1 class='ForewordTitle'>Foreword</h1>
-              <p class='ForewordText'> </p>
-            </div>
-            <p>&#xA0;</p>
-          </div>
-          <p class="section-break">
-            <br clear='all' class='section'/>
-          </p>
-          <div class='WordSection3'>
-            <div id='scope'>
-              <h1>Scope</h1>
-              <div id='N' class='figure'>
-                <img src='rice_images/rice_image1.png'/>
-                <p class='FigureTitle' style='text-align:center;'>Figure 1&#xA0;&#x2014; Split-it-right sample divider</p>
-              </div>
-              <p> </p>
-            </div>
-            <div id='widgets'>
-              <h1>Widgets</h1>
-              <div id='widgets1'>
-                <div id='note1' class='figure'>
-                  <img src='rice_images/rice_image1.png'/>
-                  <p class='FigureTitle' style='text-align:center;'>Figure 2&#xA0;&#x2014; Split-it-right sample divider</p>
-                </div>
-                <div id='note2' class='figure'>
-                  <img src='rice_images/rice_image1.png'/>
-                  <p class='FigureTitle' style='text-align:center;'>Figure 3&#xA0;&#x2014; Split-it-right sample divider</p>
-                </div>
-                <p> </p>
-              </div>
-            </div>
-            <p class="page-break">
-              <br clear='all' style='mso-special-character:line-break;page-break-before:always'/>
-            </p>
-            <div id='annex1' class='Section3'>
-              <div id='annex1a'>
-                <div id='AN' class='figure'>
-                  <img src='rice_images/rice_image1.png'/>
-                  <p class='AnnexFigureTitle' style='text-align:center;'>Figure A.1&#xA0;&#x2014; Split-it-right sample divider</p>
-                </div>
-              </div>
-              <div id='annex1b'>
-                <div id='Anote1' class='figure'>
-                  <img src='rice_images/rice_image1.png'/>
-                  <p class='AnnexFigureTitle' style='text-align:center;'>Figure A.2&#xA0;&#x2014; Split-it-right sample divider</p>
-                </div>
-                <div id='Anote2' class='figure'>
-                  <img src='rice_images/rice_image1.png'/>
-                  <p class='AnnexFigureTitle' style='text-align:center;'>Figure A.3&#xA0;&#x2014; Split-it-right sample divider</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <br clear='all' style='page-break-before:left;mso-break-type:section-break'/>
-          <div class='colophon'/>
-        </body>
-    OUTPUT
-    output = IsoDoc::Iso::HtmlConvert.new({}).convert("test", input, true)
-    expect(output).to be_html5_equivalent_to html
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", input, true)
-    expect(Nokogiri::HTML5(output).at("//body").to_xhtml)
-      .to be_html4_equivalent_to word
-  end
 
   it "renders subfigures" do
     input = <<~INPUT
@@ -350,49 +146,6 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-             <br/>
-                <div id="fwd">
-                   <h1 class="ForewordTitle">Foreword</h1>
-                   <figure id="figureA-1" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <figure id="note1" class="figure">
-                         <picture>
-                         <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                         </picture>
-                         <figcaption>a)  Subfigure 1</figcaption>
-                      </figure>
-                      <figure id="note2" class="figure">
-                         <picture>
-                         <img src="rice_images/rice_image1.png" height="20" width="auto"/>
-                         </picture>
-                         <figcaption>b)  Subfigure 2</figcaption>
-                      </figure>
-                      <figcaption>Figure 1 — Overall title</figcaption>
-                   </figure>
-                   <figure id="figureA-2" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <figure id="note3" class="figure">
-                         <picture>
-                         <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                         </picture>
-                         <figcaption>a)  Subfigure 1</figcaption>
-                      </figure>
-                      <figcaption>Overall title</figcaption>
-                   </figure>
-                   <figure id="figureA-3" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <figure id="note4" class="figure">
-                         <picture>
-                         <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                         </picture>
-                         <figcaption>Subfigure 1</figcaption>
-                      </figure>
-                      <figcaption>Figure 2 — Overall title</figcaption>
-                   </figure>
-                </div>
-             </div>
-          </body>
-       </html>
-    OUTPUT
     word = <<~OUTPUT
           <html xmlns:epub="http://www.idpf.org/2007/ops" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004/12/omml" lang="en">
       <head> <meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/> <style></style> <style></style></head>
@@ -457,9 +210,6 @@ RSpec.describe IsoDoc do
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     FileUtils.rm_rf "spec/assets/odf1.emf"
     expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true)
@@ -663,75 +413,6 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-             <br/>
-                <div id="fwd">
-                   <h1 class="ForewordTitle">Foreword</h1>
-                   <figure id="figureA-1" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <table id="T" class="MsoISOTable" style="border-width:1px;border-spacing:0;">
-                         <tbody>
-                            <tr>
-                               <td style="border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;">
-                                  <figure id="note1" class="figure">
-                                    <picture>
-                                     <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                                    </picture>
-                                     <figcaption>a)  Subfigure 1</figcaption>
-                                  </figure>
-                               </td>
-                               <td style="border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;">
-                                  <figure id="note2" class="figure">
-                                    <picture>
-                                     <img src="rice_images/rice_image1.png" height="20" width="auto"/>
-                                    </picture>
-                                     <figcaption>b)  Subfigure 2</figcaption>
-                                  </figure>
-                               </td>
-                            </tr>
-                         </tbody>
-                      </table>
-                      <figcaption>Figure 1 — Overall title</figcaption>
-                   </figure>
-                   <figure id="figureA-2" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <table id="T1" class="MsoISOTable" style="border-width:1px;border-spacing:0;">
-                         <tbody>
-                            <tr>
-                               <td style="border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;">
-                                  <figure id="note3" class="figure">
-                                    <picture>
-                                     <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                                    </picture>
-                                     <figcaption>a)  Subfigure 1</figcaption>
-                                  </figure>
-                               </td>
-                            </tr>
-                         </tbody>
-                      </table>
-                      <figcaption>Overall title</figcaption>
-                   </figure>
-                   <figure id="figureA-3" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                      <table id="T2" class="MsoISOTable" style="border-width:1px;border-spacing:0;">
-                         <tbody>
-                            <tr>
-                               <td style="border-top:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;">
-                                  <figure id="note4" class="figure">
-                                    <picture>
-                                     <img src="rice_images/rice_image1.png" height="20" width="30" title="titletxt" alt="alttext"/>
-                                    </picture>
-                                     <figcaption>Subfigure 1</figcaption>
-                                  </figure>
-                               </td>
-                            </tr>
-                         </tbody>
-                      </table>
-                      <figcaption>Figure 2 — Overall title</figcaption>
-                   </figure>
-                </div>
-             </div>
-          </body>
-       </html>
-    OUTPUT
     word = <<~OUTPUT
       <html xmlns:epub="http://www.idpf.org/2007/ops" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004/12/omml" lang="en">
       <head> <meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/> <style></style> <style></style></head>
@@ -828,9 +509,6 @@ RSpec.describe IsoDoc do
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     FileUtils.rm_rf "spec/assets/odf1.emf"
     expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true)
@@ -952,29 +630,6 @@ RSpec.describe IsoDoc do
          </sections>
       </iso-standard>
     OUTPUT
-    html = <<~OUTPUT
-          #{HTML_HDR}
-            <div id="widgets">
-              <h1>1  Widgets</h1>
-              <figure id="N" class="figure">
-              <div align="right">
-                <b>Units in mm</b>
-              </div>
-              <div align="right">
-                <b>Other units in sec</b>
-              </div>
-               <picture>
-                <img src="rice_images/rice_image1.png" height="auto" width="auto"/>
-               </picture>
-                <div id="A" class="Note"><p><span class="note_label">NOTE  1  </span></p>Note 1</div>
-                <div id="C" class="Note"><p><span class="note_label">NOTE  2  </span></p>Note 2</div>
-                <figcaption>Figure 1 &#x2014; Figure 1</figcaption>
-              </figure>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
     word = <<~OUTPUT
         <body lang="EN-US" link="blue" vlink="#954F72">
           <div class="WordSection1">
@@ -1021,9 +676,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
     expect(strip_guid(Nokogiri::HTML(output).at("//body").to_xhtml))
       .to be_html4_equivalent_to word

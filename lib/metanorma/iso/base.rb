@@ -17,13 +17,15 @@ module Metanorma
         ::Metanorma::Requirements::Iso
       end
 
+      # HTML comes from the document-model engine (metanorma-core); the
+      # old IsoDoc HTML converter and its "alt" variant are removed.
       def html_converter(node)
-        IsoDoc::Iso::HtmlConvert.new(html_extract_attributes(node))
-      end
-
-      def html_converter_alt(node)
-        IsoDoc::Iso::HtmlConvert.new(html_extract_attributes(node)
-                                     .merge(alt: true))
+        Metanorma::Core::Isodoc.create(
+          :iso, presxml: false, html_engine: :document,
+                lang: node&.attr("language") || "en",
+                script: (node && html_extract_attributes(node)[:script]) ||
+                  "Latn"
+        )
       end
 
       def doc_converter(node)
@@ -96,8 +98,6 @@ module Metanorma
       def outputs(node, ret)
         File.open("#{@filename}.xml", "w:UTF-8") { |f| f.write(ret) }
         presentation_xml_converter(node).convert("#{@filename}.xml")
-        html_converter_alt(node).convert("#{@filename}.presentation.xml",
-                                         nil, false, "#{@filename}_alt.html")
         html_converter(node).convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.html")
         doc_converter(node).convert("#{@filename}.presentation.xml",

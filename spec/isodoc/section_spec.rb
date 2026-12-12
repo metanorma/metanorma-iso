@@ -537,102 +537,6 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    html = <<~OUTPUT
-      #{HTML_HDR}
-            <br/>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <p id="A">This is a preamble</p>
-            </div>
-            <br/>
-            <div class="Section3" id="B">
-              <h1 class="IntroTitle">Introduction</h1>
-              <div id="C">
-                <h2>0.1&#160; Introduction Subsection</h2>
-              </div>
-              <p>This is patent boilerplate</p>
-            </div>
-            <div id="D">
-              <h1>1&#160; Scope</h1>
-              <p id="E">Text</p>
-            </div>
-            <div>
-              <h1>2&#160; Normative References</h1>
-            </div>
-            <div id="H">
-              <h1>3&#160; Terms, Definitions, Symbols and Abbreviated Terms</h1>
-              <div id="I">
-                <h2>3.1&#160; Normal Terms</h2>
-                <p class="TermNum" id="J">3.1.1</p>
-                <p class="Terms" style="text-align:left;"><b><dfn>Term2</dfn></b></p>
-              </div>
-              <div id="K">
-                <h2>3.2  Symbols</h2>
-                <div class="figdl">
-                <dl>
-                  <dt>
-                    <p>Symbol</p>
-                  </dt>
-                  <dd>Definition</dd>
-                </dl>
-                </div>
-              </div>
-            </div>
-            <div class="Symbols" id="L">
-            <h1>4  Symbols</h1>
-              <div class="figdl">
-              <dl>
-                <dt>
-                  <p>Symbol</p>
-                </dt>
-                <dd>Definition</dd>
-              </dl>
-              </div>
-            </div>
-            <div id="M">
-              <h1>5&#160; Clause 4</h1>
-              <div id="N">
-                <h2>5.1&#160; Introduction</h2>
-              </div>
-              <div id="O">
-                <h2>5.2&#160; Clause 4.2</h2>
-              </div>
-            </div>
-            <br/>
-            <div class="Section3" id="P">
-              <h1 class="Annex"><b>Annex A</b><br/><span class="obligation">(normative)</span><br/><br/><b>Annex</b></h1>
-                <p style="display:none;" class="variant-title-toc">Annex A  Annex</p>
-              <div id="Q">
-                <h2>A.1&#160; Annex A.1</h2>
-                <div id="Q1">
-                  <h3>A.1.1&#160; Annex A.1a</h3>
-                </div>
-              </div>
-              <div id="Q2">
-                <h2>Appendix 1&#160; An Appendix</h2>
-                <div id="Q2a">
-                  <h3>Appendix 1.1&#160; Appendix subclause</h3>
-                  <div id="Q2b">
-                     <h4>Appendix 1.1.1  Appendix subsubclause</h4>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h2 class="Section3">A.2&#160; Annex Bibliography</h2>
-              </div>
-            </div>
-            <br/>
-            <div>
-              <h1 class="Section3">Bibliography</h1>
-              <div>
-                <h2 class="Section3">Bibliography Subsection</h2>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
-
     word = <<~OUTPUT
         <body lang="EN-US" link="blue" vlink="#954F72">
           <div class="WordSection1">
@@ -764,9 +668,6 @@ RSpec.describe IsoDoc do
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
     expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
       .convert("test", pres_output, true)
       .sub(/^.*<body /m, "<body ").sub(%r{</body>.*$}m, "</body>")))
@@ -964,79 +865,11 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    html = <<~OUTPUT
-      <html xmlns:epub='http://www.idpf.org/2007/ops' lang='en'>
-        <head/>
-        <body lang='en'>
-          <div class='title-section'>
-            <p>&#160;</p>
-          </div>
-          <br/>
-          <div class='prefatory-section'>
-            <p>&#160;</p>
-          </div>
-          <br/>
-          <div class='main-section'>
-                <br/>
-      <div class="TOC" id="_">
-        <h1 class="IntroTitle">Contents</h1>
-      </div>
-            <div id='D'>
-              <h1>1&#160; Scope</h1>
-              <div id='D1'>
-                <h2>1.1&#160; Scope 1</h2>
-              </div>
-              <div id='D2'>
-                <span class='zzMoveToFollowing inline-header'>
-                  <b>1.2&#160; </b>
-                </span>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
-  end
-
-  it "processes simple terms & definitions" do
-    input = <<~INPUT
-      <iso-standard xmlns="http://riboseinc.com/isoxml">
-        <preface> <clause type="toc" id="_" displayorder="1">#{' '}
-        <fmt-title id="_" depth="1">Contents</fmt-title>#{' '}
-        </clause>#{' '}
-        </preface>
-        <sections>
-          <terms id="H" obligation="normative" displayorder="2">
-            <fmt-title id="_">Terms, Definitions, Symbols and Abbreviated Terms</fmt-title>
-            <term id="J">
-              <fmt-name id="_">1.1</fmt-name>
-              <fmt-preferred><p>Term2</p></fmt-preferred>
-            </term>
-          </terms>
-        </sections>
-      </iso-standard>
-    INPUT
-    output = <<~OUTPUT
-      #{HTML_HDR}
-            <div id="H">
-              <h1>Terms, Definitions, Symbols and Abbreviated Terms</h1>
-              <p class="TermNum" id="J">1.1</p>
-              <p class="Terms" style="text-align:left;">Term2</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
-    expect(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", input, true)).to be_html5_equivalent_to output
   end
 
   it "processes multiple terms & definitions sections" do
@@ -1162,34 +995,6 @@ RSpec.describe IsoDoc do
            </sections>
         </metanorma>
     OUTPUT
-    output = <<~OUTPUT
-         <body lang="en">
-            <div class="title-section">
-               <p> </p>
-            </div>
-            <br/>
-            <div class="prefatory-section">
-               <p> </p>
-            </div>
-            <br/>
-            <div class="main-section">
-               <br/>
-               <div id="_" class="TOC">
-                  <h1 class="IntroTitle">Contents</h1>
-               </div>
-               <div id="A">
-                  <h1>1  Terms and definitions</h1>
-                  <p id="A1">No terms and definitions are listed in this document.</p>
-               </div>
-               <div id="B">
-                  <h1>2  Clause</h1>
-               </div>
-               <div id="C">
-                  <h1>3  More terms</h1>
-               </div>
-            </div>
-         </body>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
@@ -1199,52 +1004,6 @@ RSpec.describe IsoDoc do
     xml.at("//xmlns:metanorma-extension")&.remove
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to presxml
-    xml = Nokogiri::HTML5(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true))
-    xml.at("//div[@class = 'authority']")&.remove
-    xml = xml.at("//body")
-    expect(strip_guid(xml.to_xhtml))
-      .to be_html5_equivalent_to output
-  end
-
-  it "processes inline section headers" do
-    output = IsoDoc::Iso::HtmlConvert.new({}).convert("test", <<~INPUT, true)
-      <iso-standard xmlns="http://riboseinc.com/isoxml">
-        <preface>#{' '}
-        <clause type="toc" id="_" displayorder="1">#{' '}
-        <fmt-title id="_" depth="1">Contents</fmt-title>#{' '}
-        </clause>#{' '}
-        </preface>
-        <sections>
-          <clause id="M" inline-header="false" obligation="normative" displayorder="2">
-            <fmt-title id="_">Clause 4</fmt-title>
-            <clause id="N" inline-header="false" obligation="normative">
-              <fmt-title id="_">Introduction</fmt-title>
-            </clause>
-            <clause id="O" inline-header="true" obligation="normative">
-              <fmt-title id="_">Clause 4.2</fmt-title>
-              <p>Hello</p>
-            </clause>
-          </clause>
-        </sections>
-      </iso-standard>
-    INPUT
-    expect(output).to be_html5_equivalent_to <<~"OUTPUT"
-      #{HTML_HDR}
-            <div id="M">
-              <h1>Clause 4</h1>
-              <div id="N">
-                <h2>Introduction</h2>
-              </div>
-              <div id="O">
-                <span class="zzMoveToFollowing inline-header"><b>Clause 4.2&#160; </b></span>
-                <p>Hello</p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
   end
 
   it "adds colophon to published standard (Word)" do
@@ -1357,16 +1116,6 @@ RSpec.describe IsoDoc do
          </sections>
        </iso-standard>
     INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-                   <p class="zzSTDTitle1"><span class="boldtitle">Introduction — Main Title — Title — </span><span class="nonboldtitle">Part 1:</span><span class="boldtitle">Title Part</span></p>
-             <div id="A">
-               <h1>1</h1>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
@@ -1376,9 +1125,6 @@ RSpec.describe IsoDoc do
     xml.at("//xmlns:metanorma-extension")&.remove
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
   end
 
   it "processes middle title, complementary" do
@@ -1428,16 +1174,6 @@ RSpec.describe IsoDoc do
          </sections>
        </iso-standard>
     INPUT
-    html = <<~OUTPUT
-      #{HTML_HDR}
-                   <p class="zzSTDTitle1"><span class="boldtitle">Main Title — Title — </span><span class="boldtitle">Title Complement</span></p>
-             <div id="A">
-               <h1>1</h1>
-             </div>
-           </div>
-         </body>
-       </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
@@ -1447,9 +1183,6 @@ RSpec.describe IsoDoc do
     xml.at("//xmlns:metanorma-extension")&.remove
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to html
   end
 
   it "generates an index in English" do
@@ -1687,82 +1420,6 @@ RSpec.describe IsoDoc do
          </indexsect>
       </iso-standard>
     OUTPUT
-    html = <<~OUTPUT
-      <html lang='en'>
-        <head/>
-        <body lang='en'>
-          <div class='title-section'>
-            <p>&#160;</p>
-          </div>
-          <br/>
-          <div class='prefatory-section'>
-            <p>&#160;</p>
-          </div>
-          <br/>
-          <div class='main-section'>
-            <br/>
-            <div class="TOC" id="_">
-              <h1 class="IntroTitle">Contents</h1>
-            </div>
-            <div id='A'>
-              <h1>1</h1>
-              <p>A</p>
-              <a id='_'></a>
-              <a id='_'></a>
-              <a id='_'></a>
-              <a id='_'></a>
-              <a id='_'></a>
-              <div id='B'>
-                <span class='zzMoveToFollowing inline-header'>
-                  <b>1.1&#160; </b>
-                </span>
-                <p>B</p>
-                <a id='_'></a>
-                <a id='_'></a>
-                <a id='_'></a>
-                <a id='_'></a>
-              </div>
-            </div>
-            <div id="_">
-              <h1>Index</h1>
-              <div class="ul_wrap">
-                <ul>
-                  <li id="_"><i>Dasein</i>, see <i>Eman</i>cipation, être</li>
-                  <li id="_">élongé,  <a href="#_">Clause 1</a></li>
-                  <li id="_"><i>Eman</i>cipation,  <a href="#_">Clause 1</a>, <a href="#_">1.1</a>
-                    <div class="ul_wrap">
-                      <ul>
-                        <li id="_">dans la France,  <a href="#_">Clause 1</a>
-                          <div class="ul_wrap">
-                            <ul>
-                              <li id="_">à Paris,  <a href="#_">1.1</a></li>
-                              <li id="_">en Bretagne,  <a href="#_">Clause 1</a></li>
-                            </ul>
-                          </div>
-                        </li>
-                        <li id="_">dans les États-Unis,  <a href="#_">1.1</a></li>
-                      </ul>
-                    </div>
-                  </li>
-                  <li id="_">être<div class="ul_wrap">
-                      <ul>
-                        <li id="_">Husserl, see zebra, see also <i>Eman</i>cipation, zebra<div class="ul_wrap">
-                            <ul>
-                              <li id="_">en allemand,  <a href="#_">Clause 1</a></li>
-                            </ul>
-                          </div>
-                        </li>
-                      </ul>
-                    </div>
-                  </li>
-                  <li id="_">zebra,  <a href="#_">1.1</a></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    OUTPUT
     doc = <<~DOC
         <div class="index">
               <div class="ul_wrap">
@@ -1787,9 +1444,6 @@ RSpec.describe IsoDoc do
     expect(strip_guid(pres_output
       .gsub(%r{<localized-strings>.*</localized-strings>}m, "")))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_xml_equivalent_to html
     FileUtils.rm_f("test.doc")
     IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, false)
     expect(File.exist?("test.doc")).to be true
