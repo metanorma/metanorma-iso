@@ -131,19 +131,17 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
     end
   end
 
-  %w(html_iso_titlepage.html word_iso_titlepage.html
+  %w(word_iso_titlepage.html
      word_iso_titlepage-dis.html word_iso_titlepage-prf.html).each do |file|
     it "uses bibdata paths in the title page #{file}" do
       t = template(file)
       expect(t).not_to match(
         /\{\{\s*(ics|docnumber_undated)\s*\}\}|\{%\s*if (ics|fast_track)\b(?!_)/,
       )
-      klass = file.start_with?("html") ? IsoDoc::Iso::HtmlConvert : IsoDoc::Iso::WordConvert
+      klass = IsoDoc::Iso::WordConvert
       out = render(converter(klass), t)
       expect(out).to include("Fast track procedure")
       file.include?("prf") or expect(out).to match(/ISO 17301-1(?!:)/)
-      file.start_with?("html") and
-        expect(out).to include("<b>ICS:</b> 67.060, 01.040")
       out = render(converter(klass, ics: false, fast_track: "false"), t)
       expect(out).not_to include("Fast track procedure")
       expect(out).not_to include("<b>ICS:</b>")

@@ -29,7 +29,6 @@ RSpec.describe Metanorma::Iso do
     OUTPUT
     expect(strip_guid(Asciidoctor.convert(input, *OPTIONS)))
       .to be_xml_equivalent_to strip_guid(output)
-    expect(File.exist?("test_alt.html")).to be true
     expect(File.exist?("test.html")).to be true
     expect(File.exist?("test.doc")).to be true
     expect(File.exist?("test.pdf")).to be true

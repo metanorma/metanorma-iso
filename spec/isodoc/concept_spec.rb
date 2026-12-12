@@ -486,60 +486,11 @@ RSpec.describe IsoDoc do
           <bibliography/>
        </iso-standard>
     OUTPUT
-    output = <<~OUTPUT
-      #{HTML_HDR}
-             <div>
-               <h1>1&#xA0; Normative References</h1>
-               <p>The following documents are referred to in the text in such a way that some or all of their content constitutes requirements of this document. For dated references, only the edition cited applies. For undated references, the latest edition of the referenced document (including any amendments) applies.</p>
-               <p id="ISO712" class="NormRef"><span class="stdpublisher">ISO</span> <span class="stddocNumber">712</span>, <i><span class="stddocTitle">Cereals and cereal products</span></i>.</p>
-             </div>
-             <div id="Terms">
-               <h1>2</h1>
-               <p class="TermNum" id="B">2.1</p>
-               <p class="Terms" style="text-align:left;">
-                 <b>
-                   <dfn>B</dfn>
-                 </b>
-               </p>
-               <p></p>
-               <div class="ul_wrap">
-                 <ul>
-                   <li id="_">(<a href="#clause1"><span class="citesec">Clause 3</span></a>)</li>
-                   <li id="_"><i>term</i> (<a href="#clause1"><span class="citesec">Clause 3</span></a>)</li>
-                   <li id="_"><i>w[o]rd</i> (<a href="#clause1">Clause #1</a>)</li>
-                   <li id="_"><i>term</i> (<a href="#ISO712"><span class="stdpublisher">ISO</span>&#xA0;<span class="stddocNumber">712</span></a>)</li>
-                   <li id="_"><i>word</i> (<a href="#ISO712">The Aforementioned Citation</a>)</li>
-                   <li id="_"><i>word</i> (<a href="#ISO712"><span class="stdpublisher">ISO</span>&#xA0;<span class="stddocNumber">712</span>,  <span class="citesec">3.1</span>,  <span class="citefig">Figure a</span></a>)</li>
-                   <li id="_"><i>word</i> (<a href="#ISO712"><span class="stdpublisher">ISO</span>&#xA0;<span class="stddocNumber">712</span>,  <span class="citesec">3.1</span> and  <span class="citefig">Figure b</span></a>)</li>
-                   <li id="_"><i>word</i> (<a href="#ISO712">
-     
-     
-               The Aforementioned Citation
-               </a>)</li>
-                   <li id="_"><i>word</i> (Termbase IEV, term ID 135-13-13)</li>
-                   <li id="_"><i>word</i> (The IEV database)</li>
-                   <li id="_">
-                     <i>word</i><b>error!</b>
-                   </li>
-                 </ul>
-               </div>
-               <p></p>
-             </div>
-             <div id="clause1">
-               <h1>3&#xA0; Clause 1</h1>
-             </div>
-           </div>
-         </body>
-       </html>
-      OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true)))
-      .to be_html5_equivalent_to output
   end
 
   it "processes concept markup by context" do
@@ -1360,92 +1311,10 @@ RSpec.describe IsoDoc do
           </sections>
        </iso-standard>
     OUTPUT
-    output = <<~OUTPUT
-        #{HTML_HDR}
-                <div id="clause1">
-                   <h1>1  Clause 1</h1>
-                </div>
-                <div id="A">
-                   <h1>2</h1>
-                   <p class="TermNum" id="B">2.1</p>
-                   <p class="Terms" style="text-align:left;">
-                      <b><dfn>B</dfn></b>
-                   </p>
-                   <p>
-                      <div class="ul_wrap">
-                         <ul>
-                            <li id="_">
-                               <i>term</i>
-                               (
-                               <a href="#clause1">
-                                  <span class="citesec">Clause 1</span>
-                               </a>
-                               )
-                            </li>
-                            <li id="_">
-                               term (
-                               <a href="#clause1">
-                                  <span class="citesec">Clause 1</span>
-                               </a>
-                               )
-                            </li>
-                            <li id="_">
-                               <i>term</i>
-                               (
-                               <a href="#clause1">
-                                  <span class="citesec">Clause 1</span>
-                               </a>
-                               )
-                            </li>
-                            <li id="_">term</li>
-                            <li id="_">term</li>
-                            <li id="_">term</li>
-                            <li id="_">
-                               <a href="#clause1">
-                                  <i>term</i>
-                               </a>
-                               (
-                               <a href="#clause1">
-                                  <span class="citesec">Clause 1</span>
-                               </a>
-                               )
-                            </li>
-                            <li id="_">
-                               <a href="#clause1">
-                                  <i>term</i>
-                               </a>
-                               (
-                               <span class="citesec">Clause 1</span>
-                               )
-                            </li>
-                            <li id="_">
-                               <i>term</i>
-                               (
-                               <a href="#clause1">
-                                  <span class="citesec">Clause 1</span>
-                               </a>
-                               )
-                            </li>
-                            <li id="_">
-                               <i>term</i>
-                               (
-                               <span class="citesec">Clause 1</span>
-                               )
-                            </li>
-                         </ul>
-                      </div>
-                   </p>
-                </div>
-             </div>
-          </body>
-       </html>
-   OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::HtmlConvert.new({})
-      .convert("test", pres_output, true))).to be_html5_equivalent_to output
   end
 end

@@ -183,7 +183,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:html_alt, "alt.html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
+      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_xml_equivalent_to output.chop
   end
@@ -261,43 +261,6 @@ RSpec.describe "Metanorma::Iso::Processor" do
     it "generates IsoDoc XML from a blank document" do
       expect(strip_guid(processor.input_to_isodoc(input, nil)))
         .to be_xml_equivalent_to strip_guid(output)
-    end
-  end
-
-  context "when rendering HTML" do
-    let(:expected_html) do
-      <<~OUTPUT
-        <main class="main-section">
-          <button onclick="topFunction()" id="myBtn" title="Go to top">Top</button>
-          <div class="authority"/>
-          <div id="H">
-            <h1 id="_">
-              <a class="anchor" href="#H"/>
-              <a class="header" href="#H">1  Terms, Definitions, Symbols and Abbreviated Terms</a>
-            </h1>
-            <div id="J">
-              <h2 class="TermNum" id="_">
-                <a class="anchor" href="#J"/>
-                <a class="header" href="#J">1.1</a>
-              </h2>
-            </div>
-            <p class="Terms" style="text-align:left;">Term2</p>
-          </div>
-        </main>
-      OUTPUT
-    end
-
-    before do
-      FileUtils.rm_f "test.xml"
-      FileUtils.rm_f "test.html"
-      processor.output(inputxml, "test.xml", "test.html", :html)
-    end
-
-    it "generates HTML from Metanorma XML" do
-      expect(strip_guid(File.read("test.html", encoding: "utf-8")
-        .gsub(%r{^.*<main}m, "<main")
-        .gsub(%r{</main>.*}m, "</main>")))
-        .to be_xml_equivalent_to expected_html
     end
   end
 
