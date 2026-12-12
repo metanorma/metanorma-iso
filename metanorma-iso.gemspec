@@ -38,7 +38,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "html2doc", "~> 1.12.0"
   spec.add_dependency "isodoc", "~> 3.7.46", ">= 3.7.21"
   spec.add_dependency "isodoc-i18n"
-  spec.add_dependency "lutaml-model", "~> 0.8.217"
+  # The lutaml umbrella carries lutaml-model 0.12.x (the 0.8 line is retired).
+  spec.add_dependency "lutaml", "~> 0.12.0"
   spec.add_dependency "metanorma-core"
   spec.add_dependency "metanorma-document", "~> 0.5.21"
   spec.add_dependency "metanorma-mirror", "~> 1.0"
