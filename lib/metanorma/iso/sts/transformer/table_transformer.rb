@@ -23,6 +23,7 @@ module Metanorma
             specific_use ||= "unnumbered" if source_table.unnumbered
             attrs = {}
             attrs[:id] = id || source_id_of(source_table)
+            id_generator.register_anchor(source_table, attrs[:id]) if attrs[:id]
             attrs[:content_type] = content_type if content_type
             attrs[:specific_use] = specific_use if specific_use
             label = table_label(source_table)
@@ -37,22 +38,9 @@ module Metanorma
           private
 
           def source_id_of(source_table)
-            anchor = source_anchor(source_table)
-            return anchor if anchor
-
             return nil unless source_table.id
 
             source_table.id
-          end
-
-          # Xref targets address the table by its semantic anchor
-          # (<<tab3>> → <xref target="tab3"/>); emitting the uuid id
-          # would leave those IDREFs dangling (XSD 1.0 C.4 integrity —
-          # leptris enforces it, libxml2 does not).
-          def source_anchor(source_table)
-            return "" unless source_table.class.attributes.key?(:anchor)
-
-            source_table.anchor.to_s.strip
           end
 
           # "Table 2" from the presentation XML autonum attribute; a legacy
