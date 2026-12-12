@@ -36,7 +36,10 @@ Gem::Specification.new do |spec|
   spec.add_dependency "base_convert"
   spec.add_dependency "htmlentities"
   spec.add_dependency "html2doc", "~> 1.12.0"
-  spec.add_dependency "metanorma", "~> 3.0"
+  spec.add_dependency "metanorma", "~> 3.0.1"
+  spec.add_dependency "metanorma-plugin-glossarist", "~> 0.5"
+  spec.add_dependency "metanorma-plugin-lutaml", "~> 0.7", ">= 0.7.74"
+  spec.add_dependency "metanorma-plugin-plantuml", "~> 1.0.0"
   spec.add_dependency "isodoc-i18n"
   # The lutaml umbrella carries lutaml-model 0.12.x (the 0.8 line is retired).
   spec.add_dependency "lutaml", "~> 0.12.0"
