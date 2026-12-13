@@ -114,11 +114,6 @@ RSpec.describe "text_pattern shadow parity (issue #1732)" do
       ["acronyms", clause.call("two ISO's and 3 IEC's."), 2],
       ["correct", clause.call("In the 1990s."), 0],
     ],
-    ["ISO_71", "StyleAssureEnsureRule"] => [
-      ["that and noun", clause.call("It assures that it works with assured quality."), 2],
-      ["object", clause.call("Assure the accuracy and assure the users."), 1],
-      ["person", clause.call("Assure the customers."), 0],
-    ],
     ["ISO_77", "StyleContractionsRule"] => [
       ["contractions", clause.call("It's here and we can't go, don't."), 3],
       ["full", clause.call("It is here."), 0],
@@ -238,6 +233,15 @@ RSpec.describe "text_pattern shadow parity (issue #1732)" do
 
   it "has the accepted engine loaded" do
     expect(catalog.available?).to be(true)
+  end
+
+  it "keeps ISO_71 on the legacy implementation pending assure-object engine support" do
+    expect(catalog.shadow_rule_set.rules.map(&:code)).not_to include("ISO_71")
+  end
+
+  it "retains the ISO_71 code registration" do
+    registration = catalog.registrations.find { |entry| entry["code"] == "ISO_71" }
+    expect(registration.fetch("implementation")).to eq("code")
   end
 
   it "loads every shadow rule with a retained class of the same code" do

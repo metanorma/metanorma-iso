@@ -6,6 +6,39 @@ RSpec.describe "declarative section sequence on real ISO models" do
   let(:validation) { Metanorma::Iso::Validation }
   let(:klass) { validation::Rules::SectionSequenceRule }
 
+  describe "document type exemptions" do
+    let(:xml) do
+      <<~XML
+        <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+          <bibdata><docidentifier>ISO 1</docidentifier><ext><doctype>#{doctype}</doctype></ext></bibdata>
+          <sections><clause id="c"><title>Changes</title><p>Text.</p></clause></sections>
+        </metanorma>
+      XML
+    end
+    let(:codes) do
+      profile = validation::Profile.new(name: "sequence-scope", only_codes: %w[ISO_28 ISO_29])
+      validation::ModelValidator.run(xml, log: nil, profile: profile).issues.map(&:code)
+    end
+
+    context "with an international standard" do
+      let(:doctype) { "international-standard" }
+
+      it "requires the section sequence and scope" do
+        expect(codes).to include("ISO_28", "ISO_29")
+      end
+    end
+
+    %w[amendment technical-corrigendum].each do |document_type|
+      context "with a #{document_type}" do
+        let(:doctype) { document_type }
+
+        it "omits sequence and scope findings" do
+          expect(codes).to be_empty
+        end
+      end
+    end
+  end
+
   def context_for(body, vocab: false, adapter: :leptris)
     xml = <<~XML
       <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">

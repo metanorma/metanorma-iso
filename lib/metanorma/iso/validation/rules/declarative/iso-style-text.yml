@@ -285,34 +285,8 @@ rules:
       pattern: '(?:\b\d+|\b(?:two|three|four|five|six|seven|eight|nine|ten))\s+([A-Z]{2,}''s)\b'
       message: "style: '%s' (do not form plurals with the apostrophe)"
     params: [{value: message}]
-  # StyleAssureEnsureRule
-  - id: iso.style.assure-that
-    code: ISO_71
-    context: //m:p[parent::*[self::m:clause or self::m:annex or self::m:appendix or self::m:li or self::m:admonition or self::m:example or self::m:quote or self::m:definitions or self::m:foreword or self::m:introduction or self::m:abstract]]
-    check: text_pattern
-    args:
-      pattern: '\bassure[ds]?\s+that\b'
-      flags: i
-      message: "style: '%s' (use 'ensure that' for clauses)"
-    params: [{value: message}]
-  - id: iso.style.assured-noun
-    code: ISO_71
-    context: //m:p[parent::*[self::m:clause or self::m:annex or self::m:appendix or self::m:li or self::m:admonition or self::m:example or self::m:quote or self::m:definitions or self::m:foreword or self::m:introduction or self::m:abstract]]
-    check: text_pattern
-    args:
-      pattern: '\bassured\s+(?:data|quality|accuracy|results?|performance|values?|operation|compliance)\b'
-      flags: i
-      message: "style: '%s' (use 'ensure' for things)"
-    params: [{value: message}]
-  - id: iso.style.assure-object
-    code: ISO_71
-    context: //m:p[parent::*[self::m:clause or self::m:annex or self::m:appendix or self::m:li or self::m:admonition or self::m:example or self::m:quote or self::m:definitions or self::m:foreword or self::m:introduction or self::m:abstract]]
-    check: text_pattern
-    args:
-      pattern: '\bassure[ds]?\s+(?:the|a|an)\s+(?!(?:user|users|reader|readers|customer|customers|client|clients|person|persons|people|operator|operators|installer|installers|manufacturer|manufacturers|supplier|suppliers|purchaser|purchasers|buyer|buyers|owner|owners|everyone|anyone|somebody|staff|personnel|team|committees|committee|member|members|delegate|delegates|authority|authorities|regulator|regulators|public|consumer|consumers|subscriber|subscribers)\b)[a-z]+\b'
-      flags: i
-      message: "style: 'assure' with a thing as its object '%s' (use 'ensure')"
-    params: [{value: message}]
+  # ISO_71 stays legacy-only until the engine preserves duplicate findings
+  # with first-match messages for assure-object.
   # StyleContractionsRule
   - id: iso.style.contractions
     code: ISO_77
