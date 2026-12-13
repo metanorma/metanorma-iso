@@ -535,6 +535,12 @@ module Metanorma
 
           section_id = safe_attr(section, :id)
           title_content = render_mixed_inline(title_element)
+          if safe_attr(section, :inline_header) == true
+            return render_liquid("_inline_span.html.liquid",
+                                 attrs: ' class="inline-header"',
+                                 content: "<b>#{title_content}</b>")
+          end
+
           register_toc_entry(id: section_id, level: level,
                              text: extract_plain_text(title_element))
 
