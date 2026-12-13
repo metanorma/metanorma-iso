@@ -13,6 +13,7 @@ module IsoDoc
         autoload :FrontMatter, "isodoc/iso/docx/importer/front_matter"
         autoload :Table, "isodoc/iso/docx/importer/table"
         autoload :Defects, "isodoc/iso/docx/importer/defects"
+        autoload :Revisions, "isodoc/iso/docx/importer/revisions"
 
         # Known OSD content defects are logged to +log+, never fixed.
         attr_reader :log
@@ -24,9 +25,12 @@ module IsoDoc
         def import(path)
           reader = Reader.new(path)
           document = FrontMatter.new(reader).build
-          sections = Table.new(reader).build
+          table = Table.new(reader)
+          sections = table.build
           document.sections = sections if sections
+          # Defect checks use the accepted text before revisions become inline marks.
           Defects.new(reader, log).check(document)
+          Revisions.new(reader).attach(document, table.revision_cells)
         end
       end
     end

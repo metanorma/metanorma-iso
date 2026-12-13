@@ -10,9 +10,12 @@ module IsoDoc
           Tables = Components::Tables
           Sections = Metanorma::Iso::Document::Sections
 
+          attr_reader :revision_cells
+
           def initialize(reader)
             @reader = reader
             @body = reader.body
+            @revision_cells = []
           end
 
           def build
@@ -87,7 +90,9 @@ module IsoDoc
 
           def cells(row, type)
             row_cells(row).map do |cell|
-              type.new(colspan: cell.properties&.grid_span&.value, text: [cell_text(cell)])
+              target = type.new(colspan: cell.properties&.grid_span&.value, text: [cell_text(cell)])
+              @revision_cells << [cell, target]
+              target
             end
           end
 
