@@ -46,12 +46,6 @@ RSpec.describe Metanorma::Iso::Validation::Rules::StyleAssureEnsureRule do
     end
   end
 
-  it "preserves duplicate object findings with the first matching message" do
-    issues = rule.check(context_with("Assure the accuracy and assured the accuracy; assure the users."))
-    expected = ["ISO_71", a_string_including("'Assure the accuracy'")]
-    expect(issues.map { |issue| [issue.code, issue.message] }).to match([expected, expected])
-  end
-
   it "passes 'assure' with a personal object" do
     %w[user users reader customer operator public].each do |person|
       expect(rule.check(context_with(

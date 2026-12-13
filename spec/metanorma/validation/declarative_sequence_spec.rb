@@ -24,7 +24,7 @@ RSpec.describe "declarative section sequence on real ISO models" do
       let(:doctype) { "international-standard" }
 
       it "requires the section sequence and scope" do
-        expect(codes).to include("ISO_28", "ISO_29")
+        expect(codes).to include("ISO_28", "ISO_29", "ISO_32", "ISO_36")
       end
     end
 

@@ -682,7 +682,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       Might I trouble you?
     INPUT
-    expect(errors1).to include("ambiguous modal verb")
+    expect(errors1).to include("may contain ambiguous provision")
 
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -690,7 +690,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       I won't trouble you.
     INPUT
-    expect(errors2).not_to include("ambiguous modal verb")
+    expect(errors2).not_to include("may contain ambiguous provision")
 
     errors3 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -708,7 +708,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       Cyber-security is important
     INPUT
-    expect(errors1).to include("use 'cybersecurity'")
+    expect(errors1).to include("dispreferred spelling")
 
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -725,7 +725,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       This is not a suite of standards, but a series.
     INPUT
-    expect(errors3).not_to include("use 'cybersecurity'")
+    expect(errors3).not_to include("dispreferred spelling")
   end
 
   # ISO House Style 2026-08, Referencing > Cross-references to an unnumbered
