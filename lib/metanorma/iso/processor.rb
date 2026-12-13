@@ -72,14 +72,7 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
-          fonts = { body: options[:bodyfont], header: options[:headerfont],
-                    monospace: options[:monospacefont] }.compact
-          Metanorma::Core::Isodoc.create(
-            :iso, presxml: false, html_engine: :document,
-                  lang: options[:language] || "en",
-                  script: options[:script] || "Latn",
-                  fonts: fonts.empty? ? nil : fonts
-          ).convert(inname, isodoc_node, nil, outname)
+          output_html(isodoc_node, inname, outname, options)
         when :doc
           # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
           # isodoc WordConvert (MHTML) chain through the transition; the
@@ -116,6 +109,17 @@ module Metanorma
       end
 
       private
+
+      def output_html(isodoc_node, inname, outname, options)
+        fonts = { body: options[:bodyfont], header: options[:headerfont],
+                  monospace: options[:monospacefont] }.compact
+        Metanorma::Core::Isodoc.create(
+          :iso, presxml: false, html_engine: :document,
+                lang: options[:language] || "en",
+                script: options[:script] || "Latn",
+                fonts: fonts.empty? ? nil : fonts
+        ).convert(inname, isodoc_node, nil, outname)
+      end
 
       def output_word(isodoc_node, inname, outname, options)
         # DOCX rollout ladder (metanorma-iso#1728): the uniword adapter is
