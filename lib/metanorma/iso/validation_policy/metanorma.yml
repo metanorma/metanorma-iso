@@ -238,8 +238,6 @@ rules:
     severity: error
   ISO_129:
     severity: error
-  ISO_8:
-    severity: error
   ISO_130:
     severity: error
   ISO_131:
