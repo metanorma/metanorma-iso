@@ -51,7 +51,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "omml", "~> 0.2.11"
   spec.add_dependency "plurimath"
   spec.add_dependency "pubid", "~> 2.0.3"
-  spec.add_dependency "relaton", "~> 3.1.30"
+  # 3.1.52: the refined inherited-kind composition and the #813 access-date
+  # restoration the reconciled relaton_render_spec goldens pin
+  spec.add_dependency "relaton", "~> 3.1.30", ">= 3.1.52"
   spec.add_dependency "rubyzip"
   spec.add_dependency "sts", "~> 0.6.15"
   spec.add_dependency "thor"

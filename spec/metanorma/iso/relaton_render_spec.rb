@@ -195,7 +195,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>RAMSEY, J. K. and W. C. MCGREW. Object play in great apes: Studies in nature and captivity. <em>The nature of play: Great apes and humans</em> (eds. Pellegrini, A. D. and P. K. Smith). Third edition. New York, NY: Guilford Press. 2005. pp. 89–112. [viewed: September 3, 2019]</formattedref>
+      <formattedref>RAMSEY, J. K. and W. C. MCGREW. Object play in great apes: Studies in nature and captivity. PELLEGRINI, A. D. and P. K. SMITH (eds.). <em>The nature of play: Great apes and humans</em>. 2005. pp. 89–112. [viewed: September 3, 2019]</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
@@ -281,7 +281,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>ALUFFI, P., D. ANDERSON, M. HERING, M. MUSTAŢĂ and S. PAYNE. (eds.) Facets of Algebraic Geometry: A Collection in Honor of William Fulton's 80th Birthday. <em>London Mathematical Society Lecture Note Series</em> (N.S.). 2022, vol. 1 no. 7, pp. 89–112</formattedref>
+      <formattedref>ALUFFI, P., D. ANDERSON, M. HERING, M. MUSTAŢĂ and S. PAYNE. (eds.) Facets of Algebraic Geometry: A Collection in Honor of William Fulton's 80th Birthday. <em>London Mathematical Society Lecture Note Series</em> (N.S.). 2022, vol. 1, no. 7, pp. 89–112</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
@@ -310,7 +310,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>RIBOSE INC. <em>metanorma-standoc</em>. Version 1.3.1. 2019. Available at: <span class='biburl'><fmt-link target='https://github.com/metanorma/metanorma-standoc'>https://github.com/metanorma/metanorma-standoc</fmt-link></span></formattedref>
+      <formattedref>RIBOSE INC. <em>metanorma-standoc</em>. Version 1.3.1. 2019. Available at: <span class='biburl'><fmt-link target='https://github.com/metanorma/metanorma-standoc'>https://github.com/metanorma/metanorma-standoc</fmt-link></span>.</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
@@ -552,7 +552,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>PORTES, A. and R. G. RUMBAUT. <em>Children of Immigrants. Longitudinal Sudy (CILS) 1991–2006 ICPSR20520</em>. Version 2. Dataset. 2012. Available at: <span class='biburl'><fmt-link target='https://doi.org/10.3886/ICPSR20520.v2'>https://doi.org/10.3886/ICPSR20520.v2</fmt-link></span>. 501 GB. [viewed: May 6, 2018]</formattedref>
+      <formattedref>PORTES, A. and R. G. RUMBAUT. <em>Children of Immigrants. Longitudinal Sudy (CILS) 1991–2006 ICPSR20520</em>. Version 2. [dataset]. 2012. Available at: <span class='biburl'><fmt-link target='https://doi.org/10.3886/ICPSR20520.v2'>https://doi.org/10.3886/ICPSR20520.v2</fmt-link></span>. 501 GB.</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
@@ -619,7 +619,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>JENKINS and J. RUOSTEKOSKI. <em>Controlled manipulation of light by cooperativeresponse of atoms in an optical lattice</em>. Preprint. 2012. Available at: <span class='biburl'><fmt-link target='https://eprints.soton.ac.uk/338797/'>https://eprints.soton.ac.uk/338797/</fmt-link></span>. [viewed: June 24, 2020]</formattedref>
+      <formattedref>JENKINS and J. RUOSTEKOSKI. <em>Controlled manipulation of light by cooperativeresponse of atoms in an optical lattice</em> [preprint]. 2012. Available at: <span class='biburl'><fmt-link target='https://eprints.soton.ac.uk/338797/'>https://eprints.soton.ac.uk/338797/</fmt-link></span>. [viewed: June 24, 2020].</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
@@ -651,7 +651,7 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       </bibitem>
     INPUT
     output = <<~OUTPUT
-      <formattedref>JENKINS and J. RUOSTEKOSKI. <em>Controlled manipulation of light by cooperativeresponse of atoms in an optical lattice</em>. Preprint. 2020. Available at: <span class='biburl'><fmt-link target='https://eprints.soton.ac.uk/338797/'>https://eprints.soton.ac.uk/338797/</fmt-link></span>. [viewed: June 2020]</formattedref>
+      <formattedref>JENKINS and J. RUOSTEKOSKI. <em>Controlled manipulation of light by cooperativeresponse of atoms in an optical lattice</em> [preprint]. 2020. Available at: <span class='biburl'><fmt-link target='https://eprints.soton.ac.uk/338797/'>https://eprints.soton.ac.uk/338797/</fmt-link></span>. [viewed: June 2020].</formattedref>
     OUTPUT
     p = renderer
     expect(p.render(input))
