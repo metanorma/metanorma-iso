@@ -233,15 +233,23 @@ RSpec.describe "Metanorma::Iso::Processor" do
         ":doc must produce the ISO-proven MHTML output, got: #{content.bytes[0, 16].inspect}"
     end
 
-    it "routes :docx through the uniword adapter and announces the experimental stage" do
-      out = File.join(dir, "out.docx")
-      expect do
-        processor.output(nil, File.join(dir, "in.xml"), out, :docx)
-      end.to output(/EXPERIMENTAL/).to_stderr
+    describe ":docx output" do
+      let(:docx_out) { File.join(dir, "out.docx") }
 
-      content = File.binread(out)
-      expect(content).to start_with("PK"),
-        ":docx must produce an OPC package, got: #{content.bytes[0, 16].inspect}"
+      def convert_docx
+        processor.output(nil, File.join(dir, "in.xml"), docx_out, :docx)
+      end
+
+      it "routes :docx through the uniword adapter as production output" do
+        expect { convert_docx }.not_to output(/EXPERIMENTAL/).to_stderr
+      end
+
+      it "writes the uniword adapter's OPC package for :docx" do
+        convert_docx
+        content = File.binread(docx_out)
+        failure = ":docx must produce an OPC package, got: #{content.bytes[0, 16].inspect}"
+        expect(content).to start_with("PK"), failure
+      end
     end
   end
 

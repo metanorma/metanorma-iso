@@ -122,14 +122,6 @@ module Metanorma
       end
 
       def output_word(isodoc_node, inname, outname, options)
-        # DOCX rollout ladder (metanorma-iso#1728): the uniword adapter is
-        # EXPERIMENTAL at this stage — the DOCX suite must be green and
-        # the output round-trip-validated against the submitted ISO
-        # artifacts before DOCX is production. Emit an explicit marker so
-        # every DOCX conversion announces the stage.
-        warn "metanorma-iso: DOCX output is EXPERIMENTAL (uniword path, " \
-             "rollout stage 2); the ISO-proven DOC (MHTML) output remains " \
-             "the submission-grade format"
         # When use_presentation_xml returns true, isodoc_node is nil
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
