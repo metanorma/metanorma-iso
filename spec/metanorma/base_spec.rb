@@ -2048,3 +2048,32 @@ RSpec.describe Metanorma::Iso do
       .to be_xml_equivalent_to output
   end
 end
+
+RSpec.describe "multilingual document titles" do
+  it "carries every language the document states a title for" do
+    input = <<~INPUT
+      = Document title
+      Author
+      :docnumber: 5843
+      :copyright-year: 2025
+      :doctype: international-standard
+      :language: en
+      :title-intro-en: Aerospace
+      :title-main-en: List of equivalent terms
+      :title-intro-de: Luft- und Raumfahrt
+      :title-main-de: Liste der äquivalenten Begriffe
+      :title-intro-et: Õhusõidukid ja kosmoselaevad
+      :title-main-et: Samaväärsete mõistete loetelu
+    INPUT
+    xml = strip_guid(Asciidoctor.convert(input, *OPTIONS))
+    doc = Moxml.new(:leptris).parse(xml)
+    ns = { "m" => "https://www.metanorma.org/ns/standoc" }
+    langs = doc.xpath("//m:bibdata/m:title[@type = 'title-main']", ns)
+      .map { |t| t[:language] }
+    expect(langs).to include("en", "de", "et")
+    expect(doc.at("//m:bibdata/m:title[@language = 'de' and @type = 'title-main']", ns).text)
+      .to eq "Liste der äquivalenten Begriffe"
+    expect(doc.at("//m:bibdata/m:title[@language = 'et' and @type = 'title-intro']", ns).text)
+      .to eq "Õhusõidukid ja kosmoselaevad"
+  end
+end
