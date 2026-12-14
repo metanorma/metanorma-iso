@@ -2322,3 +2322,39 @@ RSpec.describe IsoDoc do
       .to be_xml_equivalent_to output
   end
 end
+
+RSpec.describe IsoDoc::Iso::I18n do
+  # yaml_lang names the ISO pack this gem ships; a language without an ISO
+  # pack carries none, and load_yaml1 falls back to the shared engine's
+  # pack for it (the en-merge path in load_yaml1).
+  describe "#yaml_lang" do
+    it "names the packs this gem ships" do
+      %w(en fr ru de ja).each do |lang|
+        expect(described_class.new(lang, "Latn").yaml_lang(lang, "Latn"))
+          .to eq(lang)
+      end
+    end
+
+    it "qualifies Chinese with the script, defaulting to zh-Hans" do
+      expect(described_class.new("zh", "Hans").yaml_lang("zh", "Hans"))
+        .to eq("zh-Hans")
+      expect(described_class.new("zh", "Hant").yaml_lang("zh", "Hant"))
+        .to eq("zh-Hant")
+      expect(described_class.new("zh", nil).yaml_lang("zh", nil))
+        .to eq("zh-Hans")
+    end
+
+    it "carries no pack for languages this gem does not ship" do
+      %w(et es ar tlh).each do |lang|
+        expect(described_class.new(lang, "Latn").yaml_lang(lang, "Latn"))
+          .to be_nil
+      end
+    end
+
+    it "serves languages without an ISO pack from the shared engine" do
+      # No ISO es pack ships; the shared engine's Spanish pack answers.
+      i18n = described_class.new("es", "Latn")
+      expect(i18n.get["scope"]).to eq("Alcance")
+    end
+  end
+end
