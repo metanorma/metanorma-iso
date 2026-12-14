@@ -2357,4 +2357,9 @@ RSpec.describe IsoDoc::Iso::I18n do
       expect(i18n.get["scope"]).to eq("Alcance")
     end
   end
+
+    it "is owned by the flavour class, inherited by no shadowed upstream copy" do
+      expect(described_class.instance_method(:yaml_lang).owner)
+        .to eq(described_class)
+    end
 end
