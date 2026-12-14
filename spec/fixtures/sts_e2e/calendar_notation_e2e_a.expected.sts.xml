@@ -103,7 +103,7 @@
       <sec id="rules-count">
         <title>Counting</title>
         <p id="rules-p1">Each lunar cycle shall be recorded as one tally mark.</p>
-        <non-normative-example>
+        <non-normative-example id="rules-ex1">
           <label>EXAMPLE</label>
           <p id="rules-ex1p">Seven cycles are written as one bundle followed by two tally marks.</p>
         </non-normative-example>
