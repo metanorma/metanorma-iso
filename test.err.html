@@ -1,0 +1,93 @@
+<html><head><title>./test.err.html errors</title>
+<meta charset="UTF-8"/>
+<style> pre { white-space: pre-wrap; }
+thead th { font-weight: bold; background-color: aqua; }
+.severity0 { font-weight: bold; background-color: lightpink }
+.severity1 { font-weight: bold; }
+.severity2 { }
+.severity3 { font-style: italic; color: grey; }
+</style>
+</head><body><h1>./test.err.html errors</h1>
+<ul><li><p><b><a href="#Suppression">Suppression</a></b>: Severity 3: <b>1</b> error</p></li>
+
+<li><p><b><a href="#Document_Attributes">Document Attributes</a></b>: Severity 1: <b>1</b> error</p></li>
+
+<li><p><b><a href="#Lists">Lists</a></b>: Severity 1: <b>6</b> errors</p></li>
+
+<li><p><b><a href="#Style">Style</a></b>: Severity 1: <b>3</b> errors; Severity 2: <b>2</b> errors</p></li>
+
+<li><p><b><a href="#Numbers__values_and_dates">Numbers, values and dates</a></b>: Severity 1: <b>1</b> error</p></li>
+</ul>
+<h2 id="Suppression">Suppression</h2>
+<table border="1">
+<thead><th width="5%">Line</th><th width="20%">ID</th><th width="10%">Error</th>
+<th width="20%">Message</th><th width="40%">Context</th><th width="5%">Severity</th></thead>
+<tbody>
+<tr class="severity3">
+<td></td><th><code>--</code></th><td>STANDOC_68</td>
+<td>Validation suppression active: sources: /Users/​hassan/​metanorma/.​lanes/​metanorma-iso/pr-1877-fix-amendment-scope-for-sequence-scope-r/lib/​metanorma/​iso/​validation_policy/​metanorma.​yml; code rules: 122 (off: 0, reclassified: 122)</td><td><pre></pre></td><td>3</td></tr>
+</tbody></table>
+<h2 id="Document_Attributes">Document Attributes</h2>
+<table border="1">
+<thead><th width="5%">Line</th><th width="20%">ID</th><th width="10%">Error</th>
+<th width="20%">Message</th><th width="40%">Context</th><th width="5%">Severity</th></thead>
+<tbody>
+<tr class="severity1">
+<td></td><th><code>--</code></th><td>ISO_5</td>
+<td>standard is not a recognised document type (ISO/IEC DIR 2:2021, 3.1)</td><td><pre></pre></td><td>1</td></tr>
+</tbody></table>
+<h2 id="Lists">Lists</h2>
+<table border="1">
+<thead><th width="5%">Line</th><th width="20%">ID</th><th width="10%">Error</th>
+<th width="20%">Message</th><th width="40%">Context</th><th width="5%">Severity</th></thead>
+<tbody>
+<tr class="severity1">
+<td></td><th><code>Iso­ClauseSection#_​cfe20af9-2f85-50a2-76be-3cbb1e7aaff1</code></th><td>ISO_59</td>
+<td>List more than 4 levels deep: 5 (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>Ordered­List#_​3f0a2f24-2808-e240-7c2e-b03a7f87b406</code></th><td>ISO_101</td>
+<td>mixed lists: unordered list nested in ordered list (House Style forbids mixed lists) (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>Ordered­List#_​b41e06a9-0744-8653-59a3-5406a06cc057</code></th><td>ISO_101</td>
+<td>mixed lists: unordered list nested in ordered list (House Style forbids mixed lists) (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>UnorderedList#_​6947f9b9-67f6-efdb-fbbc-1825f4c1b7b3</code></th><td>ISO_101</td>
+<td>mixed lists: ordered list nested in unordered list (House Style forbids mixed lists) (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>UnorderedList#_​dd4aaca5-7950-be33-fe09-8708f6f6283a</code></th><td>ISO_60</td>
+<td>All lists must be preceded by colon or full stop (got "e") (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>UnorderedList#_​dd4aaca5-7950-be33-fe09-8708f6f6283a</code></th><td>ISO_101</td>
+<td>mixed lists: ordered list nested in unordered list (House Style forbids mixed lists) (ISO House Style (2026), Lists)</td><td><pre></pre></td><td>1</td></tr>
+</tbody></table>
+<h2 id="Style">Style</h2>
+<table border="1">
+<thead><th width="5%">Line</th><th width="20%">ID</th><th width="10%">Error</th>
+<th width="20%">Message</th><th width="40%">Context</th><th width="5%">Severity</th></thead>
+<tbody>
+<tr class="severity2">
+<td></td><th><code>--</code></th><td>ISO_32</td>
+<td>Document must contain at least one clause</td><td><pre></pre></td><td>2</td></tr>
+<tr class="severity2">
+<td></td><th><code>--</code></th><td>ISO_36</td>
+<td>Only annexes and references can follow clauses</td><td><pre></pre></td><td>2</td></tr>
+<tr class="severity1">
+<td></td><th><code>Iso­ClauseSection#_​cfe20af9-2f85-50a2-76be-3cbb1e7aaff1</code></th><td>ISO_28</td>
+<td>(section sequencing) Initial section must be (content) Foreword</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>Iso­Sections</code></th><td>ISO_29</td>
+<td>Scope clause missing (ISO/IEC DIR 2:2021, 14.3)</td><td><pre></pre></td><td>1</td></tr>
+<tr class="severity1">
+<td></td><th><code>Iso­Sections</code></th><td>ISO_31</td>
+<td>Terms & definitions missing (ISO/IEC DIR 2:2021, 16.3)</td><td><pre></pre></td><td>1</td></tr>
+</tbody></table>
+<h2 id="Numbers__values_and_dates">Numbers, values and dates</h2>
+<table border="1">
+<thead><th width="5%">Line</th><th width="20%">ID</th><th width="10%">Error</th>
+<th width="20%">Message</th><th width="40%">Context</th><th width="5%">Severity</th></thead>
+<tbody>
+<tr class="severity1">
+<td></td><th><code>Content­Section#_​3b0e6c15-db19-55ef-fce3-25e4fd645987</code></th><td>ISO_121</td>
+<td>style: digit '8' in prose (write the numbers one to nine as words) (ISO House Style (2026), Numbers, values and dates > General)</td><td><pre></pre></td><td>1</td></tr>
+</tbody></table>
+</body></html>
