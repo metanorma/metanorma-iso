@@ -56,7 +56,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BlockDispatcher do
     end
 
     it "routes an unordered list to <list>" do
-      list = dispatcher.dispatch(clause.unordered_lists.first)
+      list = Array(dispatcher.dispatch(clause.unordered_lists.first)).first
 
       expect(list).to be_a(Sts::NisoSts::List)
       expect(Nokogiri::XML(list.to_xml).root["list-type"]).to eq("bullet")
