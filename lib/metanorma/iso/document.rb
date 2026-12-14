@@ -23,6 +23,19 @@ Metanorma::Core::Flavors.register(Metanorma::Core::Flavor.new(
                                     processor: defined?(Metanorma::Iso::Processor) ? Metanorma::Iso::Processor : nil,
                                     pubid_module: :"Pubid::Iso",
                                     renderers: { html: Metanorma::Iso::Html::Renderer },
+                                    # The registry defaults html_engine to
+                                    # :document, but the document engine does
+                                    # not implement the collection surface
+                                    # (#info, #docid_prefix) yet: the legacy
+                                    # collection renderer
+                                    # (Metanorma::Collection::Renderer) calls
+                                    # them on the flavor's resolved converter,
+                                    # so every :iso collection render raises
+                                    # NotImplementedError until then (the
+                                    # engine contract: flavor_registry's
+                                    # "html_engine: :isodoc per call or per
+                                    # registration").
+                                    html_engine: :isodoc,
                                   ))
 
 # Mark alias as deprecated AFTER setup so the register's own reference

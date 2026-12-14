@@ -3,7 +3,7 @@ require "nokogiri"
 
 RSpec.describe IsoDoc::Iso::Metadata do
   it "processes IsoXML metadata" do
-    c = IsoDoc::Iso::HtmlConvert.new({})
+    c = IsoDoc::Iso::WordConvert.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
@@ -281,7 +281,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
   end
 
   it "processes IsoXML metadata #2" do
-    c = IsoDoc::Iso::HtmlConvert.new({})
+    c = IsoDoc::Iso::WordConvert.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
@@ -387,7 +387,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
   end
 
   it "processes IsoXML metadata in French" do
-    c = IsoDoc::Iso::HtmlConvert.new({})
+    c = IsoDoc::Iso::WordConvert.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
         <bibdata>
@@ -505,7 +505,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
   end
 
   it "processes IsoXML metadata in Russian" do
-    c = IsoDoc::Iso::HtmlConvert.new({})
+    c = IsoDoc::Iso::WordConvert.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
         <bibdata>

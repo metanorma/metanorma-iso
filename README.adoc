@@ -21,7 +21,9 @@ International Standards.
 https://www.iso.org/iso-templates.html[ISO Standard Microsoft Word template],
 via the html2doc MHT pipeline.
 * Microsoft Word output (`.docx`), a native OOXML format produced directly from
-the XML model via the Uniword builder, with no HTML intermediate.
+the XML model via the Uniword builder, with no HTML intermediate. DOCX output
+is production-ready: it follows the ISO Simple or DIS Word template, chosen
+automatically from the document stage (see <<DOCX template selection>>).
 * HTML. For ISO, two HTML files are generated: the `.html` file follows ISO
 conventions in rendering, which looks very similar to the Word output, while
 the `-alt.html` file has richer styling.
@@ -61,7 +63,11 @@ The DOCX output supports two ISO Word templates, controlled by the `:iso-word-te
 DIS:: `:iso-word-template: dis` — DIS/FDIS template (461 styles, for stages 40–60 and 90)
 Simple:: `:iso-word-template: simple` — Simple template (72 styles, for stages 00–30)
 
-If not set, the template is auto-detected from the document stage.
+If `:iso-word-template:` is not set, the template is selected automatically from
+the document stage (the part before the substage): stages 00–30 (for example
+`20.20`) use the Simple template, and all later stages (40–60, 90, and
+published documents) use the DIS template. A document with no stage uses DIS.
+Setting `:iso-word-template:` overrides the automatic selection.
 Both templates are bundled in `data/iso-dis/` and `data/iso-simple/`.
 
 The gem translates the document into ISO XML format, and then

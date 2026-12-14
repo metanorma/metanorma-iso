@@ -23,6 +23,7 @@ module Metanorma
             specific_use ||= "unnumbered" if source_table.unnumbered
             attrs = {}
             attrs[:id] = id || source_id_of(source_table)
+            id_generator.register_anchor(source_table, attrs[:id]) if attrs[:id]
             attrs[:content_type] = content_type if content_type
             attrs[:specific_use] = specific_use if specific_use
             label = table_label(source_table)

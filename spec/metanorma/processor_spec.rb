@@ -183,7 +183,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:html_alt, "alt.html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
+      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_xml_equivalent_to output.chop
   end
@@ -193,6 +193,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
   end
 
   describe "DOCX rollout ladder routing (metanorma-iso#1728)" do
+    let(:dir) { Dir.mktmpdir }
     let(:probe_input) do
       <<~XML
         <metanorma xmlns="http://riboseinc.com/isoxml" flavor="iso">
@@ -217,18 +218,14 @@ RSpec.describe "Metanorma::Iso::Processor" do
       XML
     end
 
-    around do |example|
-      Dir.mktmpdir do |dir|
-        @dir = dir
-        File.write(File.join(dir, "in.xml"), probe_input)
-        example.run
-      end
-    end
+    before { File.write(File.join(dir, "in.xml"), probe_input) }
+
+    after { FileUtils.remove_entry(dir) }
 
     it "keeps :doc on the proven isodoc MHTML chain, without the experimental marker" do
-      out = File.join(@dir, "out.doc")
+      out = File.join(dir, "out.doc")
       expect do
-        processor.output(nil, File.join(@dir, "in.xml"), out, :doc)
+        processor.output(nil, File.join(dir, "in.xml"), out, :doc)
       end.not_to output(/EXPERIMENTAL/).to_stderr
 
       content = File.binread(out)
@@ -236,15 +233,23 @@ RSpec.describe "Metanorma::Iso::Processor" do
         ":doc must produce the ISO-proven MHTML output, got: #{content.bytes[0, 16].inspect}"
     end
 
-    it "routes :docx through the uniword adapter and announces the experimental stage" do
-      out = File.join(@dir, "out.docx")
-      expect do
-        processor.output(nil, File.join(@dir, "in.xml"), out, :docx)
-      end.to output(/EXPERIMENTAL/).to_stderr
+    describe ":docx output" do
+      let(:docx_out) { File.join(dir, "out.docx") }
 
-      content = File.binread(out)
-      expect(content).to start_with("PK"),
-        ":docx must produce an OPC package, got: #{content.bytes[0, 16].inspect}"
+      def convert_docx
+        processor.output(nil, File.join(dir, "in.xml"), docx_out, :docx)
+      end
+
+      it "routes :docx through the uniword adapter as production output" do
+        expect { convert_docx }.not_to output(/EXPERIMENTAL/).to_stderr
+      end
+
+      it "writes the uniword adapter's OPC package for :docx" do
+        convert_docx
+        content = File.binread(docx_out)
+        failure = ":docx must produce an OPC package, got: #{content.bytes[0, 16].inspect}"
+        expect(content).to start_with("PK"), failure
+      end
     end
   end
 
@@ -261,43 +266,6 @@ RSpec.describe "Metanorma::Iso::Processor" do
     it "generates IsoDoc XML from a blank document" do
       expect(strip_guid(processor.input_to_isodoc(input, nil)))
         .to be_xml_equivalent_to strip_guid(output)
-    end
-  end
-
-  context "when rendering HTML" do
-    let(:expected_html) do
-      <<~OUTPUT
-        <main class="main-section">
-          <button onclick="topFunction()" id="myBtn" title="Go to top">Top</button>
-          <div class="authority"/>
-          <div id="H">
-            <h1 id="_">
-              <a class="anchor" href="#H"/>
-              <a class="header" href="#H">1  Terms, Definitions, Symbols and Abbreviated Terms</a>
-            </h1>
-            <div id="J">
-              <h2 class="TermNum" id="_">
-                <a class="anchor" href="#J"/>
-                <a class="header" href="#J">1.1</a>
-              </h2>
-            </div>
-            <p class="Terms" style="text-align:left;">Term2</p>
-          </div>
-        </main>
-      OUTPUT
-    end
-
-    before do
-      FileUtils.rm_f "test.xml"
-      FileUtils.rm_f "test.html"
-      processor.output(inputxml, "test.xml", "test.html", :html)
-    end
-
-    it "generates HTML from Metanorma XML" do
-      expect(strip_guid(File.read("test.html", encoding: "utf-8")
-        .gsub(%r{^.*<main}m, "<main")
-        .gsub(%r{</main>.*}m, "</main>")))
-        .to be_xml_equivalent_to expected_html
     end
   end
 

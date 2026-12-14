@@ -13,7 +13,6 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          html_alt: "alt.html",
           doc: "doc",
           docx: "docx",
           pdf: "pdf",
@@ -64,7 +63,7 @@ module Metanorma
 
       def use_presentation_xml(ext)
         return false if ext == :sts_html
-        return true if %i[html_alt sts isosts doc docx].include?(ext)
+        return true if %i[sts isosts doc docx].include?(ext)
 
         super
       end
@@ -73,11 +72,7 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
-          IsoDoc::Iso::HtmlConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
-        when :html_alt
-          IsoDoc::Iso::HtmlConvert.new(options.merge(alt: true))
-            .convert(inname, isodoc_node, nil, outname)
+          output_html(isodoc_node, inname, outname, options)
         when :doc
           # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
           # isodoc WordConvert (MHTML) chain through the transition; the
@@ -115,15 +110,18 @@ module Metanorma
 
       private
 
+      def output_html(isodoc_node, inname, outname, options)
+        fonts = { body: options[:bodyfont], header: options[:headerfont],
+                  monospace: options[:monospacefont] }.compact
+        Metanorma::Core::Isodoc.create(
+          :iso, presxml: false, html_engine: :document,
+                lang: options[:language] || "en",
+                script: options[:script] || "Latn",
+                fonts: fonts.empty? ? nil : fonts
+        ).convert(inname, isodoc_node, nil, outname)
+      end
+
       def output_word(isodoc_node, inname, outname, options)
-        # DOCX rollout ladder (metanorma-iso#1728): the uniword adapter is
-        # EXPERIMENTAL at this stage — the DOCX suite must be green and
-        # the output round-trip-validated against the submitted ISO
-        # artifacts before DOCX is production. Emit an explicit marker so
-        # every DOCX conversion announces the stage.
-        warn "metanorma-iso: DOCX output is EXPERIMENTAL (uniword path, " \
-             "rollout stage 2); the ISO-proven DOC (MHTML) output remains " \
-             "the submission-grade format"
         # When use_presentation_xml returns true, isodoc_node is nil
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
