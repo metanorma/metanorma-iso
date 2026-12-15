@@ -113,16 +113,15 @@ module Metanorma
         end
       end
 
-      # The languages carrying titles: the packaged set first, then any
-      # further language the document states a title attribute for, in
-      # first-appearance order (metanorma#1338: a de or et title must not
-      # vanish because it is not one of the packaged languages).
+      # The languages carrying titles: exactly the languages the document
+      # states a title attribute for, in first-appearance order. No
+      # packaged-language list hardwires which languages exist
+      # (metanorma#1338).
       def title_langs(node)
-        stated = node.attributes.keys
+        node.attributes.keys
           .grep(/\Atitle-(?:intro|main|part|complementary)-/)
           .map { |a| a.sub(/\Atitle-(?:intro|main|part|complementary)-/, "") }
           .uniq
-        (%w(en ru fr) + (stated - %w(en ru fr))).uniq
       end
 
       def title1(node, xml, lang)
