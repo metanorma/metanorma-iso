@@ -48,8 +48,7 @@ X.400&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;c=ch; a=400net;
 [[boilerplate-address]]
 [align="left"]
 Бюро ISO по охране авторских прав +
-CP 401 &#x2022; Ch. de Blandonnet 8 +
-CH-1214 Vernier, Geneva +
+CP 401 &#x2022; CH-1214 Vernier, Geneva +
 Тел: +41 22 749 01 11 +
 Электронная почта: copyright@iso.org +
 Сайт: {% if document_scheme == "2024" %}https://www.iso.org/[www.iso.org]{% else %}www.iso.org{% endif %}

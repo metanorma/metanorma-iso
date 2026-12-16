@@ -73,8 +73,7 @@ l’adresse ci-après ou au comité membre de l’ISO dans le pays du demandeur.
 [[boilerplate-address]]
 [align="left"]
 ISO copyright office +
-CP 401 &#x2022; Ch. de Blandonnet 8 +
-CH-1214 Vernier, Geneva +
+CP 401 &#x2022; CH-1214 Vernier, Geneva +
 Tél: +41 22 749 01 11 +
 Email: copyright@iso.org +
 Website: {% if document_scheme == "2024" %}https://www.iso.org/[www.iso.org]{% else %}www.iso.org{% endif %}
