@@ -52,4 +52,52 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter do # rubocop:disable RSpec/SpecFilePat
       expect(document.xpath("//w:pStyle[starts-with(@w:val, 'Heading')]", ns)).to be_empty
     end
   end
+
+  context "with presentation label metadata" do
+    let(:presentation_xml) do
+      super().gsub("<fmt-title", "<fmt-xref-label>Metadata label</fmt-xref-label><fmt-title")
+        .gsub(/<p>Body at level (\d)\.<\/p>/) do
+          level = Regexp.last_match(1)
+          "<p><strong>Body</strong> at level #{level}.</p><p>Second at level #{level}.</p>"
+        end
+    end
+
+    def check_formatted_body(level)
+      para = document.at_xpath("//w:bookmarkStart[@w:name='untitled_#{level}']/..", ns)
+      expect(para.at_xpath("w:r[w:t='Body']/w:rPr/w:b", ns)).not_to be_nil
+      expect(para.next_element.xpath(".//w:t", ns).map(&:text).join)
+        .to eq("Second at level #{level}.")
+    end
+
+    (1..5).each do |level|
+      it "keeps the level #{level} number with the formatted first paragraph",
+         :aggregate_failures do
+        check_number_and_bookmark(level)
+        check_formatted_body(level)
+        expect(document.xpath("//w:pStyle[starts-with(@w:val, 'Heading')]", ns)).to be_empty
+        expect(document.xpath("//w:t", ns).map(&:text).join).not_to include("Metadata label")
+      end
+    end
+
+    context "when a list precedes the first paragraph" do
+      let(:presentation_xml) do
+        super().gsub("<p><strong>Body</strong>", "<ul><li><p>List item.</p></li></ul><p><strong>Body</strong>")
+      end
+
+      def check_list_fallback(level)
+        number = Array.new(level, "1").join(".")
+        para = document.at_xpath("//w:bookmarkStart[@w:name='untitled_#{level}']/..", ns)
+        expect(para.xpath(".//w:t", ns).map(&:text).join).to eq(number)
+        expect(para.next_element.xpath(".//w:t", ns).map(&:text).join).to eq("List item.")
+        expect(para.next_element.next_element.xpath(".//w:t", ns).map(&:text).join)
+          .to eq("Body at level #{level}.")
+      end
+
+      it "keeps the number and bookmark in a separate paragraph before the list",
+         :aggregate_failures do
+        (1..5).each { |level| check_list_fallback(level) }
+        expect(document.xpath("//w:bookmarkStart[starts-with(@w:name, 'untitled_')]", ns).size).to eq(5)
+      end
+    end
+  end
 end
