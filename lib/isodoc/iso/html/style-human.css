@@ -179,7 +179,7 @@ ruby ruby {
 }
 
 /* code highlighting with line numbers */
-table.rouge-line-table td.rouge-gutter {
+table.sourcecode-line-table td.sourcecode-gutter {
   -moz-user-select: none;
   -ms-user-select: none;
   -webkit-user-select: none;
@@ -187,16 +187,16 @@ table.rouge-line-table td.rouge-gutter {
   padding-right: 1em;
 }
 
-table.rouge-line-table td.rouge-code {
+table.sourcecode-line-table td.sourcecode-code {
   -moz-user-select: all;
   -ms-user-select: all;
   -webkit-user-select: all;
   user-select: all;
 }
 
-table.rouge-line-table,
-table.rouge-line-table th,
-table.rouge-line-table td {
+table.sourcecode-line-table,
+table.sourcecode-line-table th,
+table.sourcecode-line-table td {
   width: auto;
   border: none;
   margin: 0;
@@ -204,7 +204,7 @@ table.rouge-line-table td {
   font-size: 100%;
 }
 
-table.rouge-line-table pre {
+table.sourcecode-line-table pre {
   margin: 0;
   padding: 0;
   overflow-x: visible;
@@ -1323,7 +1323,7 @@ th {
   padding: 1em !important;
 }
 
-table.rouge-line-table td, table.rouge-line-table th {
+table.sourcecode-line-table td, table.sourcecode-line-table th {
   padding: 0em !important;
 }
 

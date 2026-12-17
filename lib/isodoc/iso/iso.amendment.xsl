@@ -8972,9 +8972,6 @@
 	<!-- sourcecode  -->
 	<!-- =============== -->
 
-	<xsl:variable name="source-highlighter-css_" select="//mn:metanorma/mn:metanorma-extension/mn:source-highlighter-css"/>
-	<xsl:variable name="sourcecode_css_" select="java:org.metanorma.fop.Util.parseCSS($source-highlighter-css_)"/>
-	<xsl:variable name="sourcecode_css" select="xalan:nodeset($sourcecode_css_)"/>
 
 	<xsl:template match="*[local-name() = 'property']" mode="css">
 		<!-- don't delete leading and trailing spaces -->
@@ -9118,7 +9115,6 @@
 					</xsl:choose>
 				</xsl:attribute>
 			</xsl:if>
-			<xsl:apply-templates select="$sourcecode_css//class[@name = 'sourcecode']" mode="css"/>
 		</xsl:element>
 	</xsl:template>
 
@@ -9132,7 +9128,6 @@
 			<xsl:call-template name="get_sourcecode_attributes"/>
 		</xsl:variable>
 
-    <!-- <xsl:copy-of select="$sourcecode_css"/> -->
 
 		<xsl:choose>
 			<xsl:when test="$isGenerateTableIF = 'true' and (ancestor::*[local-name() = 'td'] or ancestor::*[local-name() = 'th'])">
@@ -9217,29 +9212,62 @@
 
 	<!-- add sourcecode highlighting -->
 	<xsl:template match="mn:sourcecode//mn:span[@class]" priority="2">
-		<xsl:variable name="class" select="@class"/>
-
-		<!-- Example: <1> -->
 		<xsl:variable name="is_callout">
 			<xsl:if test="parent::mn:dt">
 				<xsl:variable name="dt_id" select="../@id"/>
 				<xsl:if test="ancestor::mn:sourcecode//mn:callout[@target = $dt_id]">true</xsl:if>
 			</xsl:if>
 		</xsl:variable>
-
 		<xsl:choose>
-			<xsl:when test="$sourcecode_css//class[@name = $class]">
-				<fo:inline>
-					<xsl:apply-templates select="$sourcecode_css//class[@name = $class]" mode="css"/>
-					<xsl:if test="$is_callout = 'true'">&lt;</xsl:if>
-					<xsl:apply-templates/>
-					<xsl:if test="$is_callout = 'true'">&gt;</xsl:if>
-				</fo:inline>
+			<xsl:when test="$is_callout = 'true'">
+				<fo:inline>&lt;<xsl:apply-templates/>&gt;</fo:inline>
 			</xsl:when>
 			<xsl:otherwise>
 				<xsl:apply-templates/>
 			</xsl:otherwise>
 		</xsl:choose>
+	</xsl:template>
+
+	<xsl:template match="mn:sourcecode//mn:span[@role]" priority="3">
+		<fo:inline>
+			<xsl:if test="@foreground">
+				<xsl:attribute name="color"><xsl:value-of select="@foreground"/></xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@background">
+				<xsl:attribute name="background-color"><xsl:value-of select="@background"/></xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@bold = 'true'">
+				<xsl:attribute name="font-weight">bold</xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@font-weight">
+				<xsl:attribute name="font-weight"><xsl:value-of select="@font-weight"/></xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@italic = 'true'">
+				<xsl:attribute name="font-style">italic</xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@font-style">
+				<xsl:attribute name="font-style"><xsl:value-of select="@font-style"/></xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@underline = 'true' or @overline = 'true' or @strikethrough = 'true'">
+				<xsl:attribute name="text-decoration">
+					<xsl:choose>
+						<xsl:when test="@underline = 'true'">underline</xsl:when>
+						<xsl:when test="@overline = 'true'">overline</xsl:when>
+						<xsl:otherwise>line-through</xsl:otherwise>
+					</xsl:choose>
+				</xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@font-family">
+				<xsl:attribute name="font-family"><xsl:value-of select="@font-family"/></xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@superscript = 'true'">
+				<xsl:attribute name="vertical-align">super</xsl:attribute>
+			</xsl:if>
+			<xsl:if test="@subscript = 'true'">
+				<xsl:attribute name="vertical-align">sub</xsl:attribute>
+			</xsl:if>
+			<xsl:apply-templates/>
+		</fo:inline>
 	</xsl:template>
 
 	<!-- outer table with line numbers for sourcecode -->
