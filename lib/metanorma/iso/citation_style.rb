@@ -16,12 +16,8 @@ module Metanorma
       def initialize(options = {})
         super
         options = deep_symbolize(options)
-        @renderer = ::Relaton::Render::Iso690::Renderer.new(
-          lang: @lang,
-          script: options[:script] || "Latn",
-          labels: options[:i18nhash] || {},
-          style: options[:style] || STYLE_PATH,
-        )
+        @renderer_opts[:style] = options[:style] || STYLE_PATH
+        @renderer = ::Relaton::Render::Iso690::Renderer.new(**@renderer_opts)
       end
     end
   end

@@ -22,4 +22,31 @@ RSpec.describe Metanorma::Iso::CitationStyle do
       "<em><span class='stddocTitle'>Quality management systems - Requirements</span></em>",
     )
   end
+
+  # A reference whose own language differs from the document's (OIML
+  # records carry ISO 639-2 codes like "eng"): the per-language renderer
+  # General#renderer_for builds must carry this style, not the engine's
+  # default author-date style
+  it "renders a reference in another language with the ISO style" do
+    bib = <<~XML
+      <references>
+        <bibitem id="oiml-v1" type="standard">
+          <title>International vocabulary of terms in legal metrology (VIML)</title>
+          <docidentifier type="OIML" primary="true">OIML V 1</docidentifier>
+          <language>eng</language>
+          <relation type="instanceOf">
+            <bibitem type="standard">
+              <title>International vocabulary of terms in legal metrology (VIML)</title>
+              <docidentifier type="OIML" primary="true">OIML V 1:2022</docidentifier>
+            </bibitem>
+          </relation>
+        </bibitem>
+      </references>
+    XML
+    renderer = described_class.new("language" => "en", "script" => "Latn")
+    out = renderer.render_all(bib)
+    expect(out["oiml-v1"][:formattedref]).to eq(
+      "<em><span class='stddocTitle'>International vocabulary of terms in legal metrology (VIML)</span></em>.",
+    )
+  end
 end
