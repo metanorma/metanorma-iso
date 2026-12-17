@@ -84,15 +84,16 @@ module Metanorma
           titles = safe_attr(bibdata, :titles)
           return nil unless titles
 
-          en_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-                       bibdata.title_for("en")
-                     end
-          result = en_title&.to_s
+          own_language = @document ? language : "en"
+          own_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+                        bibdata.title_for(own_language)
+                      end
+          result = own_title&.to_s
           return result if result && !result.empty?
 
           if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
             raw = titles.items.find do |t|
-              t.language == "en"
+              t.language == own_language
             end || titles.items.first
             return raw.value.to_s if raw&.value
           end
@@ -257,12 +258,24 @@ module Metanorma
           titles = safe_attr(bibdata, :titles)
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-          en_title = bibdata.title_for("en")
-          return nil unless en_title
+          title = bibdata.title_for(@document ? language : "en") ||
+            bibdata.title_for("en")
+          return nil unless title
 
           render_liquid("_standard_doc_title.html.liquid", {
-                          "title" => en_title.to_s,
+                          "title" => title.to_s,
+                          "title_html" => title_math_html(title),
                         })
+        end
+
+        # A title holding math is rendered part by part; a plain string would
+        # lose the formula. nil leaves the escaped plain title in place.
+        def title_math_html(title)
+          parts = [title.title_intro, title.title_main, title.title_full,
+                   title.title_complementary, title.title_part].compact
+          return nil if parts.all? { |part| Array(part.stem).empty? }
+
+          title.join { |part| render_mixed_inline(part) }
         end
 
         def render_boilerplate_section(doc)

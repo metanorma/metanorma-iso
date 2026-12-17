@@ -43,7 +43,9 @@ module Metanorma
         params2 = iso_id_params_add(node)
         num = node.attr("docnumber")
         orig = node.attr("updates") || node.attr("adopted-from")
-        /[[:alpha:]]/.match?(num) and orig ||= num
+        # A full identifier has letters and digits; a series name alone, as in
+        # JCGM "GUM", is just the document number.
+        /[[:alpha:]]/.match?(num) && /\d/.match?(num) and orig ||= num
         orig and orig_id = orig_id_parse(orig)
         iso_id_params_resolve(params, params2, node, orig_id)
       end
