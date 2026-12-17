@@ -114,11 +114,12 @@ module Metanorma
         fonts = { body: options[:bodyfont], header: options[:headerfont],
                   monospace: options[:monospacefont] }.compact
         Metanorma::Core::Isodoc.create(
-          options[:supplied_type] || :iso, presxml: false,
-                html_engine: :document,
-                lang: options[:language] || "en",
-                script: options[:script] || "Latn",
-                fonts: fonts.empty? ? nil : fonts
+          options[:supplied_type] || :iso,
+          presxml: false,
+          html_engine: :document,
+          lang: options[:language] || "en",
+          script: options[:script] || "Latn",
+          fonts: fonts.empty? ? nil : fonts,
         ).convert(inname, isodoc_node, nil, outname)
       end
 
