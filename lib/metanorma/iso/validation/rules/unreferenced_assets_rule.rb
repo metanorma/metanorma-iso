@@ -30,6 +30,15 @@ module Metanorma
             "Formula" => "ISO_22"
           }.freeze
 
+          # The two model trees carry unrelated FigureBlock classes
+          # (Components::AncillaryBlocks for the ISO model's figures,
+          # BasicDocument::AncillaryBlocks for the base model); neither
+          # descends from the other, so both must be collected.
+          FIGURE_CLASSES = [
+            Metanorma::Document::Components::AncillaryBlocks::FigureBlock,
+            Metanorma::BasicDocument::AncillaryBlocks::FigureBlock
+          ].freeze
+
           def applicable?(context)
             !context.root.nil?
           end
@@ -59,7 +68,9 @@ module Metanorma
           def collect_assets(context)
             yield_each_asset_of_type(context, Metanorma::Iso::Document::Sections::IsoAnnexSection, "Annex") { |n, a, m| yield(m, a, n) }
             yield_each_asset_of_type(context, Metanorma::Document::Components::Tables::TableBlock, "Table") { |n, a, m| yield(m, a, n) }
-            yield_each_asset_of_type(context, Metanorma::BasicDocument::AncillaryBlocks::FigureBlock, "Figure") { |n, a, m| yield(m, a, n) }
+            FIGURE_CLASSES.each do |klass|
+              yield_each_asset_of_type(context, klass, "Figure") { |n, a, m| yield(m, a, n) }
+            end
             yield_each_asset_of_type(context, Metanorma::Document::Components::AncillaryBlocks::FormulaBlock, "Formula") { |n, a, m| yield(m, a, n) }
           end
 
