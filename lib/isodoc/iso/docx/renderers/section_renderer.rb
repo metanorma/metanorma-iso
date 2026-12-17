@@ -124,6 +124,9 @@ module IsoDoc
             title = section_title(section)
             first = nil
             each_ordered_element(section) do |type, obj|
+              # Cross-reference labels are metadata, not rendered body content.
+              next if obj.is_a?(Metanorma::Document::Components::Inline::FmtXrefLabelElement)
+
               first ||= obj if type == :element && !obj.equal?(title)
             end
             first.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
