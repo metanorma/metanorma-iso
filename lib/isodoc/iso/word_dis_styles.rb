@@ -216,7 +216,7 @@ module IsoDoc
 
       def word_table_cell_para_style(cell)
         ret = cell["header"] == "true" ? "Tableheader" : "Tablebody"
-        cell["class"] == "rouge-code" and ret = "Code"
+        cell["class"] == "sourcecode-code" and ret = "Code"
         ret
       end
 
