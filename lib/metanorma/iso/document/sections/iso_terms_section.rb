@@ -3,10 +3,35 @@
 module Metanorma
   module Iso::Document
     module Sections
-      # Terms section specific to ISO/IEC documents.
-      # Maps <terms> element with <title>, <p>, <ul>, <term> children.
+      # Terms section specific to ISO/IEC documents: any basic block may
+      # precede or follow the <term> entries.
       class IsoTermsSection < Lutaml::Model::Serializable
         include Metanorma::Standoc::Document::PresentationAttributes
+
+        # Basic blocks the grammar allows besides those declared below,
+        # element name => attribute, typed as ClauseSection types them.
+        OTHER_BLOCKS = {
+          "ol" => :ordered_lists,
+          "table" => :tables,
+          "figure" => :figures,
+          "svgmap" => :svgmaps,
+          "imagemap" => :imagemaps,
+          "columnbreak" => :columnbreaks,
+          "formula" => :formulas,
+          "sourcecode" => :sourcecode_blocks,
+          "quote" => :quote_blocks,
+          "termsource" => :term_sources,
+          "pre" => :literal_blocks,
+          "toc" => :toc_blocks,
+          "key" => :key,
+          "floating-title" => :floating_title,
+          "requirement" => :requirement,
+          "recommendation" => :recommendation,
+          "permission" => :permission,
+          "form" => :form,
+          "pagebreak" => :pagebreak,
+          "bookmark" => :bookmark,
+        }.freeze
 
         attribute :id, :string
         attribute :type, :string
@@ -45,9 +70,16 @@ module Metanorma
                   Metanorma::Document::Components::Lists::DefinitionList,
                   collection: true
 
-        # Definitions section within terms
+        OTHER_BLOCKS.each_value do |name|
+          clause = Metanorma::Standoc::Document::Sections::ClauseSection
+          attribute name, clause.attributes.fetch(name).type, collection: true
+        end
+
+        # Definitions sections within terms: symbols and abbreviations
+        # subclauses each yield one
         attribute :definitions,
-                  Metanorma::Standoc::Document::Sections::DefinitionSection
+                  Metanorma::Standoc::Document::Sections::DefinitionSection,
+                  collection: true
 
         # Nested terms sections (terms within terms)
         attribute :terms, IsoTermsSection, collection: true
@@ -76,6 +108,9 @@ module Metanorma
           map_element "note", to: :note
           map_element "admonition", to: :admonition
           map_element "dl", to: :dl
+          OTHER_BLOCKS.each do |element_name, attr_name|
+            map_element element_name, to: attr_name
+          end
           map_element "definitions", to: :definitions
           map_element "terms", to: :terms
           map_element "clause", to: :clause
