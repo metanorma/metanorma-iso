@@ -81,4 +81,19 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TableTransformer do
     expect(doc.at_xpath("/table-wrap/@content-type").value).to eq("modspec-class")
     expect(doc.at_xpath("/table-wrap/@specific-use").value).to eq("modspec")
   end
+
+  it "keeps an embedded figure in a cell as a fig, not flattened caption text" do
+    figure_sections = <<~XML
+      <clause id="c2"><title>Clause</title>
+        <table id="t3"><tbody><tr>
+          <td id="d5"><figure id="f1" autonum="1"><fmt-name id="fn1"><span class="fmt-caption-label"><span class="fmt-element-name">Figure</span> <semx element="autonum" source="f1">1</semx></span></fmt-name><fmt-xref-label><span class="fmt-element-name">Figure</span> <semx element="autonum" source="f1">1</semx></fmt-xref-label><image id="img1" src="images/figure-u1.svg" mimetype="image/svg+xml"/></figure></td>
+        </tr></tbody></table>
+      </clause>
+    XML
+    ctx = context_for(source_xml(sections: figure_sections))
+    doc = xml_of(described_class.new(ctx).transform(node_of(ctx.source.typed_root, "TableBlock", id: "t3")))
+
+    expect(doc.at_xpath("//tbody/tr/td/fig/label").text).to eq("Figure 1")
+    expect(doc.text.scan("Figure 1").size).to eq(1)
+  end
 end
