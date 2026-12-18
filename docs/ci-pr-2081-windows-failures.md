@@ -1,11 +1,17 @@
 # PR #2081 Windows job failures
 
-PR #2081 (branch `fix/preface-title-block`) is already merged. Four Windows
-jobs failed on 2026-12-17. The same jobs passed on ubuntu and macOS, for Ruby
-3.4 and 4.0.
+PR #2081 (branch `fix/preface-title-block`). Four Windows jobs failed on
+2026-12-17.
 
-The failing step and error line have not been read yet. Run the command in the
-last column to fill in "Failed on".
+Not checked yet, because the logs could not be read from the lane sandbox
+(`gh`, `curl` to api.github.com and web fetches are all refused there):
+
+- whether #2081 is merged;
+- whether the same jobs passed on ubuntu and macOS for Ruby 3.4 and 4.0;
+- the failing step and first error line of each job.
+
+Run the command in the last column to fill in "Failed on". Check the two
+points above while doing it, then delete this note.
 
 | Job | Run ID | Job ID | URL | Failed on | Command to fill it |
 |-----|--------|--------|-----|-----------|--------------------|
