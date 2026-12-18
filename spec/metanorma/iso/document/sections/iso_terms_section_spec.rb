@@ -51,4 +51,16 @@ RSpec.describe Metanorma::Iso::Document::Sections::IsoTermsSection do
     section = parse('<pre id="b">zqmark</pre>').sections.terms.first
     expect(section.literal_blocks.size).to eq(1)
   end
+
+  # The converter emits one <definitions> per symbols and abbreviations
+  # subclause of a terms section
+  it "keeps every definitions section" do
+    blocks = %w[zqsymbol zqabbrev].map.with_index do |word, i|
+      %(<definitions id="d#{i}"><dl><dt>#{word}</dt><dd><p>meaning</p></dd></dl></definitions>)
+    end.join
+
+    section = parse(blocks).sections.terms.first
+    expect(Array(section.definitions).map(&:id)).to eq(%w[d0 d1])
+    expect(render(blocks)).to include("zqsymbol", "zqabbrev")
+  end
 end

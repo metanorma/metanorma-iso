@@ -75,9 +75,11 @@ module Metanorma
           attribute name, clause.attributes.fetch(name).type, collection: true
         end
 
-        # Definitions section within terms
+        # Definitions sections within terms: symbols and abbreviations
+        # subclauses each yield one
         attribute :definitions,
-                  Metanorma::Standoc::Document::Sections::DefinitionSection
+                  Metanorma::Standoc::Document::Sections::DefinitionSection,
+                  collection: true
 
         # Nested terms sections (terms within terms)
         attribute :terms, IsoTermsSection, collection: true
