@@ -120,6 +120,30 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
     end
 
+    # oiml-cs is registered, but its theme.yaml extends oiml, which lives
+    # in the consumer-declared metanorma-oiml gem: Theme.load raises.
+    context "when that flavor's registered theme cannot load" do
+      before do
+        allow(renderer).to receive(:flavor_name).and_return(:"oiml-cs")
+        allow(Metanorma::Html::Theme).to receive(:available_theme_names)
+          .and_return(%w[iso oiml-cs])
+        allow(Metanorma::Html::Theme).to receive(:load).and_call_original
+        allow(Metanorma::Html::Theme).to receive(:load).with("oiml-cs")
+          .and_raise(ArgumentError, "Unknown HTML theme: oiml")
+        allow(renderer).to receive(:warn)
+      end
+
+      it "falls back to the ISO theme dir" do
+        expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+      end
+
+      it "warns naming the flavor and the error" do
+        renderer.resolve_theme
+        expect(renderer).to have_received(:warn)
+          .with(/oiml-cs.*Unknown HTML theme: oiml/)
+      end
+    end
+
     context "with a subclass that declares its own dir" do
       let(:own_dir) { File.join(themes_dir, "iso-legacy") }
       let(:renderer) do

@@ -38,11 +38,10 @@ module Metanorma
           return load_theme_override(@theme_override) if @theme_override
 
           dir = self.class.theme_dir
-          if dir && !foreign_flavor_theme?(dir)
+          return Metanorma::Html::Theme.load(flavor_name) unless dir
+
+          foreign_flavor_theme(dir) ||
             Metanorma::Html::Theme.from_theme_dir(dir)
-          else
-            Metanorma::Html::Theme.load(flavor_name)
-          end
         end
 
         # This gem's themes/iso is the theme of ISO documents only. A
@@ -51,13 +50,21 @@ module Metanorma
         # DocumentHtmlConverter handing over its theme) takes its own
         # flavor's theme when one is registered; a flavor without one
         # keeps the ISO theme. A subclass's own declared dir is its own.
-        def foreign_flavor_theme?(dir)
-          return false unless dir == THEME_DIR
+        # A registered theme that cannot load (oiml-cs extends oiml, whose
+        # consumer-declared gem may be missing) warns and keeps the ISO
+        # theme rather than stopping the conversion.
+        def foreign_flavor_theme(dir)
+          return nil unless dir == THEME_DIR
 
           flavor = flavor_name&.to_s
-          return false if flavor.nil? || flavor == "iso"
+          return nil if flavor.nil? || flavor == "iso"
+          return nil unless Metanorma::Html::Theme.available_theme_names.include?(flavor)
 
-          Metanorma::Html::Theme.available_theme_names.include?(flavor)
+          Metanorma::Html::Theme.load(flavor)
+        rescue ArgumentError => e
+          warn "[metanorma-iso] HTML theme #{flavor} could not load " \
+               "(#{e.message}); using the ISO theme"
+          nil
         end
 
         # --- Public hooks for flavor customization ---
