@@ -34,13 +34,21 @@ module Metanorma
         # gem's theme.yaml + custom.css + assets/ + templates/ directly
         # and never falls back to the engine's data/themes copies. An
         # explicit `theme:` passed to Generator.generate still wins.
+        #
+        # A taste over ISO (dsa, icc, jcgm, ...) renders through this class
+        # but resolves to its own flavor: it loads that flavor's theme from
+        # the registry, so it gets its own CSS root and publisher name. The
+        # class's own dir serves only documents of the flavor it belongs to
+        # (or no resolvable flavor at all).
         def resolve_theme
           return load_theme_override(@theme_override) if @theme_override
 
-          if (dir = self.class.theme_dir)
+          dir = self.class.theme_dir
+          flavor = flavor_name
+          if dir && (flavor.nil? || flavor.to_s == File.basename(dir))
             Metanorma::Html::Theme.from_theme_dir(dir)
           else
-            Metanorma::Html::Theme.load(flavor_name)
+            Metanorma::Html::Theme.load(flavor)
           end
         end
 
