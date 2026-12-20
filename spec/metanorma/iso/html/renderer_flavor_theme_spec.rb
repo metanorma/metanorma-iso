@@ -6,6 +6,8 @@ require "metanorma-iso"
 require "metanorma/iso/document"
 require "metanorma/iso/html"
 require "nokogiri"
+require "tmpdir"
+require "fileutils"
 
 RSpec.describe Metanorma::Iso::Html::Renderer do
   let(:themes_dir) { File.expand_path("../../../../lib/metanorma/iso/themes", __dir__) }
@@ -96,70 +98,102 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       .to eq(File.join(themes_dir, "iso-legacy"))
   end
 
-  # A taste rendered straight through the ISO renderer, without
-  # metanorma's DocumentHtmlConverter passing its theme (metanorma#1710).
-  context "when the document resolves to another flavor" do
-    let(:renderer) { described_class.new }
+  # metanorma#1710: a taste over ISO (dsa, icc, jcgm, ...) renders through
+  # this class; it must get its own theme, not ISO's dir.
+  context "when the document resolves to a taste over ISO" do
+    let(:taste_dir) { File.join(Dir.mktmpdir, "dsa") }
 
-    it "loads that flavor's registered theme" do
-      allow(renderer).to receive(:flavor_name).and_return(:"iso-legacy")
-
-      expect(renderer.resolve_theme.theme_dir)
-        .to eq(File.join(themes_dir, "iso-legacy"))
+    before do
+      FileUtils.mkdir_p(taste_dir)
+      File.write(File.join(taste_dir, "theme.yaml"),
+                 "extends: iso\npublisher_name: Danish Standards\n")
+      Metanorma::Html::Theme.register_theme_dir(taste_dir)
     end
 
-    it "keeps the ISO theme dir when that flavor has no theme" do
-      allow(renderer).to receive(:flavor_name).and_return(:"no-such-taste")
+    after do
+      Metanorma::Html::Theme.single_theme_dirs.delete(taste_dir)
+      FileUtils.rm_rf(File.dirname(taste_dir))
+    end
+
+    it "loads the taste's own theme through the registry" do
+      renderer = described_class.new
+      allow(renderer).to receive(:flavor_name).and_return(:dsa)
+
+      expect(renderer.resolve_theme.theme_dir).to eq(taste_dir)
+    end
+
+    it "carries the taste's own publisher name" do
+      renderer = described_class.new
+      allow(renderer).to receive(:flavor_name).and_return(:dsa)
+
+      expect(renderer.resolve_theme.publisher_name).to eq("Danish Standards")
+    end
+
+    it "loads the taste's theme in a subclass that declares its own dir" do
+      derived = Class.new(described_class)
+      derived.theme_dir = File.join(themes_dir, "iso-legacy")
+      renderer = derived.new
+      allow(renderer).to receive(:flavor_name).and_return(:dsa)
+
+      expect(renderer.resolve_theme.theme_dir).to eq(taste_dir)
+    end
+  end
+
+  # QA: oiml-cs extends oiml, which only exists when metanorma-oiml is
+  # installed; Theme.load raised and aborted the whole HTML conversion.
+  context "when the taste's parent theme is not installed" do
+    let(:taste_dir) { File.join(Dir.mktmpdir, "orphan-taste") }
+
+    before do
+      FileUtils.mkdir_p(taste_dir)
+      File.write(File.join(taste_dir, "theme.yaml"),
+                 "extends: no-such-parent\npublisher_name: Orphan\n")
+      Metanorma::Html::Theme.register_theme_dir(taste_dir)
+    end
+
+    after do
+      Metanorma::Html::Theme.single_theme_dirs.delete(taste_dir)
+      FileUtils.rm_rf(File.dirname(taste_dir))
+    end
+
+    it "falls back to the gem's own theme instead of raising" do
+      renderer = described_class.new
+      allow(renderer).to receive(:flavor_name).and_return(:"orphan-taste")
+
+      expect { renderer.resolve_theme }.to output(/orphan-taste/).to_stderr
+    end
+
+    it "resolves the fallback to the gem's own dir" do
+      renderer = described_class.new
+      allow(renderer).to receive_messages(flavor_name: :"orphan-taste",
+                                          warn: nil)
 
       expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
     end
+  end
 
-    it "keeps the ISO theme dir for ISO documents" do
-      allow(renderer).to receive(:flavor_name).and_return(:iso)
+  it "falls back to the gem's own dir for a flavor with no theme" do
+    renderer = described_class.new
+    allow(renderer).to receive_messages(flavor_name: :"no-such-flavor",
+                                        warn: nil)
 
-      expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
-    end
+    expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+  end
 
-    # oiml-cs is registered, but its theme.yaml extends oiml, which lives
-    # in the consumer-declared metanorma-oiml gem: Theme.load raises.
-    context "when that flavor's registered theme cannot load" do
-      before do
-        allow(renderer).to receive(:flavor_name).and_return(:"oiml-cs")
-        allow(Metanorma::Html::Theme).to receive(:available_theme_names)
-          .and_return(%w[iso oiml-cs])
-        allow(Metanorma::Html::Theme).to receive(:load).and_call_original
-        allow(Metanorma::Html::Theme).to receive(:load).with("oiml-cs")
-          .and_raise(ArgumentError, "Unknown HTML theme: oiml")
-        allow(renderer).to receive(:warn)
-      end
+  it "keeps the gem's own dir for an ISO document" do
+    renderer = described_class.new
+    allow(renderer).to receive(:flavor_name).and_return(:iso)
 
-      it "falls back to the ISO theme dir" do
-        expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
-      end
+    expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+  end
 
-      it "warns naming the flavor and the error" do
-        renderer.resolve_theme
-        expect(renderer).to have_received(:warn)
-          .with(/oiml-cs.*Unknown HTML theme: oiml/)
-      end
-    end
+  it "keeps a declared subclass dir for its own flavor's documents" do
+    derived = Class.new(described_class)
+    derived.theme_dir = File.join(themes_dir, "iso-legacy")
+    renderer = derived.new
+    allow(renderer).to receive(:flavor_name).and_return(:"iso-legacy")
 
-    context "with a subclass that declares its own dir" do
-      let(:own_dir) { File.join(themes_dir, "iso-legacy") }
-      let(:renderer) do
-        Class.new(described_class).tap { |klass| klass.theme_dir = own_dir }.new
-      end
-
-      before do
-        allow(renderer).to receive(:flavor_name).and_return(:dsa)
-        allow(Metanorma::Html::Theme).to receive(:available_theme_names)
-          .and_return(%w[dsa])
-      end
-
-      it "keeps that dir" do
-        expect(renderer.resolve_theme.theme_dir).to eq(own_dir)
-      end
-    end
+    expect(renderer.resolve_theme.theme_dir).to eq(derived.theme_dir)
   end
 
   %w[iso iso-legacy].each do |name|
