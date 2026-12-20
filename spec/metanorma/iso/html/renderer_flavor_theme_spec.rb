@@ -96,6 +96,48 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       .to eq(File.join(themes_dir, "iso-legacy"))
   end
 
+  # A taste rendered straight through the ISO renderer, without
+  # metanorma's DocumentHtmlConverter passing its theme (metanorma#1710).
+  context "when the document resolves to another flavor" do
+    let(:renderer) { described_class.new }
+
+    it "loads that flavor's registered theme" do
+      allow(renderer).to receive(:flavor_name).and_return(:"iso-legacy")
+
+      expect(renderer.resolve_theme.theme_dir)
+        .to eq(File.join(themes_dir, "iso-legacy"))
+    end
+
+    it "keeps the ISO theme dir when that flavor has no theme" do
+      allow(renderer).to receive(:flavor_name).and_return(:"no-such-taste")
+
+      expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+    end
+
+    it "keeps the ISO theme dir for ISO documents" do
+      allow(renderer).to receive(:flavor_name).and_return(:iso)
+
+      expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+    end
+
+    context "with a subclass that declares its own dir" do
+      let(:own_dir) { File.join(themes_dir, "iso-legacy") }
+      let(:renderer) do
+        Class.new(described_class).tap { |klass| klass.theme_dir = own_dir }.new
+      end
+
+      before do
+        allow(renderer).to receive(:flavor_name).and_return(:dsa)
+        allow(Metanorma::Html::Theme).to receive(:available_theme_names)
+          .and_return(%w[dsa])
+      end
+
+      it "keeps that dir" do
+        expect(renderer.resolve_theme.theme_dir).to eq(own_dir)
+      end
+    end
+  end
+
   %w[iso iso-legacy].each do |name|
     it "resolves the ISO cover logo in the #{name} theme" do
       theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))

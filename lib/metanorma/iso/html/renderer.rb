@@ -37,11 +37,27 @@ module Metanorma
         def resolve_theme
           return load_theme_override(@theme_override) if @theme_override
 
-          if (dir = self.class.theme_dir)
+          dir = self.class.theme_dir
+          if dir && !foreign_flavor_theme?(dir)
             Metanorma::Html::Theme.from_theme_dir(dir)
           else
             Metanorma::Html::Theme.load(flavor_name)
           end
+        end
+
+        # This gem's themes/iso is the theme of ISO documents only. A
+        # document of another flavor rendered straight through this
+        # renderer (a taste such as dsa, without metanorma's
+        # DocumentHtmlConverter handing over its theme) takes its own
+        # flavor's theme when one is registered; a flavor without one
+        # keeps the ISO theme. A subclass's own declared dir is its own.
+        def foreign_flavor_theme?(dir)
+          return false unless dir == THEME_DIR
+
+          flavor = flavor_name&.to_s
+          return false if flavor.nil? || flavor == "iso"
+
+          Metanorma::Html::Theme.available_theme_names.include?(flavor)
         end
 
         # --- Public hooks for flavor customization ---
