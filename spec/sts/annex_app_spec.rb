@@ -78,4 +78,34 @@ RSpec.describe "Annex to app conversion" do
     ids = doc.xpath("//*[@id]").map { |e| e["id"] }
     expect(ids.uniq.size).to eq(ids.size)
   end
+
+  describe "an annex carrying a def-list" do
+    let(:xml) do
+      <<~XML
+        <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic">
+          <bibdata type="standard">
+            <title language="en" type="main">Test</title>
+            <docidentifier>ISO 9999</docidentifier>
+            <language>en</language>
+          </bibdata>
+          <sections>
+            <clause id="c1"><title>Scope</title><p id="p1">Scope text.</p></clause>
+          </sections>
+          <annex id="_ann1" obligation="informative" inline-header="false">
+            <title>Glossary of terminology</title>
+            <dl id="dl1">
+              <dt id="dt1"><p>Policy makers</p></dt>
+              <dd><p id="ap1">Means civil servants.</p></dd>
+            </dl>
+          </annex>
+        </metanorma>
+      XML
+    end
+
+    it "places the def-list inside the app element" do
+      expect(Metanorma::Iso::Sts.convert(xml))
+        .to include("<def-list>", "Policy makers", "Means civil servants.")
+      expect(doc.at_xpath("//app/def-list")).not_to be_nil
+    end
+  end
 end
