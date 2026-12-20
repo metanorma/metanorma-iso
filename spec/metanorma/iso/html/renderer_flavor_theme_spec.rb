@@ -139,6 +139,47 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     end
   end
 
+  # QA: oiml-cs extends oiml, which only exists when metanorma-oiml is
+  # installed; Theme.load raised and aborted the whole HTML conversion.
+  context "when the taste's parent theme is not installed" do
+    let(:taste_dir) { File.join(Dir.mktmpdir, "orphan-taste") }
+
+    before do
+      FileUtils.mkdir_p(taste_dir)
+      File.write(File.join(taste_dir, "theme.yaml"),
+                 "extends: no-such-parent\npublisher_name: Orphan\n")
+      Metanorma::Html::Theme.register_theme_dir(taste_dir)
+    end
+
+    after do
+      Metanorma::Html::Theme.single_theme_dirs.delete(taste_dir)
+      FileUtils.rm_rf(File.dirname(taste_dir))
+    end
+
+    it "falls back to the gem's own theme instead of raising" do
+      renderer = described_class.new
+      allow(renderer).to receive(:flavor_name).and_return(:"orphan-taste")
+
+      expect { renderer.resolve_theme }.to output(/orphan-taste/).to_stderr
+    end
+
+    it "resolves the fallback to the gem's own dir" do
+      renderer = described_class.new
+      allow(renderer).to receive_messages(flavor_name: :"orphan-taste",
+                                          warn: nil)
+
+      expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+    end
+  end
+
+  it "falls back to the gem's own dir for a flavor with no theme" do
+    renderer = described_class.new
+    allow(renderer).to receive_messages(flavor_name: :"no-such-flavor",
+                                        warn: nil)
+
+    expect(renderer.resolve_theme.theme_dir).to eq(theme_dir)
+  end
+
   it "keeps the gem's own dir for an ISO document" do
     renderer = described_class.new
     allow(renderer).to receive(:flavor_name).and_return(:iso)
