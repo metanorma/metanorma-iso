@@ -5,7 +5,7 @@ RSpec.describe Metanorma::Iso, ".label_style" do
   let(:path) do
     File.expand_path("../../../lib/metanorma/iso/label_style.lml", __dir__)
   end
-  let(:instances) { Kaleidl.load_profile(path)["instances"] }
+  let(:instances) { Kaleidl.load_profile(path).to_h["instances"] }
 
   def props(name)
     instances.find { |i| i["name"] == name }["properties"]
