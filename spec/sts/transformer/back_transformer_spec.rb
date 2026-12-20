@@ -80,14 +80,17 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BackTransformer do
       expect(app["content-type"]).to be_nil
     end
 
-    it "refuses an annex carrying a definition list rather than dropping it" do
+    it "places an annex definition list inside the app element" do
       annex = <<~XML
         <annex id="_a1" obligation="normative"><title>T</title>
           <dl id="d1"><dt>A</dt><dd><p id="dp">Alpha</p></dd></dl>
         </annex>
       XML
 
-      expect { back_for(annex) }.to raise_error(ArgumentError, /def-list/)
+      app = doc_of(back_for(annex)).at_xpath("//app")
+
+      expect(app.at_xpath("./def-list/@id").text).to eq("d1")
+      expect(app.at_xpath("./def-list/def-item/term").text).to eq("A")
     end
   end
 end

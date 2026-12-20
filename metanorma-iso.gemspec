@@ -43,7 +43,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "isodoc-i18n"
   # The lutaml umbrella carries lutaml-model 0.12.x (the 0.8 line is retired).
   spec.add_dependency "lutaml", "~> 0.12.20"
-  spec.add_dependency "metanorma-document", "~> 0.5.21"
+  spec.add_dependency "metanorma-document", "~> 0.5.51"
   spec.add_dependency "metanorma-mirror", "~> 1.0"
   spec.add_dependency "mn-requirements"
   spec.add_dependency "mnconvert", "~> 1.14"

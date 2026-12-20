@@ -73,39 +73,9 @@ module Metanorma
             end
           end
 
-          # SectionTransformer#content_of yields the annex body in
-          # document order; each item appends onto the app via its own
-          # setter, preserving the order. The App model carries no
-          # def-list or disp-formula mapping — an annex carrying one
-          # raises here instead of silently losing the block.
-          def dispatch_annex_content(annex, app)
-            section_transformer.content_of(annex).each do |item|
-              case item
-              when ::Sts::NisoSts::Paragraph then app.paragraph item
-              when ::Sts::NisoSts::List then app.list item
-              when ::Sts::NisoSts::Figure then app.fig item
-              when ::Sts::TbxIsoTml::TableWrap then app.table_wrap item
-              when ::Sts::NisoSts::NonNormativeNote then app.non_normative_note item
-              when ::Sts::NisoSts::NonNormativeExample then app.non_normative_example item
-              when ::Sts::NisoSts::Preformat then app.preformat item
-              when ::Sts::NisoSts::DispQuote then app.disp_quote item
-              when ::Sts::NisoSts::Section then app.sec item
-              when ::Sts::NisoSts::TermSection then app.sec item
-              when ::Sts::NisoSts::ReferenceList then app.ref_list item
-              when ::Sts::NisoSts::DefList
-                raise_unsupported("def-list", item)
-              when ::Sts::NisoSts::DisplayFormula
-                raise_unsupported("disp-formula", item)
-              end
-            end
-          end
-
-          def raise_unsupported(element, _item)
-            raise ArgumentError,
-                  "Sts::NisoSts::App has no #{element} mapping: cannot " \
-                  "place annex content in the <app> element"
-          end
-
+          # Annex content dispatch is inherited from the shared engine
+          # (Metanorma::Document::Sts::Transformer::BackTransformer),
+          # which maps def-list and disp-formula into the app element.
           def build_bibliography(source)
             return [] if source.bibliography.empty?
             source.bibliography.map { |rs| reference_transformer.transform_section(rs) }
