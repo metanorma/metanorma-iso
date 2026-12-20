@@ -103,9 +103,10 @@ RSpec.describe "Annex to app conversion" do
     end
 
     it "places the def-list inside the app element" do
-      expect(Metanorma::Iso::Sts.convert(xml))
-        .to include("<def-list>", "Policy makers", "Means civil servants.")
-      expect(doc.at_xpath("//app/def-list")).not_to be_nil
+      def_list = doc.at_xpath("//app/def-list")
+      expect(def_list).not_to be_nil
+      expect(def_list.text).to include("Means civil servants.")
+      expect(def_list.at_xpath(".//term")&.text).to include("Policy makers")
     end
   end
 end
