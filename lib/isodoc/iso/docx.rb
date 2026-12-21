@@ -43,7 +43,7 @@ module IsoDoc
       autoload :ModelUtils, "isodoc/iso/docx/model_utils"
       autoload :PageScheme, "isodoc/iso/docx/page_scheme"
       autoload :PreParsePruner, "isodoc/iso/docx/pre_parse_pruner"
-      autoload :PrefaceRenderer,"isodoc/iso/docx/preface_renderer"
+      autoload :PrefaceRenderer, "isodoc/iso/docx/preface_renderer"
       autoload :Renderers, "isodoc/iso/docx/renderers"
       autoload :SectionManager, "isodoc/iso/docx/section_manager"
       autoload :SourcecodeRenderer, "isodoc/iso/docx/sourcecode_renderer"

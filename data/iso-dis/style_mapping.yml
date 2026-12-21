@@ -74,6 +74,7 @@ paragraph_styles:
   table_title_annex: Tabletitle
   table_description: Tabledescription
   table_header: Tableheader
+  table_header_row: Tableheader0
   table_body: Tablebody
   table_footer: Tablefooter
   table_footnote: Tablefootnote
