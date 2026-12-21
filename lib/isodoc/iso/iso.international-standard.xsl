@@ -8972,7 +8972,6 @@
 	<!-- sourcecode  -->
 	<!-- =============== -->
 
-
 	<xsl:template match="*[local-name() = 'property']" mode="css">
 		<!-- don't delete leading and trailing spaces -->
 		<!-- the list from https://www.data2type.de/en/xml-xslt-xslfo/xsl-fo/xsl-fo-introduction/blocks -->
@@ -9127,7 +9126,6 @@
 		<xsl:variable name="sourcecode_attributes">
 			<xsl:call-template name="get_sourcecode_attributes"/>
 		</xsl:variable>
-
 
 		<xsl:choose>
 			<xsl:when test="$isGenerateTableIF = 'true' and (ancestor::*[local-name() = 'td'] or ancestor::*[local-name() = 'th'])">
