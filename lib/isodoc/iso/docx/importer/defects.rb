@@ -23,8 +23,8 @@ module IsoDoc
           }.freeze
 
           NATIVE_LANGUAGES = {
-            "French" => "Français", "Russian" => "Русский",
-            "German" => "Deutsch", "Chinese" => "中文"
+            French: "Français", Russian: "Русский",
+            German: "Deutsch", Chinese: "中文"
           }.freeze
           ANGLICIZED = /\b(#{NATIVE_LANGUAGES.keys.join('|')})\b/i
           GERMAN = /\b(?:Deutsch|German|Allemand)\b|немецк/i
@@ -81,7 +81,7 @@ module IsoDoc
 
           def check_language_names(text, location)
             text.scan(ANGLICIZED).flatten.uniq.each do |name|
-              native = NATIVE_LANGUAGES.find { |english, _| english.casecmp?(name) }.last
+              native = NATIVE_LANGUAGES.find { |english, _| english.to_s.casecmp?(name) }.last
               add("OSD_3", location, name, native)
             end
           end

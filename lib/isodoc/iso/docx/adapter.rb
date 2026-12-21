@@ -5,8 +5,6 @@ require "metanorma/document"
 # Resolves to the canonical copy in lib/metanorma/iso/document.rb (this gem's
 # lib precedes metanorma-document's lib in $LOAD_PATH).
 require "metanorma/iso/document"
-require_relative "custom_xml_items"
-require_relative "pre_parse_pruner"
 
 module IsoDoc
   module Iso

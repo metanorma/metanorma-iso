@@ -13,6 +13,9 @@ module IsoDoc
           def initialize(reader)
             @reader = reader
             @body = reader.body
+            mapping = DocxStyleMapping.new(template: :dis)
+            @title_style = mapping.paragraph_style(:table_title)
+            @header_style = mapping.paragraph_style(:table_header_row)
           end
 
           def build
@@ -51,12 +54,12 @@ module IsoDoc
           end
 
           def title_paragraph(paragraph)
-            paragraph if paragraph.style&.value == "Tabletitle"
+            paragraph if paragraph.style&.value == @title_style
           end
 
           def header?(row)
             row && row_cells(row).any? do |cell|
-              cell.paragraphs.any? { |paragraph| paragraph.style&.value == "Tableheader0" }
+              cell.paragraphs.any? { |paragraph| paragraph.style&.value == @header_style }
             end
           end
 
