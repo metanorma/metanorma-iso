@@ -232,7 +232,7 @@ module Metanorma
       end
 
       def insert_unpub_note(biblio, msg)
-        @biblio_status_notes == false and return
+        biblio["suppress_status_note"] == "true" and return
         biblio.at("./language | ./script | ./abstract | ./status")
           .previous = %(<note type="Unpublished-Status"><p>#{msg}</p></note>)
       end
