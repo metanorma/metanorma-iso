@@ -60,6 +60,18 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
                                                                                      ])
   end
 
+  def metanorma_requirement
+    gemspec = Gem::Specification.load(File.expand_path("../../../metanorma-iso.gemspec", __dir__))
+    gemspec.runtime_dependencies.find { |dep| dep.name == "metanorma" }.requirement
+  end
+
+  it "depends on a metanorma whose Add and Del marks carry contrib_metadata", :aggregate_failures do
+    expect(metanorma_requirement).not_to be_satisfied_by(Gem::Version.new("3.6.3"))
+    expect(metanorma_requirement).to be_satisfied_by(Gem::Version.new(Metanorma::VERSION))
+    marks = [Metanorma::Document::Elements::Add, Metanorma::Document::Elements::Del]
+    expect(marks.map { |mark| mark.attributes.key?(:contrib_metadata) }).to eq([true, true])
+  end
+
   it "preserves body revisions, metadata and inline order", :aggregate_failures do
     paragraph = clause.paragraphs.fetch(0)
     expect(paragraph.text).to eq(["Before ", " after"])
