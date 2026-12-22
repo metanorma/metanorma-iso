@@ -38,6 +38,39 @@ RSpec.describe Metanorma::Iso::Validation::Rules::UnreferencedAssetsRule do
     issues = rule.check(context_with(xml))
     expect(issues.select { |i| i.params.include?("Annex") }).to eq([])
   end
+
+  it "flags ISO_21 for an unreferenced figure (Components FigureBlock)" do
+    xml = <<~XML
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+        <bibdata><docidentifier>ISO 1</docidentifier></bibdata>
+        <sections>
+          <clause id="c1"><title>Body</title>
+            <figure id="f1" anchor="fig1"><name>Figure title</name></figure>
+          </clause>
+        </sections>
+      </metanorma>
+    XML
+    issues = rule.check(context_with(xml))
+    figure_issues = issues.select { |i| i.code == "ISO_21" && i.params.include?("Figure") }
+    expect(figure_issues.size).to eq(1)
+    expect(figure_issues.first.params).to include("fig1")
+  end
+
+  it "passes when the figure is referenced via xref" do
+    xml = <<~XML
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+        <bibdata><docidentifier>ISO 1</docidentifier></bibdata>
+        <sections>
+          <clause id="c1"><title>Body</title>
+            <p>see <xref target="fig1">Figure 1</xref></p>
+            <figure id="f1" anchor="fig1"><name>Figure title</name></figure>
+          </clause>
+        </sections>
+      </metanorma>
+    XML
+    issues = rule.check(context_with(xml))
+    expect(issues.select { |i| i.params.include?("Figure") }).to eq([])
+  end
 end
 
 RSpec.describe Metanorma::Iso::Validation::Rules::LocalityErefsRule do

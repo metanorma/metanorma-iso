@@ -34,14 +34,35 @@ module Metanorma
         # gem's theme.yaml + custom.css + assets/ + templates/ directly
         # and never falls back to the engine's data/themes copies. An
         # explicit `theme:` passed to Generator.generate still wins.
+        #
+        # A taste over ISO (dsa, icc, jcgm, ...) renders through this class
+        # but resolves to its own flavor: it loads that flavor's theme from
+        # the registry, so it gets its own CSS root and publisher name. The
+        # class's own dir serves only documents of the flavor it belongs to
+        # (or no resolvable flavor at all). A taste whose theme cannot load
+        # (its parent theme lives in a flavor gem that is not installed,
+        # e.g. oiml-cs extends oiml) falls back to the class's own dir, as
+        # before, rather than aborting the HTML conversion.
         def resolve_theme
           return load_theme_override(@theme_override) if @theme_override
 
-          if (dir = self.class.theme_dir)
-            Metanorma::Html::Theme.from_theme_dir(dir)
-          else
-            Metanorma::Html::Theme.load(flavor_name)
+          dir = self.class.theme_dir
+          flavor = flavor_name
+          if dir && (flavor.nil? || flavor.to_s == File.basename(dir))
+            return Metanorma::Html::Theme.from_theme_dir(dir)
           end
+
+          load_flavor_theme(flavor, dir)
+        end
+
+        def load_flavor_theme(flavor, fallback_dir)
+          Metanorma::Html::Theme.load(flavor)
+        rescue ArgumentError => e
+          raise unless fallback_dir
+
+          warn "[metanorma-iso] HTML theme for #{flavor} not loadable " \
+               "(#{e.message}); using #{File.basename(fallback_dir)} theme"
+          Metanorma::Html::Theme.from_theme_dir(fallback_dir)
         end
 
         # --- Public hooks for flavor customization ---
@@ -84,15 +105,16 @@ module Metanorma
           titles = safe_attr(bibdata, :titles)
           return nil unless titles
 
-          en_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-                       bibdata.title_for("en")
-                     end
-          result = en_title&.to_s
+          own_language = @document ? language : "en"
+          own_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+                        bibdata.title_for(own_language)
+                      end
+          result = own_title&.to_s
           return result if result && !result.empty?
 
           if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
             raw = titles.items.find do |t|
-              t.language == "en"
+              t.language == own_language
             end || titles.items.first
             return raw.value.to_s if raw&.value
           end
@@ -257,12 +279,24 @@ module Metanorma
           titles = safe_attr(bibdata, :titles)
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-          en_title = bibdata.title_for("en")
-          return nil unless en_title
+          title = bibdata.title_for(@document ? language : "en") ||
+            bibdata.title_for("en")
+          return nil unless title
 
           render_liquid("_standard_doc_title.html.liquid", {
-                          "title" => en_title.to_s,
+                          "title" => title.to_s,
+                          "title_html" => title_math_html(title),
                         })
+        end
+
+        # A title holding math is rendered part by part; a plain string would
+        # lose the formula. nil leaves the escaped plain title in place.
+        def title_math_html(title)
+          parts = [title.title_intro, title.title_main, title.title_full,
+                   title.title_complementary, title.title_part].compact
+          return nil if parts.all? { |part| Array(part.stem).empty? }
+
+          title.join { |part| render_mixed_inline(part) }
         end
 
         def render_boilerplate_section(doc)
@@ -535,6 +569,12 @@ module Metanorma
 
           section_id = safe_attr(section, :id)
           title_content = render_mixed_inline(title_element)
+          if safe_attr(section, :inline_header) == true
+            return render_liquid("_inline_span.html.liquid",
+                                 attrs: ' class="inline-header"',
+                                 content: "<b>#{title_content}</b>")
+          end
+
           register_toc_entry(id: section_id, level: level,
                              text: extract_plain_text(title_element))
 

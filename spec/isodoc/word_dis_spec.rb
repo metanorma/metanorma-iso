@@ -491,7 +491,7 @@ RSpec.describe IsoDoc do
         </dl>
         </key>
         </table>
-        <table class="rouge-line-table"><tbody><tr id="line-1" class="lineno"><td class="rouge-gutter gl" style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;"><pre>1</pre></td><td class="rouge-code"><sourcecode><span class="p">{</span></sourcecode></td></tr><tr id="line-2" class="lineno"><td class="rouge-gutter gl" style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;"><pre>2</pre></td><td class="rouge-code"><sourcecode><span class="w">  </span><span class="nl">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://json-schema.org/draft/2019-09/schema"</span><span class="p">,</span></sourcecode></td></tr></table>
+        <table class="sourcecode-line-table"><tbody><tr id="line-1" class="lineno"><td class="sourcecode-gutter gl" style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;"><pre>1</pre></td><td class="sourcecode-code"><sourcecode><span class="p">{</span></sourcecode></td></tr><tr id="line-2" class="lineno"><td class="sourcecode-gutter gl" style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;"><pre>2</pre></td><td class="sourcecode-code"><sourcecode><span class="w">  </span><span class="nl">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://json-schema.org/draft/2019-09/schema"</span><span class="p">,</span></sourcecode></td></tr></table>
         </clause>
         </sections>
       </iso-standard>
@@ -552,27 +552,27 @@ RSpec.describe IsoDoc do
                </table>
             </div>
             <div align="center" class="table_container">
-               <table class="rouge-line-table" style="mso-table-anchor-horizontal:column;mso-table-overlap:never;">
+               <table class="sourcecode-line-table" style="mso-table-anchor-horizontal:column;mso-table-overlap:never;">
                   <tbody>
                      <tr>
-                        <td style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;;page-break-after:avoid;" class="rouge-gutter gl">
+                        <td style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;;page-break-after:avoid;" class="sourcecode-gutter gl">
                            <div class="Tablebody" style="page-break-after:avoid">
                               <pre style="page-break-after:avoid">1</pre>
                            </div>
                         </td>
-                        <td style="page-break-after:avoid;" class="rouge-code">
+                        <td style="page-break-after:avoid;" class="sourcecode-code">
                            <p class="Code" style="page-break-after:avoid">
                               <span class="p">{</span>
                            </p>
                         </td>
                      </tr>
                      <tr>
-                        <td style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;;page-break-after:auto;" class="rouge-gutter gl">
+                        <td style="-moz-user-select: none;-ms-user-select: none;-webkit-user-select: none;user-select: none;;page-break-after:auto;" class="sourcecode-gutter gl">
                            <div class="Tablebody" style="page-break-after:auto">
                               <pre style="page-break-after:auto">2</pre>
                            </div>
                         </td>
-                        <td style="page-break-after:auto;" class="rouge-code">
+                        <td style="page-break-after:auto;" class="sourcecode-code">
                            <p class="Code" style="page-break-after:auto">
                               <span class="w">  </span>
                               <span class="nl">"$schema"</span>

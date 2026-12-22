@@ -116,3 +116,17 @@ pubid 2 is a rewrite: flavor modules with typed-component models, no `Identifier
 - Amendments and technical corrigenda (`@amd`) skip many validations and have different processing paths.
 - Vocabulary documents (`@vocab`, set via `docsubtype == "vocabulary"`) also have special handling.
 - The `Gemfile.devel` file can override gem sources for local development (e.g., pointing to a local branch of isodoc).
+
+## ABSOLUTE RULE: the legacy isodoc HTML and Word (DOC/MHTML) stacks are FROZEN
+
+`html_engine: :document` is the HTML engine (metanorma-document HTML renderer via `output_html` in `lib/metanorma/iso/processor.rb`). New HTML work goes to the renderer in metanorma-document (the ISO flavor HTML renderer) — never to isodoc.
+
+The legacy isodoc HTML generation (`lib/isodoc/html_convert.rb`, `lib/isodoc/html_function*`, `lib/isodoc/function/*` mixins; `lib/isodoc/iso/html/*` assets) and the legacy Word generation (`IsoDoc::Iso::WordConvert`, `lib/isodoc/word_convert.rb`, `lib/isodoc/word_function*`) are kept ONLY as the reference side of the old-vs-new parity comparison (B5, metanorma/ci#507). They are FROZEN: no feature, no behaviour fix, no spec change. They are deleted under B6 (metanorma/metanorma#1545) after the parity sign-off.
+
+`IsoDoc::Iso::WordConvert` (the `doc` output) is NOT DOCX — it produces the legacy `.doc` MHTML. The DOCX output is `IsoDoc::Iso::Docx::Adapter` (`lib/isodoc/iso/docx/`, Uniword).
+
+PDF/XSLT (`*.xsl`, `pdf_convert.rb`, PDF specs) is Intelligent2013's lane — do not edit.
+
+New features (e.g. untitled clauses: metanorma/metanorma#1482) are implemented in the new engines only — HTML: the document HTML renderer; DOCX: `IsoDoc::Iso::Docx::Adapter`; PDF: Intelligent2013.
+
+See metanorma/metanorma#1752.

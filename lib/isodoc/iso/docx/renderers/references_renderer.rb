@@ -49,7 +49,9 @@ module IsoDoc
             style = @resolver.heading_style([@context.section_depth, 6].min)
             para.style = style if style
             with_bookmark(section, para) do
-              @inline_renderer.render_heading(title, para)
+              Array(title).each do |element|
+                @inline_renderer.render_heading(element, para)
+              end
             end
             doc << para
           end

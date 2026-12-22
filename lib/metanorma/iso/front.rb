@@ -107,10 +107,21 @@ module Metanorma
       end
 
       def title(node, xml)
-        %w(en ru fr).each do |lang|
+        title_langs(node).each do |lang|
           node.attr("title-main-#{lang}") or next
           title1(node, xml, lang)
         end
+      end
+
+      # The languages carrying titles: exactly the languages the document
+      # states a title attribute for, in first-appearance order. No
+      # packaged-language list hardwires which languages exist
+      # (metanorma#1338).
+      def title_langs(node)
+        node.attributes.keys
+          .grep(/\Atitle-(?:intro|main|part|complementary)-/)
+          .map { |a| a.sub(/\Atitle-(?:intro|main|part|complementary)-/, "") }
+          .uniq
       end
 
       def title1(node, xml, lang)
