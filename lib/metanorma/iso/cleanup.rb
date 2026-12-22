@@ -90,6 +90,7 @@ module Metanorma
       end
 
       def unpub_footnotes(xmldoc)
+        @biblio_status_notes == false and return
         xmldoc.xpath("//bibitem/note").each do |n|
           t = n["type"]&.split(",")&.map(&:strip) || []
           t.include?("Unpublished-Status") or next

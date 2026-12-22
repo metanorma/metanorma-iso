@@ -44,6 +44,47 @@ RSpec.describe Metanorma::Iso do
     expect(File).to exist(File.join(cache_dir, "cache"))
   end
 
+  it "suppresses status footnotes with biblio-status-notes false",
+     :aggregate_failures do
+    allow(Relaton::Db.configuration).to receive(:use_api).and_return(false)
+    allow(Relaton::Iso::Bibliography).to receive(:get)
+      .and_return(Relaton::Bib::Bibitem.from_xml(<<~XML))
+        <bibitem id="_" anchor="x" type="standard">
+          <fetched>2026-12-22</fetched>
+          <title format="text/plain" language="en" script="Latn" type="title-main">Quantities and units — Part 0: General principles</title>
+          <uri type="src">https://www.iso.org/standard/3621.html</uri>
+          <docidentifier type="ISO" primary="true">ISO 31-0</docidentifier>
+          <docnumber>31</docnumber>
+          <contributor><role type="publisher"/><organization><name>International Organization for Standardization</name><abbreviation>ISO</abbreviation><uri>www.iso.org</uri></organization></contributor>
+          <edition>3</edition>
+          <language>en</language>
+          <script>Latn</script>
+          <status><stage>95</stage><substage>99</substage></status>
+          <copyright><from>1992</from><owner><organization><name>ISO</name></organization></owner></copyright>
+          <relation type="obsoletedBy"><bibitem><formattedref>ISO 80000-1:2009</formattedref><docidentifier type="ISO" primary="true">ISO 80000-1:2009</docidentifier><date type="published"><on>2009-11-17</on></date></bibitem></relation>
+          <place><city>Geneva</city></place>
+        </bibitem>
+      XML
+    body = <<~INPUT
+      <<iso2,clause=1>>
+
+      [bibliography]
+      == Bibliography
+
+      * [[[iso2,ISO 31-0]]]
+    INPUT
+    default_xml = Asciidoctor.convert(local_cached_header + body, *OPTIONS)
+    expect(default_xml).to include("Unpublished-Status")
+    expect(default_xml).to include("Withdrawn.")
+    suppressed = local_cached_header.sub(
+      /^(:local-cache-only:[^\n]*)\n/, "\\1\n:biblio-status-notes: false\n"
+    )
+    xml = Asciidoctor.convert(suppressed + body, *OPTIONS)
+    expect(xml).not_to include("Unpublished-Status")
+    expect(xml).not_to include("Withdrawn.")
+    expect(xml).not_to include("<fn")
+  end
+
   it "processes draft ISO reference" do
     mock_fdis_iso
     mock_fdis_iec
