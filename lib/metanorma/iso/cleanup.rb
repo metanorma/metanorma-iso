@@ -90,10 +90,10 @@ module Metanorma
       end
 
       def unpub_footnotes(xmldoc)
-        @biblio_status_notes == false and return
         xmldoc.xpath("//bibitem/note").each do |n|
           t = n["type"]&.split(",")&.map(&:strip) || []
           t.include?("Unpublished-Status") or next
+          n.parent["suppress_status_note"] == "true" and next
           e = xmldoc.at("//eref[@bibitemid = '#{n.parent['anchor']}']") or next
           fn = n.children.to_xml
           n.elements&.first&.name == "p" or fn = "<p>#{fn}</p>"
