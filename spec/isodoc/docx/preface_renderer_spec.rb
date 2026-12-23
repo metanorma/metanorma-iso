@@ -126,6 +126,35 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
     end
   end
 
+  describe "source order" do
+    let(:markers) { %w[ClauseFirstBody AbstractSecondBody ForewordThirdBody IntroFourthBody] }
+    let(:xml) do
+      minimal_iso_xml(<<~INNER)
+        <preface>
+          <clause id="ack" obligation="informative"><title>Acknowledgements</title><p>ClauseFirstBody.</p></clause>
+          <abstract id="abs"><title>Abstract</title><p>AbstractSecondBody.</p></abstract>
+          <foreword id="fw" obligation="informative"><title>Foreword</title><p>ForewordThirdBody.</p></foreword>
+          <introduction id="intro" obligation="informative"><title>Introduction</title><p>IntroFourthBody.</p></introduction>
+        </preface>
+        <sections><clause id="c1"><title>Scope</title><p>Body.</p></clause></sections>
+      INNER
+    end
+
+    # Marker found in each paragraph, in document order (nil paragraphs dropped).
+    def markers_in_order(pkg)
+      pkg.document.body.paragraphs.filter_map do |p|
+        text = p.runs.map { |r| r.text || "" }.join
+        markers.find { |m| text.include?(m) }
+      end
+    end
+
+    it "keeps a clause and the abstract before the foreword, each rendered once" do
+      convert_and_extract(adapter, xml) do |pkg|
+        expect(markers_in_order(pkg)).to eq(markers)
+      end
+    end
+  end
+
   it "renders non-toc preface clauses via dispatcher" do
     xml = minimal_iso_xml(<<~INNER)
       <preface>
