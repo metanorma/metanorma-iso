@@ -31,12 +31,29 @@ module IsoDoc
           render_foreword(preface, doc)
           render_introduction(preface, doc)
           render_preface_clauses(preface, doc)
+          render_abstract(preface, doc)
         end
 
         private
 
+        # The abstract title reuses the foreword title style (the unnumbered
+        # preface heading style); its body goes through the walker so tables,
+        # lists and footnotes use their normal renderers.
+        def render_abstract(preface, doc)
+          abstracts_of(preface).each do |abstract|
+            render_titled_section(abstract, doc, :foreword)
+          end
+        end
+
+        def abstracts_of(preface)
+          return [] unless preface.class.attributes.key?(:abstract)
+
+          Array(preface.abstract).compact
+        end
+
         def render_foreword(preface, doc)
           return unless preface.class.attributes.key?(:foreword)
+
           forewords = Array(preface.foreword)
           return if forewords.empty?
 
@@ -50,6 +67,7 @@ module IsoDoc
 
         def render_introduction(preface, doc)
           return unless preface.class.attributes.key?(:introduction)
+
           intro = preface.introduction
           return unless intro
 
@@ -89,6 +107,8 @@ module IsoDoc
 
         def has_content_after_foreword?(preface)
           return true if preface.class.attributes.key?(:introduction) && preface.introduction
+
+          return true if abstracts_of(preface).any?
 
           preface.class.attributes.key?(:clause) && Array(preface.clause).any?
         end
