@@ -115,11 +115,12 @@ module IsoDoc
             render_key_element(figure, doc)
           end
 
+          # FigureBlock#dl is a collection (Subfigure#dl a single list):
+          # dispatch each list on its own, since the walker drops an Array.
           def render_inline_dl(figure, doc)
             return unless figure.class.attributes.key?(:dl)
-            return unless figure.dl
 
-            @walker.dispatch(figure.dl, doc)
+            Array(figure.dl).each { |dl| @walker.dispatch(dl, doc) }
           end
 
           def render_key_element(figure, doc)
