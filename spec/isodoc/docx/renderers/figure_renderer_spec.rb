@@ -131,4 +131,39 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::FigureRenderer do
       expect(texts.each_cons(2)).to include(%w[Key X])
     end
   end
+
+  # A <dl> straight under a figure (no <key> wrapper) parses into the
+  # collection FigureBlock#dl; each list's dt/dd must reach the DOCX.
+  def bare_dl_figure_xml(lists)
+    minimal_iso_xml(<<~INNER)
+      <sections><clause id="c1"><title>Scope</title>
+        <figure id="f1"><name>Figure 1</name>
+          <note id="fn1"><p>NOTE TEXT</p></note>
+          #{lists}
+        </figure>
+      </clause></sections>
+    INNER
+  end
+
+  def key_paragraphs(xml)
+    key_styles = %w[KeyTitle KeyText]
+    convert_and_extract(adapter, xml) do |pkg|
+      pkg.document.body.paragraphs
+        .select { |x| key_styles.include?(para_style_value(x)) }
+        .map { |x| [para_style_value(x), x.runs.map { |r| run_text(r) }.join] }
+    end
+  end
+
+  it "keeps a bare figure dl after the notes as KeyTitle/KeyText pairs" do
+    xml = bare_dl_figure_xml("<dl><dt>A</dt><dd><p>alpha axis</p></dd></dl>")
+
+    expect(key_paragraphs(xml)).to eq([%w[KeyTitle A], ["KeyText", "alpha axis"]])
+  end
+
+  it "keeps every entry of several bare figure dl children" do
+    lists = "<dl><dt>A</dt><dd><p>alpha axis</p></dd></dl><dl><dt>B</dt><dd>beta axis</dd></dl>"
+    expected = [%w[KeyTitle A], ["KeyText", "alpha axis"], %w[KeyTitle B], ["KeyText", "beta axis"]]
+
+    expect(key_paragraphs(bare_dl_figure_xml(lists))).to eq(expected)
+  end
 end
