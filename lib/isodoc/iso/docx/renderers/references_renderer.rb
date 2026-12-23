@@ -17,6 +17,11 @@ module IsoDoc
           include Base
           include ModelUtils
 
+          # Bibitems and tables share the section body: a table between two
+          # entries (OGC doc 9) stays where the source put it. Tables were
+          # dropped before; the section model maps them but nothing drew them.
+          BODY_ATTRS = %i[references table].freeze
+
           def render(section, doc)
             @context.section_depth += 1
             @context.with_bibliography do
@@ -67,11 +72,19 @@ module IsoDoc
           end
 
           def render_bibitems(section, doc)
-            return unless section.class.attributes.key?(:references)
+            body_blocks(section).each { |block| @walker.dispatch(block, doc) }
+          end
 
-            Array(section.references).each do |bib|
-              @walker.dispatch(bib, doc)
+          def body_blocks(section)
+            attrs = BODY_ATTRS.select { |attr| section.class.attributes.key?(attr) }
+            return [] if attrs.empty?
+            return attrs.flat_map { |attr| Array(section.public_send(attr)) } unless ordered?(section)
+
+            blocks = []
+            each_ordered_element(section, allow_filter: attrs) do |type, obj|
+              blocks << obj if type == :element
             end
+            blocks
           end
 
           # Admonition children of the references section (e.g. an
