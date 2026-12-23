@@ -222,15 +222,30 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
     after { FileUtils.remove_entry(dir) }
 
-    it "keeps :doc on the proven isodoc MHTML chain, without the experimental marker" do
-      out = File.join(dir, "out.doc")
-      expect do
-        processor.output(nil, File.join(dir, "in.xml"), out, :doc)
-      end.not_to output(/EXPERIMENTAL/).to_stderr
+    context "with the adapter stubbed" do
+      let(:out) { File.join(dir, "out.doc") }
 
-      content = File.binread(out)
-      expect(content).to include("MIME-Version"),
-        ":doc must produce the ISO-proven MHTML output, got: #{content.bytes[0, 16].inspect}"
+      before do
+        adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
+        allow(IsoDoc::Iso::WordConvert).to receive(:new).and_call_original
+        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(adapter).to receive(:convert) { |_xml, path| File.binwrite(path, "PK") }
+        processor.output(nil, File.join(dir, "in.xml"), out, :doc)
+      end
+
+      it "routes :doc through the uniword adapter" do
+        expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
+      end
+
+      it "never instantiates the legacy WordConvert for :doc" do
+        expect(IsoDoc::Iso::WordConvert).not_to have_received(:new)
+      end
+    end
+
+    it "writes a real DOCX zip for :doc" do
+      out = File.join(dir, "out.doc")
+      processor.output(nil, File.join(dir, "in.xml"), out, :doc)
+      expect(File.binread(out)).to start_with("PK")
     end
 
     describe ":docx output" do
