@@ -71,10 +71,24 @@ module IsoDoc
           para.style = style if style
 
           @inline.preserve_whitespace = true
-          render_code_content(source, para)
+          render_code_content(source, para, unmapped_footnotes(sourcecode, source))
           @inline.preserve_whitespace = false
 
           doc << para
+        end
+
+        # isodoc copies a footnote in the code into fmt-sourcecode as a
+        # direct <fn> child, but FmtSourcecodeElement maps no fn: the name
+        # stays in element_order with no model object, and the footnote is
+        # dropped. The semantic <body> maps fn, in the same order, so the
+        # n-th fn of fmt-sourcecode is body.fn[n].
+        def unmapped_footnotes(sourcecode, source)
+          body = sourcecode.body if sourcecode.class.attributes.key?(:body)
+          return [] if body.nil? || source.equal?(body)
+          return [] unless body.class.attributes.key?(:fn)
+          return [] if build_element_mapping(source)&.key?("fn")
+
+          Array(body.fn).dup
         end
 
         # Prefer the structured fmt_sourcecode (which exposes spans and
@@ -91,11 +105,13 @@ module IsoDoc
           sourcecode if sourcecode.class.attributes.key?(:content)
         end
 
-        def render_code_content(source, para)
-          if ordered?(source)
+        def render_code_content(source, para, footnotes)
+          if !ordered?(source)
+            render_plain_code(source, para)
+          elsif footnotes.empty?
             render_ordered_code(source, para)
           else
-            render_plain_code(source, para)
+            render_code_with_footnotes(source, para, footnotes)
           end
         end
 
@@ -106,6 +122,33 @@ module IsoDoc
             when :element then render_code_element(obj, para)
             end
           end
+        end
+
+        # Walks element_order as each_ordered_element does, but an fn the
+        # model does not map takes the next footnote from the body.
+        def render_code_with_footnotes(source, para, footnotes)
+          mapping = build_element_mapping(source)
+          indices = Hash.new(0)
+          source.element_order.each do |el|
+            if el.text?
+              @inline.add_text(para, el.text_content) if el.text_content
+            elsif el.element?
+              obj = ordered_child(source, mapping[el.name], indices)
+              obj ||= footnotes.shift if el.name == "fn"
+              render_code_element(obj, para) if obj
+            end
+          end
+        end
+
+        def ordered_child(source, attr_name, indices)
+          return unless attr_name
+
+          coll = source.public_send(attr_name)
+          return coll unless coll.is_a?(Array)
+
+          index = indices[attr_name]
+          indices[attr_name] += 1
+          coll[index]
         end
 
         def render_plain_code(source, para)

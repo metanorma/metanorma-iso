@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "spec_helper"
+require "tmpdir"
 
 RSpec.describe IsoDoc::Iso::Docx::SourcecodeRenderer do
   let(:adapter) { build_adapter }
@@ -171,6 +172,61 @@ RSpec.describe IsoDoc::Iso::Docx::SourcecodeRenderer, "#render" do
         "<table id=\"t1\"><tbody><tr><td>#{s}</td></tr></tbody></table>"
       },
     }
+  end
+
+  describe "a footnote in the code" do
+    let(:ns) { { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" } }
+
+    # The shape isodoc's presentation step writes: the <fn> stays inline in
+    # <body> and is copied as a direct child of <fmt-sourcecode>, which
+    # the model does not map.
+    def sourcecode_with_footnote
+      fn_label = '<fmt-fn-label><span class="fmt-caption-label"><sup>' \
+                 '<semx element="autonum" source="_fn1">1</semx>' \
+                 '<span class="fmt-label-delim">)</span></sup></span></fmt-fn-label>'
+      <<~XML
+        <sourcecode id="_s1" lang="ruby">
+          <body>#{code_text}<fn reference="1" id="_fnb" target="_fnt"><p id="_pb">zqfootnote text</p>#{fn_label}</fn>
+        puts "bye"</body>
+          <fmt-sourcecode lang="ruby">#{code_text}<fn reference="1" id="_fn1" target="_fnt"><p id="_p1">zqfootnote text</p>#{fn_label}</fn>
+        puts "bye"</fmt-sourcecode>
+        </sourcecode>
+      XML
+    end
+
+    def docx_parts(inner)
+      xml = minimal_iso_xml(
+        "<sections><clause id=\"c1\"><title>Scope</title>#{inner}</clause></sections>",
+      )
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "o.docx")
+        build_adapter.convert(xml, path)
+        Zip::File.open(path) do |zip|
+          return %w[word/document.xml word/footnotes.xml]
+              .map { |name| Nokogiri::XML(zip.read(name)) }
+        end
+      end
+    end
+
+    def code_paragraph(document)
+      document.xpath("//w:p[w:pPr/w:pStyle/@w:val='Code']", ns)
+        .find { |p| p.text.include?(code_text) }
+    end
+
+    def footnote_text(footnotes, ref)
+      footnotes.at_xpath("//w:footnote[@w:id='#{ref&.[]('w:id')}']", ns)&.text
+    end
+
+    it "puts the reference in the code paragraph and the text in footnotes.xml",
+       :aggregate_failures do
+      document, footnotes = docx_parts(sourcecode_with_footnote)
+      ref = code_paragraph(document)&.at_xpath(".//w:footnoteReference", ns)
+
+      expect(ref).not_to be_nil
+      # The ")" run is the ISO reference label; w:br adds no text.
+      expect(code_paragraph(document)&.text).to eq("#{code_text})puts \"bye\"")
+      expect(footnote_text(footnotes, ref)).to include("zqfootnote text")
+    end
   end
 
   %w[a\ clause an\ example a\ figure a\ list\ item a\ table\ cell].each do |label|
