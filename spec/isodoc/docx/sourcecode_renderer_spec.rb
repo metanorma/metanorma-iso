@@ -114,40 +114,87 @@ end
 
 # Kept apart from the renderer group above so it does not inherit its lets.
 RSpec.describe IsoDoc::Iso::Docx::SourcecodeRenderer, "#render" do
-  def caption
-    "Listing zq1 caption"
+  def caption_text
+    "zqcaption title"
   end
 
-  def sourcecode_xml
+  def code_text
+    "zqcode line"
+  end
+
+  # Presentation-XML shape: <name> plus the rendered <fmt-name> with its
+  # caption-label span, then <body> and <fmt-sourcecode>.
+  def sourcecode_with_caption
     <<~XML
       <sourcecode id="_s1" lang="ruby">
-        <fmt-name>#{caption}</fmt-name>
-        <body>puts "hi"</body>
-        <fmt-sourcecode lang="ruby">puts "hi"</fmt-sourcecode>
+        <name>#{caption_text}</name>
+        <fmt-name><span class="fmt-caption-label">Listing <semx element="autonum" source="_s1">1</semx></span><span class="fmt-caption-delim"> — </span><semx element="name" source="_s1">#{caption_text}</semx></fmt-name>
+        <body>#{code_text}</body>
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
       </sourcecode>
     XML
   end
 
-  def caption_count(inner)
+  def sourcecode_name_only
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <name>#{caption_text}</name>
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def sourcecode_uncaptioned
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def document_xml(inner)
     xml = minimal_iso_xml(
       "<sections><clause id=\"c1\"><title>Scope</title>#{inner}</clause></sections>",
     )
     convert_and_extract(build_adapter, xml) do |pkg|
-      return pkg.document.to_xml.scan(caption).size
+      return pkg.document.to_xml
     end
   end
 
-  {
-    "a clause" => ->(s) { s },
-    "an example" => ->(s) { "<example id=\"e1\">#{s}</example>" },
-    "a figure" => ->(s) { "<figure id=\"f1\">#{s}</figure>" },
-    "a list item" => ->(s) { "<ul id=\"u1\"><li><p>x</p>#{s}</li></ul>" },
-    "a table cell" => lambda { |s|
-      "<table id=\"t1\"><tbody><tr><td>#{s}</td></tr></tbody></table>"
-    },
-  }.each do |label, wrap|
-    it "prints the caption once for sourcecode in #{label}" do
-      expect(caption_count(wrap.call(sourcecode_xml))).to eq(1)
+  def wrappers
+    {
+      "a clause" => ->(s) { s },
+      "an example" => ->(s) { "<example id=\"e1\">#{s}</example>" },
+      "a figure" => ->(s) { "<figure id=\"f1\">#{s}</figure>" },
+      "a list item" => ->(s) { "<ul id=\"u1\"><li><p>x</p>#{s}</li></ul>" },
+      "a table cell" => lambda { |s|
+        "<table id=\"t1\"><tbody><tr><td>#{s}</td></tr></tbody></table>"
+      },
+    }
+  end
+
+  %w[a\ clause an\ example a\ figure a\ list\ item a\ table\ cell].each do |label|
+    it "prints the fmt-name caption and the code once each in #{label}",
+       :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_with_caption))
+
+      expect(xml.scan(caption_text).size).to eq(1)
+      expect(xml.scan(code_text).size).to eq(1)
+    end
+
+    it "prints a name-only caption once in #{label}", :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_name_only))
+
+      expect(xml.scan(caption_text).size).to eq(1)
+      expect(xml.scan(code_text).size).to eq(1)
+    end
+
+    it "adds no caption to uncaptioned sourcecode in #{label}",
+       :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_uncaptioned))
+
+      expect(xml.scan(caption_text).size).to eq(0)
+      expect(xml.scan(code_text).size).to eq(1)
     end
   end
 end
