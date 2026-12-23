@@ -32,6 +32,7 @@ module IsoDoc
             @context.with_figure do
               render_image(figure, doc)
               render_literal(figure, doc)
+              render_sourcecode(figure, doc)
               render_subfigures(figure, doc)
               render_name(figure, doc)
               render_notes(figure, doc)
@@ -58,6 +59,14 @@ module IsoDoc
               with_preserved_whitespace { @inline_renderer.render(literal, para) }
               doc << para
             end
+          end
+
+          # A <sourcecode> nested in a figure goes through the registered
+          # sourcecode renderer, which draws its code and its own caption.
+          def render_sourcecode(figure, doc)
+            return unless figure.class.attributes.key?(:sourcecode)
+
+            Array(figure.sourcecode).each { |code| @walker.dispatch(code, doc) }
           end
 
           def with_preserved_whitespace

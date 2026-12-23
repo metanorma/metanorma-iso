@@ -75,7 +75,7 @@ line two</fmt-sourcecode>
       XML
 
       sourcecode = parse_model_with_ordering(
-        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
       )
       renderer.render(sourcecode, doc)
 
@@ -90,7 +90,7 @@ line two</fmt-sourcecode>
     it "renders body content as plain text" do
       xml = '<sourcecode id="_s1" lang="ruby"><body>plain code line</body></sourcecode>'
       sourcecode = parse_model_with_ordering(
-        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
       )
 
       renderer.render(sourcecode, doc)
@@ -103,11 +103,98 @@ line two</fmt-sourcecode>
   def sourcecode_with_fmt(fmt_inner_xml)
     xml = "<sourcecode id=\"_s1\" lang=\"ruby\">#{fmt_inner_xml}</sourcecode>"
     parse_model_with_ordering(
-      Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+      Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
     )
   end
 
   def collect_text(para)
     para.runs.map { |r| run_text(r) }.join
+  end
+end
+
+# Kept apart from the renderer group above so it does not inherit its lets.
+RSpec.describe IsoDoc::Iso::Docx::SourcecodeRenderer, "#render" do
+  def caption_text
+    "zqcaption title"
+  end
+
+  def code_text
+    "zqcode line"
+  end
+
+  # Presentation-XML shape: <name> plus the rendered <fmt-name> with its
+  # caption-label span, then <body> and <fmt-sourcecode>.
+  def sourcecode_with_caption
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <name>#{caption_text}</name>
+        <fmt-name><span class="fmt-caption-label">Listing <semx element="autonum" source="_s1">1</semx></span><span class="fmt-caption-delim"> — </span><semx element="name" source="_s1">#{caption_text}</semx></fmt-name>
+        <body>#{code_text}</body>
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def sourcecode_name_only
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <name>#{caption_text}</name>
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def sourcecode_uncaptioned
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <fmt-sourcecode lang="ruby">#{code_text}</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def document_xml(inner)
+    xml = minimal_iso_xml(
+      "<sections><clause id=\"c1\"><title>Scope</title>#{inner}</clause></sections>",
+    )
+    convert_and_extract(build_adapter, xml) do |pkg|
+      return pkg.document.to_xml
+    end
+  end
+
+  def wrappers
+    {
+      "a clause" => ->(s) { s },
+      "an example" => ->(s) { "<example id=\"e1\">#{s}</example>" },
+      "a figure" => ->(s) { "<figure id=\"f1\">#{s}</figure>" },
+      "a list item" => ->(s) { "<ul id=\"u1\"><li><p>x</p>#{s}</li></ul>" },
+      "a table cell" => lambda { |s|
+        "<table id=\"t1\"><tbody><tr><td>#{s}</td></tr></tbody></table>"
+      },
+    }
+  end
+
+  %w[a\ clause an\ example a\ figure a\ list\ item a\ table\ cell].each do |label|
+    it "prints the fmt-name caption and the code once each in #{label}",
+       :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_with_caption))
+
+      expect(xml.scan(caption_text).size).to eq(1)
+      expect(xml.scan(code_text).size).to eq(1)
+    end
+
+    it "prints a name-only caption once in #{label}", :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_name_only))
+
+      expect(xml.scan(caption_text).size).to eq(1)
+      expect(xml.scan(code_text).size).to eq(1)
+    end
+
+    it "adds no caption to uncaptioned sourcecode in #{label}",
+       :aggregate_failures do
+      xml = document_xml(wrappers.fetch(label).call(sourcecode_uncaptioned))
+
+      expect(xml.scan(caption_text).size).to eq(0)
+      expect(xml.scan(code_text).size).to eq(1)
+    end
   end
 end
