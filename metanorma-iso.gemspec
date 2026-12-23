@@ -36,7 +36,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "base_convert"
   spec.add_dependency "htmlentities"
   spec.add_dependency "html2doc", "~> 1.12.0"
-  spec.add_dependency "metanorma", "~> 3.6.0"
+  # 3.6.4 ships the document model with Add/Del on BasicElement
+  # (contrib_metadata), which the DOCX importer's change marks need.
+  spec.add_dependency "metanorma", "~> 3.6.4"
   spec.add_dependency "metanorma-plugin-glossarist", "~> 0.5"
   spec.add_dependency "metanorma-plugin-lutaml", "~> 0.7", ">= 0.7.74"
   spec.add_dependency "metanorma-plugin-plantuml", "~> 1.0.0"

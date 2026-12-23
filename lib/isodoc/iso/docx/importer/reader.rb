@@ -20,10 +20,27 @@ module IsoDoc
           # Uniword maps a single w:sym per run; keep every one.
           class Run < Word::Run
             attribute :sym, Word::Symbol, collection: true, initialize_empty: true
+            attribute :del_text, Word::DeletedText, collection: true, initialize_empty: true
           end
 
           class Insertion < Word::Insertion
             attribute :runs, Run, collection: true, initialize_empty: true
+          end
+
+          class Deletion < Word::Deletion
+            attribute :runs, Run, collection: true, initialize_empty: true
+          end
+
+          class MoveRange < Lutaml::Model::Serializable
+            attribute :id, :string
+            attribute :name, :string
+
+            xml do
+              element "moveRange"
+              namespace WordNamespace
+              map_attribute "id", to: :id
+              map_attribute "name", to: :name
+            end
           end
 
           # Teach Lutaml about inline smart tags without changing Uniword's
@@ -31,12 +48,23 @@ module IsoDoc
           class Paragraph < Word::Paragraph
             attribute :runs, Run, collection: true, initialize_empty: true
             attribute :insertions, Insertion, collection: true, initialize_empty: true
+            attribute :deletions, Deletion, collection: true, initialize_empty: true
             # A tracked move destination wraps runs the same way w:ins does.
             attribute :move_tos, Insertion, collection: true, initialize_empty: true
+            attribute :move_froms, Deletion, collection: true, initialize_empty: true
+            attribute :move_from_starts, MoveRange, collection: true, initialize_empty: true
+            attribute :move_from_ends, MoveRange, collection: true, initialize_empty: true
+            attribute :move_to_starts, MoveRange, collection: true, initialize_empty: true
+            attribute :move_to_ends, MoveRange, collection: true, initialize_empty: true
             attribute :smart_tags, self, collection: true, initialize_empty: true
 
             xml do
               map_element "moveTo", to: :move_tos
+              map_element "moveFrom", to: :move_froms
+              map_element "moveFromRangeStart", to: :move_from_starts
+              map_element "moveFromRangeEnd", to: :move_from_ends
+              map_element "moveToRangeStart", to: :move_to_starts
+              map_element "moveToRangeEnd", to: :move_to_ends
               map_element "smartTag", to: :smart_tags
             end
           end
@@ -142,6 +170,17 @@ module IsoDoc
             @exact = false
           end
 
+          def revision_content(paragraph, &)
+            @exact = true
+            paragraph_text(paragraph, &)
+          ensure
+            @exact = false
+          end
+
+          def revision_text(wrapper)
+            wrapper.runs.map { |run| exact_run_text(run, revision: true) }.join
+          end
+
           private
 
           def read_part(parts, key)
@@ -166,31 +205,43 @@ module IsoDoc
             DocumentPart.from_xml(xml).body if xml
           end
 
-          def paragraph_text(paragraph)
+          def paragraph_text(paragraph, &revision)
             extra = { "fldSimple" => paragraph.simple_fields, "smartTag" => paragraph.smart_tags }
             if @exact
               extra["ins"] = paragraph.insertions
               extra["moveTo"] = paragraph.move_tos
             end
-            ordered_text(paragraph, extra)
+            if revision
+              extra.merge!(
+                "del" => paragraph.deletions, "moveFrom" => paragraph.move_froms,
+                "moveFromRangeStart" => paragraph.move_from_starts,
+                "moveFromRangeEnd" => paragraph.move_from_ends,
+                "moveToRangeStart" => paragraph.move_to_starts,
+                "moveToRangeEnd" => paragraph.move_to_ends
+              )
+            end
+            ordered_text(paragraph, extra, &revision)
           end
 
-          def ordered_text(container, extra = {})
+          def ordered_text(container, extra = {}, &revision)
             elements = {
               "r" => container.runs, "hyperlink" => container.hyperlinks,
               "sdt" => container.sdts
             }.merge(extra).transform_values(&:dup)
-            container.element_order.filter_map do |entry|
+            content = container.element_order.filter_map do |entry|
               element = elements[entry.name]&.shift
-              read_element(element) if element
-            end.join
+              next unless element
+
+              revision&.call(entry.name, element) || read_element(element, &revision)
+            end
+            revision ? content.flatten : content.join
           end
 
-          def read_element(element)
+          def read_element(element, &)
             case element
             when Word::Run then read_run(element)
-            when Paragraph then paragraph_text(element)
-            when Word::StructuredDocumentTag then ordered_text(element.content) if element.content
+            when Paragraph then paragraph_text(element, &)
+            when Word::StructuredDocumentTag then ordered_text(element.content, &) if element.content
             when Word::SimpleField
               read_runs(element.runs) unless ignored_field?(element.instr)
             else read_runs(element.runs)
@@ -222,12 +273,14 @@ module IsoDoc
             @exact ? exact_run_text(run) : run.text_string
           end
 
-          def exact_run_text(run)
+          def exact_run_text(run, revision: false)
             texts = Array(run.text).dup
             symbols = Array(run.sym).dup
+            deletions = Array(run.del_text).dup if revision
             run.element_order.filter_map do |entry|
               case entry.name
               when "t" then texts.shift.to_s
+              when "delText" then deletions&.shift&.content
               when "sym" then symbol_text(symbols.shift)
               else RUN_CHARACTERS[entry.name]
               end

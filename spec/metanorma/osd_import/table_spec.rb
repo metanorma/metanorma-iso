@@ -115,8 +115,10 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
       expect(cells.first(4)).to eq(["a\tb\nc", "air\u2011flow", "dé\u00ADbit", "a\uF0B0"])
     end
 
-    it "keeps tracked inserted text and leaves deleted text out" do
-      expect(cells.last).to eq("new")
+    it "keeps inserted and deleted text as paragraph marks", :aggregate_failures do
+      paragraph = table.tbody.tr.first.td.last.p.first
+      expect(paragraph.add.first.text).to eq(["new"])
+      expect(paragraph.del.first.text).to eq(["old"])
     end
   end
 
@@ -143,8 +145,9 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
     let(:rows) { table.tbody.tr.map { |row| row.td.map { |cell| cell.text.join } } }
 
-    it "keeps text moved into a cell" do
-      expect(rows.first).to eq(%w[1 moved])
+    it "keeps text moved into a cell as an insertion mark" do
+      paragraph = table.tbody.tr.first.td.last.p.first
+      expect(paragraph.add.first.text).to eq(["moved"])
     end
 
     it "keeps a cell wrapped in a content control, in place" do

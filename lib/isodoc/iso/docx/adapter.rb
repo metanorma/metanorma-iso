@@ -559,6 +559,8 @@ module IsoDoc
             clear_user_endnotes(root)
             root.custom_properties = nil
             root.custom_xml_items = nil
+            # The template has no comments; drop the previous conversion's.
+            root.comments = nil
             clear_custom_xml_references(root)
             clear_stale_template_content(root)
             setup_allocator(root)

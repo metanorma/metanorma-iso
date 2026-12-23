@@ -87,5 +87,14 @@ RSpec.describe IsoDoc::Iso::Docx::CommentRenderer do
       expect(renderer.lookup_comment_id("target-456")).to eq("1")
       expect(renderer.lookup_comment_id("nonexistent")).to be_nil
     end
+
+    it "leaves no comments on the adapter's next document" do
+      container = parse_container(<<~XML)
+        <annotation date="2026-01-01" reviewer="ISO" id="a1"><p>Test</p></annotation>
+      XML
+      renderer.render(container, doc)
+
+      expect(adapter.send(:create_document).model.comments).to be_nil
+    end
   end
 end
