@@ -194,8 +194,11 @@ RSpec.describe "Rice DOCX end-to-end" do
     let(:block_stems) { @source.xpath("//formula/fmt-stem").size }
     # Source stems that are rendered in the body: the original <fn> and the
     # <fmt-fn-body> copies are rendered in footnotes.xml, not in the body.
+    # A figure's footnote is the exception: the presentation stage moves it
+    # into the figure key, which is body text, so its stems count.
     let(:inline_stems) do
-      @source.xpath("//fmt-stem[not(parent::formula)][not(ancestor::fn)][not(ancestor::fmt-fn-body)]").size
+      @source.xpath("//fmt-stem[not(parent::formula)][not(ancestor::fn)]" \
+                    "[not(ancestor::fmt-fn-body) or ancestor::figure]").size
     end
 
     it "renders every block formula as an m:oMathPara" do
