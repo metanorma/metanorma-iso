@@ -31,10 +31,36 @@ module IsoDoc
 
         def render(sourcecode, doc)
           render_code_paragraph(sourcecode, doc)
+          render_caption(sourcecode, doc)
           render_callout_annotations(sourcecode, doc)
         end
 
         private
+
+        # The block's caption (fmt-name, else name) sits below the code in
+        # the figure-title style, like other captioned blocks. Every
+        # placement (clause, example, list, table cell) reaches this
+        # renderer, so the caption is drawn here and nowhere else.
+        def render_caption(sourcecode, doc)
+          name = caption_node(sourcecode)
+          return unless name
+
+          para = Uniword::Builder::ParagraphBuilder.new
+          style = @resolver.figure_title_style
+          para.style = style if style
+          @inline.render(name, para)
+          doc << para
+        end
+
+        def caption_node(sourcecode)
+          %i[fmt_name name].each do |attr|
+            next unless sourcecode.class.attributes.key?(attr)
+
+            node = sourcecode.public_send(attr)
+            return node if node && !collect_all_text(node).to_s.strip.empty?
+          end
+          nil
+        end
 
         def render_code_paragraph(sourcecode, doc)
           source = preferred_source(sourcecode)
@@ -61,6 +87,7 @@ module IsoDoc
           if sourcecode.class.attributes.key?(:body) && sourcecode.body
             return sourcecode.body
           end
+
           sourcecode if sourcecode.class.attributes.key?(:content)
         end
 

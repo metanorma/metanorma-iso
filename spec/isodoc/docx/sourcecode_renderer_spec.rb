@@ -75,7 +75,7 @@ line two</fmt-sourcecode>
       XML
 
       sourcecode = parse_model_with_ordering(
-        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
       )
       renderer.render(sourcecode, doc)
 
@@ -90,7 +90,7 @@ line two</fmt-sourcecode>
     it "renders body content as plain text" do
       xml = '<sourcecode id="_s1" lang="ruby"><body>plain code line</body></sourcecode>'
       sourcecode = parse_model_with_ordering(
-        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+        Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
       )
 
       renderer.render(sourcecode, doc)
@@ -103,11 +103,51 @@ line two</fmt-sourcecode>
   def sourcecode_with_fmt(fmt_inner_xml)
     xml = "<sourcecode id=\"_s1\" lang=\"ruby\">#{fmt_inner_xml}</sourcecode>"
     parse_model_with_ordering(
-      Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml,
+      Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock, xml
     )
   end
 
   def collect_text(para)
     para.runs.map { |r| run_text(r) }.join
+  end
+end
+
+# Kept apart from the renderer group above so it does not inherit its lets.
+RSpec.describe IsoDoc::Iso::Docx::SourcecodeRenderer, "#render" do
+  def caption
+    "Listing zq1 caption"
+  end
+
+  def sourcecode_xml
+    <<~XML
+      <sourcecode id="_s1" lang="ruby">
+        <fmt-name>#{caption}</fmt-name>
+        <body>puts "hi"</body>
+        <fmt-sourcecode lang="ruby">puts "hi"</fmt-sourcecode>
+      </sourcecode>
+    XML
+  end
+
+  def caption_count(inner)
+    xml = minimal_iso_xml(
+      "<sections><clause id=\"c1\"><title>Scope</title>#{inner}</clause></sections>",
+    )
+    convert_and_extract(build_adapter, xml) do |pkg|
+      return pkg.document.to_xml.scan(caption).size
+    end
+  end
+
+  {
+    "a clause" => ->(s) { s },
+    "an example" => ->(s) { "<example id=\"e1\">#{s}</example>" },
+    "a figure" => ->(s) { "<figure id=\"f1\">#{s}</figure>" },
+    "a list item" => ->(s) { "<ul id=\"u1\"><li><p>x</p>#{s}</li></ul>" },
+    "a table cell" => lambda { |s|
+      "<table id=\"t1\"><tbody><tr><td>#{s}</td></tr></tbody></table>"
+    },
+  }.each do |label, wrap|
+    it "prints the caption once for sourcecode in #{label}" do
+      expect(caption_count(wrap.call(sourcecode_xml))).to eq(1)
+    end
   end
 end
