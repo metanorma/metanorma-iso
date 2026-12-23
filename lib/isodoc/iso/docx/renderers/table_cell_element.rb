@@ -25,6 +25,7 @@ module IsoDoc
           autoload :DefinitionListHandler, "#{ROOT}/definition_list_handler"
           autoload :ExampleHandler, "#{ROOT}/example_handler"
           autoload :FigureHandler, "#{ROOT}/figure_handler"
+          autoload :FormulaHandler, "#{ROOT}/formula_handler"
         end
       end
     end

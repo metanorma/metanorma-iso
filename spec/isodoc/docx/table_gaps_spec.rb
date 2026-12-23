@@ -201,4 +201,20 @@ RSpec.describe "table content gaps" do
       expect(doc.at_xpath("//w:body/w:tbl", ns).text).to include("https://e.com/one").and include("https://e.com/two")
     end
   end
+  context "with a formula and its where-key inside a cell" do
+    def formula_cell(before)
+      converted_document(<<~XML).at_xpath("//w:body/w:tbl/w:tr/w:tc", ns)
+        <table id="t1"><tbody><tr><td>#{before}<formula id="f1"><stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>E</mi></math></stem>
+        <key><name>Key</name><dl><dt><stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>E</mi></math></stem></dt><dd><p>is energy</p></dd></dl></key></formula></td></tr></tbody></table>
+      XML
+    end
+
+    it "keeps the text of the key definition in the cell" do
+      expect(formula_cell("").text).to include("is energy")
+    end
+
+    it "keeps it when a paragraph comes before the formula" do
+      expect(formula_cell("<p>Correct:</p>").text).to include("is energy")
+    end
+  end
 end
