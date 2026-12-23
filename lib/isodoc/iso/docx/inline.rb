@@ -72,6 +72,9 @@ module IsoDoc
         end
 
         def render_heading_content(node, para)
+          return render_source_numbered(node, para) if
+            @context.source_heading_numbers?
+
           unless strip_autonum_for?(para)
             render(node, para)
             return
@@ -88,6 +91,14 @@ module IsoDoc
           ensure
             @strip_autonum = was_stripping
           end
+        end
+
+        # The number stays as written, so Word must not add its own.
+        def render_source_numbered(node, para)
+          style = para.style
+          para.numbering(0) if
+            style && @resolver.auto_numbered_style?(style.value)
+          render(node, para)
         end
 
         # Whether autonum carriers should be stripped for this paragraph.

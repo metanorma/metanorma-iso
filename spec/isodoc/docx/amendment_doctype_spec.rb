@@ -82,4 +82,60 @@ RSpec.describe IsoDoc::Iso::Docx::AmendmentDoctype do
       end
     end
   end
+
+  context "with a flavor that keeps the source's heading numbers" do
+    let(:adapter) do
+      Class.new(IsoDoc::Iso::Docx::Adapter) do
+        private
+
+        def amendment_source_numbers?
+          true
+        end
+      end.new
+    end
+
+    def numbered_xml
+      minimal_iso_xml(<<~INNER)
+        <bibdata><ext><doctype language="">amendment</doctype></ext></bibdata>
+        <sections>
+          <clause id="c1">
+            <title>Scope</title>
+            <fmt-title><span class="fmt-caption-label"><semx element="autonum" source="c1">2</semx>.</span><span class="fmt-caption-delim"><tab/></span><semx element="title" source="c1">Scope</semx></fmt-title>
+            <amend id="a1" change="add">
+              <newcontent>
+                <clause id="n1" unnumbered="true"><title>Tables</title><p>New text.</p></clause>
+              </newcontent>
+            </amend>
+          </clause>
+        </sections>
+        <annex id="x1">
+          <fmt-title><span class="fmt-caption-label">Annex <semx element="autonum" source="x1">A</semx></span><br/><semx element="title" source="x1">Glossary</semx></fmt-title>
+          <p>Terms.</p>
+        </annex>
+      INNER
+    end
+
+    def heading(pkg, text)
+      pkg.document.body.paragraphs.find do |p|
+        para_style_value(p).to_s.match?(/\AHeading|\AANNEX/) &&
+          Array(p.runs).map { |r| run_text(r) }.join.include?(text)
+      end
+    end
+
+    it "prints the source numbers and turns off Word numbering", :aggregate_failures do
+      with_docx(numbered_xml) do |pkg|
+        { "Scope" => "2.", "Glossary" => "Annex A" }.each do |title, number|
+          para = heading(pkg, title)
+          expect(Array(para.runs).map { |r| run_text(r) }.join).to include(number)
+          expect(num_id(para)).to eq(0)
+        end
+      end
+    end
+
+    it "leaves an unnumbered newcontent title unnumbered" do
+      with_docx(numbered_xml) do |pkg|
+        expect(num_id(heading(pkg, "Tables"))).to eq(0)
+      end
+    end
+  end
 end
