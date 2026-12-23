@@ -120,6 +120,17 @@ module DocxQa
   # Where the DOCX has the element's text: "style=X" for the style of the
   # paragraph that holds it, "no" when no paragraph does. A heading is looked
   # up without its number (Word numbers headings from the style).
+  HEADING_STYLE = /\A(Heading|a\d|ANNEX|Terms|zz)/
+
+  # The paragraph with exactly +own+ as text. A heading's text ("General")
+  # may also be a table cell, so a paragraph with a heading style comes first.
+  def self.exact_match(paras, own, heading)
+    same = paras.select { |t, _| t == own }
+    return same.first unless heading
+
+    same.find { |_, style| style.match?(HEADING_STYLE) } || same.first
+  end
+
   def self.found_in(elem, paras)
     return "n/a" unless elem
 
@@ -127,7 +138,7 @@ module DocxQa
     own = norm(text_of(elem, label: !heading))
     return "empty" if own.empty?
 
-    exact = paras.find { |t, _| t == own }
+    exact = exact_match(paras, own, heading)
     return "style=#{exact.last}" if exact
 
     # Only part of a longer paragraph (a number, a label or a run-in head

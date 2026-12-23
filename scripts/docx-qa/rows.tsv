@@ -3,8 +3,8 @@ figures / figures	72	8	8
 headings / headings	812	237	237
 images / figures	0	8	8
 math / examples	0	9	9
-math / paragraphs	0	8	8
-math / tables	0	2	2
+math / paragraphs	0	8	2
+math / tables	0	2	0
 paragraphs / admonitions	12	0	0
 paragraphs / bibliography entries	190	0	0
 paragraphs / code	6	0	0
@@ -12,7 +12,7 @@ paragraphs / definition-list terms	45	6	6
 paragraphs / examples	212	10	10
 paragraphs / list items	606	8	8
 paragraphs / notes	25	12	12
-paragraphs / paragraphs	2316	84	84
+paragraphs / paragraphs	2316	84	78
 paragraphs / quotes	124	43	43
 paragraphs / term sources	79	0	0
 
@@ -72,7 +72,6 @@ directives-part1	before	paragraphs	notes	1
 directives-part2	after	headings	headings	60
 directives-part2	after	math	examples	9
 directives-part2	after	math	paragraphs	2
-directives-part2	after	math	tables	2
 directives-part2	after	paragraphs	examples	10
 directives-part2	after	paragraphs	list items	8
 directives-part2	after	paragraphs	notes	1
@@ -90,41 +89,36 @@ guide	before	headings	headings	4
 guide	before	paragraphs	definition-list terms	6
 guide	before	paragraphs	paragraphs	6
 is-dis	after	headings	headings	20
-is-dis	after	math	paragraphs	1
 is-dis	after	paragraphs	notes	1
-is-dis	after	paragraphs	paragraphs	6
+is-dis	after	paragraphs	paragraphs	5
 is-dis	before	headings	headings	20
 is-dis	before	math	paragraphs	1
 is-dis	before	paragraphs	notes	1
 is-dis	before	paragraphs	paragraphs	6
 is-en	after	headings	headings	20
-is-en	after	math	paragraphs	1
 is-en	after	paragraphs	notes	1
-is-en	after	paragraphs	paragraphs	6
+is-en	after	paragraphs	paragraphs	5
 is-en	before	headings	headings	20
 is-en	before	math	paragraphs	1
 is-en	before	paragraphs	notes	1
 is-en	before	paragraphs	paragraphs	6
 is-wd	after	headings	headings	20
-is-wd	after	math	paragraphs	1
 is-wd	after	paragraphs	notes	1
-is-wd	after	paragraphs	paragraphs	6
+is-wd	after	paragraphs	paragraphs	5
 is-wd	before	headings	headings	20
 is-wd	before	math	paragraphs	1
 is-wd	before	paragraphs	notes	1
 is-wd	before	paragraphs	paragraphs	6
 iso-is-dis	after	headings	headings	20
-iso-is-dis	after	math	paragraphs	1
 iso-is-dis	after	paragraphs	notes	1
-iso-is-dis	after	paragraphs	paragraphs	6
+iso-is-dis	after	paragraphs	paragraphs	5
 iso-is-dis	before	headings	headings	20
 iso-is-dis	before	math	paragraphs	1
 iso-is-dis	before	paragraphs	notes	1
 iso-is-dis	before	paragraphs	paragraphs	6
 iso-is-en	after	headings	headings	20
-iso-is-en	after	math	paragraphs	1
 iso-is-en	after	paragraphs	notes	1
-iso-is-en	after	paragraphs	paragraphs	6
+iso-is-en	after	paragraphs	paragraphs	5
 iso-is-en	before	headings	headings	20
 iso-is-en	before	math	paragraphs	1
 iso-is-en	before	paragraphs	notes	1
@@ -134,9 +128,8 @@ iwa	before	headings	headings	4
 pas	after	headings	headings	4
 pas	before	headings	headings	4
 rice-example	after	headings	headings	20
-rice-example	after	math	paragraphs	1
 rice-example	after	paragraphs	notes	1
-rice-example	after	paragraphs	paragraphs	6
+rice-example	after	paragraphs	paragraphs	5
 rice-example	before	headings	headings	20
 rice-example	before	math	paragraphs	1
 rice-example	before	paragraphs	notes	1

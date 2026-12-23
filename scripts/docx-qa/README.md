@@ -10,9 +10,11 @@ compare the adapter before and after the fixes, on one fixed set.
   `sourcecode_renderer.rb`) as at `7a1861ade340`, loaded ahead of the working
   copy with `BASE_LIB` (`git diff --stat 7a1861ad HEAD -- lib` shows these four
   files only). The run printed that it loaded the base copy.
-- After: this branch, main `3d577309` (includes #2112-#2117).
+- After: this branch, main `3d577309` (includes #2112-#2117), plus the two
+  fixes of "Fixed here".
 - Content check: `script/docx_content_check.rb` from metanorma/metanorma lane
-  1995-03 (the one DOCX-RESULTS is said to come from is not on file).
+  1995-03 for the "before" run (no longer on disk) and 1995-04 for the "after"
+  run (the one DOCX-RESULTS is said to come from is not on file).
 - Adapter: `IsoDoc::Iso::Docx::Adapter.new(template: :dis)`, as `docx.rb`.
 
 ## Document set (`LIST.tsv`, 18 documents, ISO adapter only)
@@ -33,21 +35,27 @@ with `build.rb` from the local mn-samples-iso checkout (`sources.tsv`).
   not measured.
 - Images are not found next to the XML (relative paths), the same on both sides.
 
-## Result: before == after on every document
+## Result
 
-Missing = ids the checker names (or the shortfall when larger), per type,
-`before -> after / expected`, all 18 documents:
+Two comparisons on the same 18 documents, `missing before -> after / expected`:
 
-One row per element kind, `before -> after / expected`. The checker has one
-`paragraphs` type; `rows.rb` splits it by the element each missing id names
-in the presentation XML (`rows.tsv`; the ids and the kind of each are in
-`missing.tsv`, so they are in git). Expected comes from the checker's own
-blocks, so the paragraph rows add up to its 3615.
+- **#2112-#2117** (before = the four adapter files at `7a1861ad`, after = this
+  branch before the two fixes below; run `out2-before` and `out2-after`):
+  identical on every document.
+- **This branch with the two fixes of this PR's QA round** (after = `out3-after`):
+  the genuine losses this report found are fixed, see "Fixed here".
+
+One row per element kind. The checker has one `paragraphs` type; `rows.rb`
+splits it by the element each missing id names in the presentation XML
+(`rows.tsv`; every id, its element kind and the DOCX style that holds its text
+are in `missing.tsv`, in git). Expected comes from the checker's own blocks, so
+the paragraph rows add up to its 3615. The "before" column is the state before
+#2112-#2117 (`out2-before`); "after" is the current branch (`out3-after`).
 
 | row | missing before -> after | expected |
 |---|---|---|
 | headings | 237 -> 237 | 812 |
-| paragraphs (plain `<p>`, incl. formula-key `dd`) | 84 -> 84 | 2316 |
+| paragraphs (plain `<p>`, incl. formula-key `dd`) | 84 -> 78 | 2316 |
 | paragraphs inside amendment `quote` | 43 -> 43 | 124 |
 | list items | 8 -> 8 | 606 |
 | notes | 12 -> 12 | 25 |
@@ -62,71 +70,96 @@ blocks, so the paragraph rows add up to its 3615.
 | images | 8 -> 8 | 72 |
 | footnotes | 0 -> 0 | 30 |
 | formulas | 0 -> 0 | 26 |
-| math (ids named: 9 in examples, 8 in paragraphs, 2 in tables) | 29 -> 29 | 376 |
+| math (ids named after: 9 in examples, 2 in paragraphs; shortfall 8) | 29 -> 11 | 376 |
 
 Captions are not a type of the checker: a figure's caption is the key that
 matches the figure, so a lost caption shows as a figure row, not as its own
 row. There is no caption row to report.
 
-Per document, after (before is identical on every document), by row, all rows
-with a loss. Doc index = the `LIST.tsv` first column:
+Per document, after, by row, all rows with a loss. Doc index = the `LIST.tsv`
+first column:
 
 ```
 is-en, is-dis, is-wd, iso-is-en, iso-is-dis, rice-example
-                     headings:20/47  paragraphs:6 (5 formula-key `dd`, 1 figure footnote)  notes:1 (figure note)  math:1
+                     headings:20/47  paragraphs:5 (formula-key `dd`)  notes:1 (figure note)
 amd-damd, amd-final, amd-wd
                      headings:1/12  paragraphs:10  quotes:10  notes:1  figures:2  images:2  (of 4)
 amd-fdamd            headings:1/13  paragraphs:12  quotes:13  notes:1  figures:2  images:2  (of 4)
 guide                headings:4/16  paragraphs:6  definition-list terms:6
 technical-specification, technical-report, iwa, pas   headings:4/14
-directives-part2     headings:60/244  list items:8  examples:10  notes:1  math:23 shortfall (13 ids: examples 9, paragraphs 2, tables 2)
+directives-part2     headings:60/244  list items:8  examples:10  notes:1  math:11 ids, shortfall 8 (examples 9, paragraphs 2)
 directives-part1     headings:33/163  notes:1
 docx-parity          none
 ```
 
 Each run writes `<doc>.json` with the ids (kept out of git; run again).
 
+## Fixed here
+
+Two genuine content losses were found by the split and are fixed in this PR,
+each with a spec that failed first:
+
+1. **Figure-key footnote** (is-en, is-dis, is-wd, iso-is-en, iso-is-dis,
+   rice-example: 1 paragraph and 1 math each). The presentation stage moves a
+   figure footnote into the key: a `dd` holding a `<fmt-fn-body>`. The key
+   renderer drew that `dd` as one empty paragraph. `DefinitionListRenderer`
+   now draws the paragraphs of the footnote body
+   (`figure_renderer_spec.rb`, "keeps the footnote body of a figure key").
+   Measured on is-en: paragraphs missing ids 7 -> 6, math 30/31 -> 31/31.
+2. **Formula key inside a table cell** (directives-part2: 3 formulas, 15 math,
+   9 `dd`). A table cell had no handler for a formula, so the cell kept the
+   equation and dropped its "where" key: "is the statistical value for the
+   system i", "is energy" were in no DOCX paragraph. `TableCellElement::
+   FormulaHandler` now renders the key's definition list after the equation,
+   and a cell that holds only a formula takes the block path
+   (`table_gaps_spec.rb`, "with a formula and its where-key inside a cell").
+   Measured on directives-part2: math shortfall 23 -> 8, ids 13 -> 11.
+
+Effect of the two fixes (`out2-after` -> `out3-after`): paragraphs 163 -> 157,
+math 29 -> 11, nothing else moves. #2112-#2117 changed no row on this set (see
+the first point below).
+
 ## What the numbers say
 
-1. **The fixes are not exercised by this set, so it neither proves nor
-   disproves them.** Hand check of the gaps the fixes target, in the
+1. **#2112-#2117 are not exercised by this set, so it neither proves nor
+   disproves them.** Hand check of the gaps those fixes target, in the
    presentation XML of the set: no figure key `dl` in a figure, no preface
    `abstract`, no references section with a table, no sourcecode caption and no
-   sourcecode footnote (searched with grep; the figure-key search was a regexp
-   over the files and found none). The only `sourcecode` is one block in the
-   rice documents; its caption/footnote were not looked at. Preface order was
-   not checked by hand beyond the guide (Contents, Foreword, Introduction in
-   source order). Those fixes are covered by their own specs
-   (#2113-#2117), not by this run.
-2. Cause of every remaining loss, row by row. Method: `classify.rb` looks each
-   missing id up in the presentation XML, then looks for that element's text
-   in the DOCX (exact paragraph, else part of a longer paragraph, else
-   none; a heading without its number), and prints the DOCX style found
-   (`missing.tsv`, last column). Only one loss is a text that the DOCX lacks;
-   the rest are in the DOCX and are counted as missing by the checker.
+   sourcecode footnote (searched with grep). Those fixes are covered by their
+   own specs (#2113-#2117), not by this run. The set was accepted as it is (the
+   2026-12-23 set is not on file). The two fixes above *are* exercised by it.
+2. **Cause of every remaining loss, row by row.** Method: `classify.rb` looks
+   each missing id up in the presentation XML, then looks for that element's
+   text in the DOCX (exact paragraph, else part of a longer paragraph, else
+   none; a heading without its number, a heading style first) and prints the
+   DOCX style found (`missing.tsv`, last column). After the two fixes no
+   remaining loss is a text that the DOCX lacks: each is in the DOCX and is
+   counted as missing by the checker, for the cause given.
 
    | row (missing) | docs | text in the DOCX? | cause |
    |---|---|---|---|
-   | headings (237) | all 17 but docx-parity: is-en, is-dis, is-wd, iso-is-en, iso-is-dis, rice-example 20 each; directives-part2 60; directives-part1 33; guide, technical-specification, technical-report, iwa, pas 4 each; amd-* 1 each | yes, all 237 | 196: Word numbers headings from the style (`numPr` in Heading1-4, a2-a4, ANNEX of the template; checked in styles.xml), so the DOCX text is "Determination" where the presentation has "6.5.1 Determination"; the checker pairs a changed text only at 50 % word overlap, which a deep number (6.5.1, A.1) breaks (read from the checker, not run). 27: the "Contents" and "COPYRIGHT PROTECTED DOCUMENT" titles are in the DOCX with the zzContents / zzCopyright styles, not a heading style. 2 "Notice" (is-wd, amd-wd) and 12 "Tablebody" (directives): same text found under a non-heading style, not looked at further (a table cell of the same text may be a chance match) |
-   | paragraphs (84) | amd-* 42, is-*/rice-example 5 each (30), guide 5 (+1 Terms), is-*/rice-example 1 each (6) | 78 yes, **6 no** | amd-*: the amendment content sits twice in the presentation XML (`amend/newcontent`, not skipped by the checker, and its rendered copy); the DOCX has it once (text counted twice in damd: 2 in the XML, 1 in the DOCX). Formula-key and guide definition `dd` (35): found exactly, style Tablebody (the key is a table); why the checker does not pair them is not traced. **6 no = a real loss**: the figure C.1 footnote "The time t90 was estimated to be 18,2 min for this example." (the footnote of a figure key, with math) is in no DOCX paragraph and not in footnotes.xml, in is-en, is-dis, is-wd, iso-is-en, iso-is-dis, rice-example. The adapter cause is not traced yet (the key's other entries are in the DOCX; this footnote body, in the key's `dd`, is not): it needs its own fix and spec in the adapter |
-   | amendment quotes (43) | amd-damd 10, amd-final 10, amd-wd 10, amd-fdamd 13 | 39 yes, 4 no | same double count of `amend`; 1 per doc not found by text, not traced |
-   | list items (8) | directives-part2 | part of a longer paragraph (ListContinue1) | the DOCX paragraph holds more text than the item (list label); identity not checked |
-   | notes (12) | amd-* 1 each (4, Note, found); is-*/rice-example 1 each (6, Figurenote) and directives-part2 1 | found with the "NOTE" label in the same paragraph | text differs by the label; directives-part1 1: "NOTE 2" paragraph found by hand search (style Note), its text differs from the presentation |
-   | examples (10) | directives-part2 | 3 found, 7 empty text (math only) | the "EXAMPLE n" label is in the same DOCX paragraph; the math of those paragraphs is in the DOCX as oMath (checked for EXAMPLE 3-8) |
-   | definition-list terms (6) | guide | yes (Tablebody 5, TermsAdmitted 1) | not a loss; pairing not traced |
-   | figures (8) and images (8) | amd-damd, amd-final, amd-wd, amd-fdamd 2 each | yes (caption "Figuretitle", key "KeyText") | the two figures are in the presentation XML twice (`amend/newcontent` and the rendered copy; damd lines 229-270), the DOCX has them once: expected 4, found 2 |
-   | math (29) | is-*/rice-example 1 each (6); directives-part2 23 | 6: lost with the footnote above; directives-part2: not located | the 6 are the t90 of that footnote. directives-part2: 179 expected, 156 oMath in the DOCX; the checker names 13 ids (9 examples, 2 paragraphs, 2 tables), the 23 are **not traced** (10 have no id) |
+   | headings (237) | 17 docs: is-en, is-dis, is-wd, iso-is-en, iso-is-dis, rice-example 20 each; directives-part2 60; directives-part1 33; guide, technical-specification, technical-report, iwa, pas 4 each; amd-* 1 each | yes, all 237 | 208: Word numbers headings from the style (`numPr` in Heading1-4, a2-a4, ANNEX, checked in `styles.xml`), so the DOCX text is "Determination" where the presentation has "6.5.1 Determination". All 208 have a word overlap below the checker's 0.5 pairing threshold (computed: `.scratch/share.rb`, 208 of 208 below 0.5). 27: "Contents" (13) and "COPYRIGHT PROTECTED DOCUMENT" (14) are in the DOCX under the zzContents / zzCopyright styles, which the checker reads as paragraphs, not headings. 2: the licence-statement title "Warning for WDs and CDs" (is-wd, amd-wd) is in the DOCX under the Notice style, also not a heading |
+   | paragraphs (78) | amd-* 42; is-*, rice-example 5 each (30); guide 6 | yes, all 78 | amd-*: amendment content is in the presentation XML twice (`amend/newcontent`, which the checker does not skip, and its rendered copy); the DOCX has it once (damd: the text occurs 2 times in the XML, 1 time in the DOCX). is-*, rice-example, guide (36: 5 formula-key `dd` in each of the 6 formula documents, 6 `dd` of the symbols `dl` in guide): the adapter draws them in a table (formula_dl and the symbols table, by design); the checker counts them as body paragraphs in the presentation XML but does not read paragraphs inside a `w:tbl` on the DOCX side (`Docx#walk` stops at `tbl`). Checked: the text is in a paragraph inside a table in is-en and guide |
+   | amendment quotes (43) | amd-damd 10, amd-final 10, amd-wd 10, amd-fdamd 13 | yes, all 43 | same double count of `amend` for 39; 1 per document (4) is the replacement Annex title paragraph "Annex E (normative) Recommendations ..." which the DOCX has as the Heading2 title paragraph, without the generated "Annex E (normative)" label |
+   | list items (8) | directives-part2 (items of a `quote/ul`: "ISO Online browsing platform: available at ...", "IEC Electropedia: available at ...", 4 times each) | yes, partial | the DOCX paragraph ends with the link URL ("available at https://...") that the checker leaves out of the presentation text (`link` is skipped), so the texts differ |
+   | notes (12) | amd-* 1 each (4); is-*, rice-example 1 each (6); directives-part2 1; directives-part1 1 | yes | amd-*: same double count. is-*, rice-example (6) and directives-part2 (1): the figure note. The adapter draws figure notes before the key (`FigureRenderer#render`: notes, then key; the #2115 spec asserts "after the notes"), the presentation XML has the key first, so the note is in a different gap: checked on is-en (key paragraphs at DOCX blocks 272-276, the note paragraph before them), the note text itself is in the DOCX as Figurenote with its "NOTE" label. directives-part1 (1): the DOCX note carries link URLs the checker leaves out (same as list items) |
+   | examples (10) | directives-part2 | yes | 7 are math-only paragraphs: no text to digest, so the checker cannot pair them (`likeness` is 0 without words); their math is in the DOCX as oMath inside the "EXAMPLE n" paragraphs (checked for EXAMPLE 3-8). 3 have the "EXAMPLE n" label in the same DOCX paragraph |
+   | definition-list terms (6) | guide | yes (Tablebody 5, TermsAdmitted 1) | the symbols `dl` is a table in the DOCX (see paragraphs). Checked: "Climate Change Mitigation" is inside a table |
+   | figures (8) and images (8) | amd-damd, amd-final, amd-wd, amd-fdamd 2 each | yes (caption Figuretitle, key KeyText) | the two figures are in the presentation XML twice (`amend/newcontent` and the rendered copy; damd lines 229-270), the DOCX has them once: expected 4, found 2 |
+   | math (11 ids, shortfall 8) | directives-part2 | yes, as text | 8 inline stems that hold only an operator (×, ±, ⋅, /) are drawn as a plain text run, not as an OMML object; the checker counts OMML only. Checked for ×: "Slotted pan screw ISO 1580-M5 × 20-4,8" is one text run. The other 3 ids are the examples that carry them |
 
-   Summary: of 237 + 163 + 8 + 8 + 29 = 445 counted losses, the one genuine
-   content loss found is the figure footnote of figure C.1 (6 paragraphs +
-   6 math, six documents of one fixture family). directives-part2's 23 math is
-   unresolved. The rest are checker counting (number in a list-numbered
-   heading, a label in the same paragraph, `amend` content counted twice).
-   The documents that carry the genuine loss: is-en, is-dis, is-wd,
-   iso-is-en, iso-is-dis, rice-example.
+   Summary: of the 445 counted losses (237 + 163 + 8 + 8 + 29) the two genuine
+   content losses found were fixed (12 + 6 counted). What remains is the
+   checker's own counting: a number in a list-numbered heading, a label or a
+   link URL in the same paragraph, a table read as no paragraph, `amend`
+   content counted twice, a lone operator drawn as text.
 3. Types above "expected" (headings 72 found for 47 expected, 4 tables for 2)
    are DOCX blocks the checker counts that the presentation XML does not;
    they are not losses (not inspected).
+4. The 1995-03 checker used for the "before" run is no longer on disk. The
+   "after" run used the 1995-04 copy of the same script (metanorma/metanorma
+   lane 1995-04); on the documents the two fixes do not touch the missing
+   counts are identical to the 1995-03 run.
 
 ## Repeat
 
