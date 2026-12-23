@@ -244,7 +244,8 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
     it "writes a real DOCX zip for :doc" do
       out = File.join(dir, "out.doc")
-      processor.output(nil, File.join(dir, "in.xml"), out, :doc)
+      expect { processor.output(nil, File.join(dir, "in.xml"), out, :doc) }
+        .not_to output(/EXPERIMENTAL/).to_stderr
       expect(File.binread(out)).to start_with("PK")
     end
 
