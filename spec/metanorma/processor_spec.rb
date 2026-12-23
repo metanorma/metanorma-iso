@@ -242,11 +242,21 @@ RSpec.describe "Metanorma::Iso::Processor" do
       end
     end
 
-    it "writes a real DOCX zip for :doc" do
-      out = File.join(dir, "out.doc")
-      expect { processor.output(nil, File.join(dir, "in.xml"), out, :doc) }
-        .not_to output(/EXPERIMENTAL/).to_stderr
-      expect(File.binread(out)).to start_with("PK")
+    context "with a real :doc run" do
+      let(:doc_out) { File.join(dir, "out.doc") }
+
+      def convert_doc
+        processor.output(nil, File.join(dir, "in.xml"), doc_out, :doc)
+      end
+
+      it "writes a real DOCX zip for :doc" do
+        convert_doc
+        expect(File.binread(doc_out)).to start_with("PK")
+      end
+
+      it "does not print the EXPERIMENTAL marker for :doc" do
+        expect { convert_doc }.not_to output(/EXPERIMENTAL/).to_stderr
+      end
     end
 
     describe ":docx output" do
