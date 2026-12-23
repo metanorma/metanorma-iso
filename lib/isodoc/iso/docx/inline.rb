@@ -770,7 +770,8 @@ module IsoDoc
             case type
             when :text then add_text(para, obj)
             when :element
-              next if fmt_twin_of_stem?(obj, twins)
+              next if fmt_twin_of_stem?(obj, twins) ||
+                unpresented_designation?(node, obj)
 
               dispatch_inline(obj, para)
             end
@@ -783,6 +784,13 @@ module IsoDoc
             else dispatch_inline(child, para)
             end
           end
+        end
+
+        # A designation quoted beside its <fmt-preferred> presentation is
+        # source data, held as raw XML: only the presentation is text.
+        def unpresented_designation?(node, child)
+          child.is_a?(Metanorma::Document::Components::Inline::SemxChildElement) &&
+            Array(attribute_value(node, :fmt_preferred)).any?
         end
 
         # Fallback: render typed attribute collections when no ordering

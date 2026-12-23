@@ -382,8 +382,12 @@ module IsoDoc
                 else
                   source.to_s
                 end
-          parse_model_with_ordering(Metanorma::Iso::Document::Root,
-                                    flatten_number_stems(xml))
+          parse_model_with_ordering(root_class, flatten_number_stems(xml))
+        end
+
+        # Flavors that add sections to the ISO model override this.
+        def root_class
+          Metanorma::Iso::Document::Root
         end
 
         # TtElement models only text and semx, so bold, italic, links,
