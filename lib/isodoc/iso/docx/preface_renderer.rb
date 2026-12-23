@@ -27,63 +27,63 @@ module IsoDoc
           @walker = walker
         end
 
+        # Preface children in the order the source gives them.
+        CHILD_ATTRS = %i[abstract foreword introduction clause].freeze
+        private_constant :CHILD_ATTRS
+
         def render(preface, doc)
-          render_foreword(preface, doc)
-          render_introduction(preface, doc)
-          render_preface_clauses(preface, doc)
-          render_abstract(preface, doc)
+          entries = ordered_children(preface)
+          last_foreword = entries.rindex { |attr, _| attr == :foreword }
+
+          entries.each_with_index do |(attr, child), idx|
+            case attr
+            when :abstract then render_titled_section(child, doc, :foreword)
+            when :foreword then render_foreword(child, doc, idx == last_foreword && content_after?(entries, idx))
+            when :introduction
+              @context.with_introduction do
+                render_titled_section(child, doc, :introduction)
+              end
+            when :clause then @walker.walk(child, doc)
+            end
+          end
         end
 
         private
 
-        # The abstract title reuses the foreword title style (the unnumbered
-        # preface heading style); its body goes through the walker so tables,
-        # lists and footnotes use their normal renderers.
-        def render_abstract(preface, doc)
-          abstracts_of(preface).each do |abstract|
-            render_titled_section(abstract, doc, :foreword)
-          end
-        end
-
-        def abstracts_of(preface)
-          return [] unless preface.class.attributes.key?(:abstract)
-
-          Array(preface.abstract).compact
-        end
-
-        def render_foreword(preface, doc)
-          return unless preface.class.attributes.key?(:foreword)
-
-          forewords = Array(preface.foreword)
-          return if forewords.empty?
-
+        # The foreword zone wraps the title and body; the page break after
+        # the last foreword is drawn only when something renders after it.
+        def render_foreword(foreword, doc, page_break)
           @context.with_foreword do
-            forewords.each do |foreword|
-              render_titled_section(foreword, doc, :foreword)
-            end
-            doc.page_break if has_content_after_foreword?(preface)
+            render_titled_section(foreword, doc, :foreword)
+            doc.page_break if page_break
           end
         end
 
-        def render_introduction(preface, doc)
-          return unless preface.class.attributes.key?(:introduction)
-
-          intro = preface.introduction
-          return unless intro
-
-          @context.with_introduction do
-            render_titled_section(intro, doc, :introduction)
-          end
+        def content_after?(entries, idx)
+          entries[(idx + 1)..].any?
         end
 
-        def render_preface_clauses(preface, doc)
-          return unless preface.class.attributes.key?(:clause)
-
-          Array(preface.clause).each do |clause|
-            next if toc_clause?(clause)
-
-            @walker.walk(clause, doc)
+        # [attr, child] pairs in source order, TOC clauses dropped. Walks
+        # element_order by element name, so the dual clause/content mapping
+        # of IsoPreface cannot draw a clause twice; children the order
+        # record does not cover follow in declaration order.
+        def ordered_children(preface)
+          queues = CHILD_ATTRS.to_h do |attr|
+            items = preface.class.attributes.key?(attr) ? Array(preface.public_send(attr)).compact : []
+            [attr, items.dup]
           end
+
+          entries = []
+          Array(preface.respond_to?(:element_order) ? preface.element_order : nil).each do |el|
+            next unless el.respond_to?(:element?) && el.element?
+
+            attr = el.name.to_s.to_sym
+            queue = queues[attr]
+            entries << [attr, queue.shift] if queue && !queue.empty?
+          end
+          queues.each { |attr, queue| queue.each { |child| entries << [attr, child] } }
+
+          entries.reject { |attr, child| attr == :clause && toc_clause?(child) }
         end
 
         def render_titled_section(section, doc, style_key)
@@ -103,14 +103,6 @@ module IsoDoc
           return false unless clause.class.attributes.key?(:type)
 
           clause.type == TOC_CLAUSE_TYPE
-        end
-
-        def has_content_after_foreword?(preface)
-          return true if preface.class.attributes.key?(:introduction) && preface.introduction
-
-          return true if abstracts_of(preface).any?
-
-          preface.class.attributes.key?(:clause) && Array(preface.clause).any?
         end
       end
     end
