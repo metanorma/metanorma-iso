@@ -22,7 +22,7 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
       end
 
       expect(foreword_paras.length).to eq(1),
-        "foreword title should be styled with 'ForewordTitle' style"
+                                       "foreword title should be styled with 'ForewordTitle' style"
 
       text = foreword_paras.first.runs.map { |r| r.text || "" }.join
       expect(text).to include("Foreword")
@@ -46,7 +46,7 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
       end
 
       expect(intro_paras.length).to eq(1),
-        "introduction title should be styled with 'IntroTitle' style"
+                                    "introduction title should be styled with 'IntroTitle' style"
     end
   end
 
@@ -71,7 +71,58 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
       end.join
 
       expect(body_text).not_to include("Should not render twice."),
-        "preface TOC clause should not be re-rendered (TocBuilder owns it)"
+                               "preface TOC clause should not be re-rendered (TocBuilder owns it)"
+    end
+  end
+
+  describe "abstract" do
+    let(:abstract_xml) do
+      minimal_iso_xml(<<~INNER)
+        <preface>
+          <abstract id="abs">
+            <title>Abstract</title>
+            <p>Abstract paragraph text.<fn reference="1"><p>Abstract footnote body.</p></fn></p>
+            <table id="abs-t1"><thead><tr><th>HeadA</th><th>HeadB</th></tr></thead>
+              <tbody><tr><td>CellOne</td><td>CellTwo</td></tr></tbody></table>
+            <ul id="abs-ul"><li><p>ListItemOne</p></li><li><p>ListItemTwo</p></li></ul>
+          </abstract>
+        </preface>
+        <sections><clause id="c1"><title>Scope</title><p>Body.</p></clause></sections>
+      INNER
+    end
+    let(:document) { part(abstract_xml, "word/document.xml") }
+    let(:footnotes) { part(abstract_xml, "word/footnotes.xml") }
+
+    def part(xml, name)
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "o.docx")
+        adapter.convert(xml, path)
+        Zip::File.open(path) { |zip| zip.read(name) }
+      end
+    end
+
+    it "renders the title in the foreword title style" do
+      expect(document).to match(%r{ForewordTitle.*?Abstract</w:t>}m)
+    end
+
+    it "renders the paragraph" do
+      expect(document).to include("Abstract paragraph text.")
+    end
+
+    it "renders the table" do
+      expect(document).to match(/<w:tbl>.*HeadA.*CellTwo/m)
+    end
+
+    it "renders the list" do
+      expect(document).to match(/ListItemOne.*ListItemTwo/m)
+    end
+
+    it "references the footnote in the body" do
+      expect(document).to include("w:footnoteReference")
+    end
+
+    it "writes the footnote body to footnotes.xml" do
+      expect(footnotes).to include("Abstract footnote body.")
     end
   end
 
@@ -96,7 +147,7 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
       end.join
 
       expect(body_text).to include("Special thanks."),
-        "non-toc preface clause body should render"
+                           "non-toc preface clause body should render"
     end
   end
 end
