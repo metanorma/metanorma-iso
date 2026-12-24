@@ -81,9 +81,9 @@ those five unused IDs supplies an additional visible line.
 
 Each row is under `spec/fixtures/samples/` with the `.presentation.xml`
 suffix omitted. The comparison follows the section relationships and checks
-the visible running text, page fields, and translated amendment line against
-the legacy file. It normalizes whitespace and ignores cached field results.
-These checks concern the listed lines, not full-page layout in Word.
+the visible running text, page fields, cover date, secretariat and translated
+amendment line against the legacy file. It normalizes whitespace and ignores
+cached field results. These checks cover the listed lines only.
 
 | Sample | Running reference and draft | Change from d02d80c5 to match legacy |
 |---|---|---|
@@ -93,11 +93,16 @@ These checks concern the listed lines, not full-page layout in Word.
 | guide/document | ISO/FDGuide 99999.2:2020(E) (draft 2020-07-10) | Restored (E) |
 | international-standard/document-en.dis | ISO/DIS 17301-1:2023(E) (draft 2023-02-01) | Restored (E) |
 | international-standard/document-en | ISO 17301-1:2023(E) (draft 2023-02-01) | Restored (E), ICS 67.060, price and copyright on final page |
-| international-standard/document-en.wd | ISO/AWI 17301-1:2023(E) (draft 2023-02-01) | Restored (E) |
+| international-standard/document-en.wd | ISO/AWI 17301-1:2023(E) (draft 2023-02-01) | Restored (E) and Secretariat: SAC on the compact cover |
 | international-workshop-agreement/document | ISO/FDIS IWA 30-1.2:2019(E) (draft 2019-10-15) | Restored (E) |
-| publicly-available-specification/document | ISO/FDPAS 23263:2019(E) | Restored (E) |
+| publicly-available-specification/document | ISO/FDPAS 23263:2019(E) | Restored (E) and Date: 2019-09 from the publication date when the updated date is empty |
 | technical-report/document | ISO/FDTR 29166:2011(E) (draft 2011-12) | Restored (E) |
 | technical-specification/document | ISO/FDTS 17755-2-2:2020(E) (draft 2020-08-06) | Restored (E) |
+
+The three international-standard samples each have one callout after
+`each do |x|`. Legacy Word shows `<1>`. DOCX shows a superscript `(1)` at the
+same position, as required by `sourcecode_renderer_spec.rb` and
+`adapter_spec.rb`. The other eight samples contain no sourcecode callouts.
 
 Two additional comparisons used the 2016 rice fixtures under `spec/fixtures/iso/`.
 

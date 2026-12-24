@@ -55,8 +55,8 @@ module IsoDoc
         # date, one-paragraph title, then the stage badge.
         def render_early_stage(bibdata, doc)
           [doc_number(bibdata), early_project_identifier(bibdata),
-           early_committee(bibdata), edition_text(bibdata),
-           date_text(bibdata)].each do |line|
+           early_committee(bibdata), secretariat_line(bibdata),
+           edition_text(bibdata), date_text(bibdata)].each do |line|
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
@@ -610,19 +610,11 @@ module IsoDoc
           return nil unless bib
           return nil unless bib.class.attributes.key?(:date)
 
-          dates = Array(bib.date)
-          return nil if dates.empty?
-
-          updated = dates.find { |d| d.type == "updated" if d.class.attributes.key?(:type) }
-          updated ||= dates.find { |d| d.type == "published" if d.class.attributes.key?(:type) }
-          updated ||= dates.first
-
-          return nil unless updated
-
-          on = updated.on if updated.class.attributes.key?(:on)
-          return extract_value(on) if on
-
-          nil
+          # An empty updated date must not mask a usable publication date.
+          dates = Array(bib.date).select { |date| attribute_value(date, :on) }
+          selected = dates.find { |date| attribute_value(date, :type) == "updated" } ||
+            dates.find { |date| attribute_value(date, :type) == "published" } || dates.first
+          extract_value(selected.on) if selected
         end
 
         def extract_value(node)
