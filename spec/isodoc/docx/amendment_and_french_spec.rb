@@ -20,6 +20,11 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
       parts_for(source, "word/document.xml").first
     end
 
+    let(:cover_text) do
+      cover = document.xpath("//body/p").take_while { |p| !p.at_xpath("pPr/sectPr") }
+      cover.map { |p| p.xpath(".//t").map(&:text).join.tr("\u00a0", " ") }
+    end
+
     it "scales both 200-pixel pictures to their original aspect ratios" do
       sizes = document.xpath("//inline/extent").map { |e| [e["cx"].to_i, e["cy"].to_i] }
       width = 200 * 9525
@@ -35,9 +40,11 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
     end
 
     it "prints the primary amendment title on the cover" do
-      cover = document.xpath("//p").take_while { |p| p.at_xpath("pPr/pStyle")&.[]("val") != "MainTitle1" }
-      text = cover.flat_map { |p| p.xpath(".//t").map(&:text) }.join.tr("\u00a0", " ")
-      expect(text).to include("AMENDMENT 1: Mass fraction of extraneous matter")
+      expect(cover_text).to include(a_string_starting_with("AMENDMENT 1: Mass fraction of extraneous matter"))
+    end
+
+    it "prints the French amendment title as a separate cover line" do
+      expect(cover_text).to include(a_string_starting_with("AMENDEMENT 1: Fraction massique de matière étrangère"))
     end
   end
 
@@ -54,6 +61,12 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
       XML
     end
 
+    # The simple template's front matter uses parts 3/4 and its body uses 5/6.
+    let(:footer_texts) do
+      parts = (3..6).map { |number| "word/footer#{number}.xml" }
+      parts_for(xml, *parts, template: :simple).map { |footer| footer.xpath("//p//t").map(&:text).join }
+    end
+
     it "keeps the French caption and cancels the simple template's English numbering", :aggregate_failures do
       doc = parts_for(xml, "word/document.xml", template: :simple).first
       caption = doc.at_xpath("//p[pPr/pStyle[@val='Tabletitle']]")
@@ -64,6 +77,11 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
     it "uses the current French language for the copyright statement property" do
       properties = parts_for(xml, "docProps/custom.xml").first
       expect(properties.at_xpath("//property[@name='copyright-statement']").text).to eq("Tous droits réservés")
+    end
+
+    it "prints the French rights notice in the odd and even running footers", :aggregate_failures do
+      expect(footer_texts).to all(include("Tous droits réservés"))
+      expect(footer_texts.join).not_to include("All rights reserved")
     end
   end
 end

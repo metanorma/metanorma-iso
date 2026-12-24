@@ -60,7 +60,7 @@ module IsoDoc
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
-          render_cover_subtitle(doc, amendment_title(bibdata))
+          render_cover_subtitle(doc, amendment_title(find_en_title(bibdata)))
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
           render_cover_line(doc, "")
@@ -78,7 +78,7 @@ module IsoDoc
           render_cover_line(doc, "")
           render_cover_title(doc, main_title(bibdata))
           render_cover_subtitle(doc, subtitle(bibdata))
-          render_cover_subtitle(doc, amendment_title(bibdata))
+          render_cover_subtitle(doc, amendment_title(find_en_title(bibdata)))
           render_translated_subtitle(doc, bibdata)
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
@@ -149,7 +149,14 @@ module IsoDoc
         # title in the other ISO language (FR for EN documents, EN for FR)
         # as an italic cover line under the main title (docsubtitle).
         def render_translated_subtitle(doc, bib)
-          text = translated_title(bib)
+          title = translated_title(bib)
+          return unless title
+
+          render_translation(doc, compose_localized_title(title))
+          render_translation(doc, amendment_title(title)) if title.title_main
+        end
+
+        def render_translation(doc, text)
           return if text.nil? || text.empty?
 
           para = Uniword::Builder::ParagraphBuilder.new
@@ -342,11 +349,7 @@ module IsoDoc
         def translated_title(bib)
           doc_lang = language_code(bib)
           other = doc_lang == "fr" ? "en" : "fr"
-          localized = localized_title_in(bib, other) ||
-            other_language_title(bib, doc_lang)
-          return nil unless localized
-
-          compose_localized_title(localized)
+          localized_title_in(bib, other) || other_language_title(bib, doc_lang)
         end
 
         def localized_title_in(bib, lang)
@@ -538,8 +541,7 @@ module IsoDoc
           parts.empty? ? nil : parts.join(" — ")
         end
 
-        def amendment_title(bib)
-          localized = find_en_title(bib)
+        def amendment_title(localized)
           return unless localized&.title_amd
 
           label = typed_text(localized.title_amendment_prefix&.value)
