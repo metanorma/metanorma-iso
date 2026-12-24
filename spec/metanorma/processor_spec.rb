@@ -301,6 +301,14 @@ RSpec.describe "Metanorma::Iso::Processor" do
       expect_docx_package(File.join(dir, "out.docx"))
     end
 
+    %i[doc docx].each do |format|
+      it "renders :#{format} from a presentation XML string without a source file" do
+        target = File.join(dir, "out.#{format}")
+        processor.output(probe_input, File.join(dir, "missing.presentation.xml"), target, format)
+        expect_docx_package(target)
+      end
+    end
+
     it "preserves a non-XML source when the converter infers its output", :aggregate_failures do
       source = File.join(dir, "source.docx")
       File.binwrite(source, "Original document")

@@ -137,9 +137,11 @@ module Metanorma
       end
 
       def convert_word(isodoc_node, inname, target, options)
-        # When use_presentation_xml returns true, isodoc_node is nil
-        # and inname is the presentation XML file path.
-        xml_input = isodoc_node ? isodoc_node.to_xml : inname
+        xml_input = case isodoc_node
+                    when String then isodoc_node
+                    when nil then inname
+                    else isodoc_node.to_xml
+                    end
         template = resolve_docx_template(xml_input, options)
         # The processor selects the package format. Keep the caller's path,
         # including .doc, which the adapter would otherwise infer as MHTML.
