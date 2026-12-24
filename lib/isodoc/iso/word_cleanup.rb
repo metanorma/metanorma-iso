@@ -208,7 +208,7 @@ module IsoDoc
           para = note.at(".//p") || note
           next if footnote_starts_with_space?(para)
 
-          para.prepend_child(Nokogiri::XML::Text.new(" ", docxml))
+          para.prepend_child(" ")
         end
       end
 

@@ -2,6 +2,7 @@
 
 require "uniword"
 require "metanorma/document"
+require "moxml"
 # Resolves to the canonical copy in lib/metanorma/iso/document.rb (this gem's
 # lib precedes metanorma-document's lib in $LOAD_PATH).
 require "metanorma/iso/document"
@@ -409,7 +410,7 @@ module IsoDoc
         def wrap_rich_monospace(document)
           document.xpath("//*[local-name()='tt']" \
                          "[*[not(local-name()='semx')]]").each do |tt|
-            semx = Nokogiri::XML::Node.new("semx", document)
+            semx = document.create_element("semx")
             semx.namespace = tt.namespace
             semx["element"] = "tt"
             semx.children = tt.children
@@ -420,8 +421,9 @@ module IsoDoc
         # Numeric table cells need a Stem run, not a tree of MathML models.
         # Keep block formulas intact: their renderer emits OMML, not text.
         def flatten_number_stems(xml)
-          document = Nokogiri::XML(xml, &:huge)
-          return xml if document.errors.any? { |e| e.error? || e.fatal? }
+          document = Moxml.new.parse(xml, strict: false)
+          # A failed parse answers a rootless document; leave the input alone.
+          return xml if document.parse_errors.any? || document.root.nil?
 
           PreParsePruner.prune(document)
           prune_stem_twins(document)
@@ -436,13 +438,13 @@ module IsoDoc
               container.content = number
             else
               # The stem renderer reads a semx's asciimath, not its text.
-              text = Nokogiri::XML::Node.new("asciimath", document)
+              text = document.create_element("asciimath")
               text.namespace = stem.namespace
               text.content = number
               container.children = text
             end
           end
-          document.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+          document.to_xml
         end
 
         # Collapses each semantic <stem> / <fmt-stem> twin pair (the

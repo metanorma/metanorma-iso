@@ -1,6 +1,5 @@
 require_relative "init"
 require "isodoc"
-require "moxml"
 require_relative "presentation_xref"
 require_relative "presentation_bibdata"
 require_relative "../../metanorma/iso/citation_style"
@@ -41,7 +40,7 @@ module IsoDoc
       # large vocabularies. Walk parents directly instead.
       def in_concept_container?(node)
         parent = node.parent
-        while parent.is_a?(Moxml::Element)
+        while parent&.element?
           return true if %w[definition source related].include?(parent.name)
 
           parent = parent.parent

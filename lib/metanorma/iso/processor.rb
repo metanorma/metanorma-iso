@@ -1,4 +1,5 @@
 require "metanorma/processor"
+require "moxml"
 require_relative "../../isodoc/iso/word_convert"
 
 module Metanorma
@@ -160,7 +161,7 @@ module Metanorma
         # Extract stage from XML bibdata
         xml = isodoc_node.respond_to?(:to_xml) ? isodoc_node.to_xml : isodoc_node.to_s
         xml = File.read(xml, encoding: "utf-8") if File.file?(xml)
-        stage = Nokogiri::XML(xml, &:huge)
+        stage = Moxml.new.parse(xml, strict: false)
           .at("//*[local-name()='bibdata']/*[local-name()='status']/*[local-name()='stage']")&.text
         # "20.20" or " 30 " -> "20" / "30": drop whitespace and the substage
         stage = stage.to_s.strip.split(".").first.to_s.strip

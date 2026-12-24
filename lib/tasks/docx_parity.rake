@@ -25,12 +25,13 @@ task "docx:parity" do
       unless output
         require "metanorma-iso"
         require "isodoc/iso/docx"
+        require "moxml"
         source = File.expand_path(entry.fetch("source"))
         format = entry.fetch("format", "docx")
         raise ArgumentError, "format must be doc or docx" unless formats.include?(format)
 
         output = File.join(dir, "output.#{format}")
-        xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
+        xml = Moxml.new.parse(File.read(source), strict: true)
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
         # Use the normal processor's template selection and Uniword adapter.
         # The DOC route runs the isodoc WordConvert chain, which reads the

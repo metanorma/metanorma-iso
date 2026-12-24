@@ -1,5 +1,6 @@
 require "isodoc"
 require "mnconvert"
+require "moxml"
 
 module IsoDoc
   module Iso
@@ -63,7 +64,7 @@ module IsoDoc
       end
 
       def usable_output?(path)
-        Nokogiri::XML(File.read(path, encoding: "utf-8"))
+        Moxml.new.parse(File.read(path, encoding: "utf-8"), strict: true)
           .root&.name == "standard"
       rescue StandardError
         false

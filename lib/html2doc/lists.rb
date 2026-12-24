@@ -183,7 +183,7 @@ class Html2Doc
       return unless text&.text? && text.content.start_with?(" ")
 
       text.content = text.content.delete_prefix(" ")
-      anchor.add_next_sibling(Nokogiri::XML::Text.new(" ", anchor.document))
+      anchor.add_next_sibling(" ")
     end
 
     def cleanup(docxml)
