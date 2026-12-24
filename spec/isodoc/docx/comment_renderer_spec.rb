@@ -2,6 +2,29 @@
 
 require_relative "spec_helper"
 
+LIST_ANNOTATION = <<~XML
+  <annotation date="2026-01-01" reviewer="ISO" id="a1">
+    <ul id="u1">
+      <li id="l1"><fmt-name>—</fmt-name><p>Give the title.</p></li>
+      <li id="l2"><fmt-name>—</fmt-name><p>State the scope.</p></li>
+    </ul>
+  </annotation>
+XML
+
+INLINE_ANNOTATION = <<~XML
+  <annotation date="2026-01-01" reviewer="ISO" id="a1">
+    <p>See <em>Clause 12</em> of the Directives.</p>
+  </annotation>
+XML
+
+LIST_ROOT = <<~XML
+  <metanorma xmlns="https://www.metanorma.org/ns/standoc">
+    <annotation-container>
+      <annotation id="a1"><ul><li><p>Item</p></li></ul></annotation>
+    </annotation-container>
+  </metanorma>
+XML
+
 RSpec.describe IsoDoc::Iso::Docx::CommentRenderer do
   let(:adapter) { build_adapter }
   let(:resolver) { adapter.resolver }
@@ -18,6 +41,10 @@ RSpec.describe IsoDoc::Iso::Docx::CommentRenderer do
       "<annotation-container xmlns=\"https://www.metanorma.org/ns/iso\">" \
       "#{inner}</annotation-container>"
     )
+  end
+
+  def list_comment
+    renderer.render(parse_container(LIST_ANNOTATION), doc).comments.first
   end
 
   def comment_text(comment)
@@ -86,6 +113,27 @@ RSpec.describe IsoDoc::Iso::Docx::CommentRenderer do
 
       expect(renderer.lookup_comment_id("target-456")).to eq("1")
       expect(renderer.lookup_comment_id("nonexistent")).to be_nil
+    end
+
+    it "writes one comment paragraph per list item" do
+      expect(list_comment.paragraphs.size).to eq(2)
+    end
+
+    it "keeps each list item's marker and text" do
+      expect(comment_text(list_comment))
+        .to eq("— Give the title.— State the scope.")
+    end
+
+    it "keeps the text of inline markup in a paragraph" do
+      result = renderer.render(parse_container(INLINE_ANNOTATION), doc)
+      expect(comment_text(result.comments.first))
+        .to eq("See Clause 12 of the Directives.")
+    end
+
+    it "parses a list-bodied annotation through the ISO root model" do
+      root = Metanorma::Iso::Document::Root.from_xml(LIST_ROOT)
+      expect(root.annotation_container.annotations.first.unordered_lists.size)
+        .to eq(1)
     end
 
     it "leaves no comments on the adapter's next document" do

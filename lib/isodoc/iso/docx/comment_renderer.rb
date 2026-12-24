@@ -45,14 +45,9 @@ module IsoDoc
               date: ann.date.to_s,
             )
 
-            Array(ann.paragraphs).each do |para|
-              next if para.nil?
-              text = paragraph_text(para)
-              next if text.nil? || text.strip.empty?
-
+            comment_texts(ann).each do |text|
               p = Uniword::Wordprocessingml::Paragraph.new
-              r = Uniword::Wordprocessingml::Run.new(text: text)
-              p.runs << r
+              p.runs << Uniword::Wordprocessingml::Run.new(text: text)
               comment.paragraphs << p
             end
 
@@ -75,14 +70,42 @@ module IsoDoc
           @comment_counter.to_s
         end
 
-        def paragraph_text(para)
-          return "" unless para.is_a?(Lutaml::Model::Serializable)
+        # One comment paragraph per annotation paragraph, then one per list
+        # item (prefixed with its list marker), as the annotation carries
+        # them.
+        def comment_texts(ann)
+          texts = Array(ann.paragraphs).map { |para| node_text(para) }
+          lists = list_attrs(ann).flat_map { |a| Array(ann.public_send(a)) }
+          lists.each { |list| texts.concat(list_item_texts(list)) }
+          texts.reject { |t| t.nil? || t.strip.empty? }
+        end
 
-          texts = []
-          if para.class.attributes.key?(:text)
-            Array(para.text).each { |t| texts << t if t.is_a?(String) }
+        def list_attrs(node)
+          %i[unordered_lists ordered_lists]
+            .select { |a| node.class.attributes.key?(a) }
+        end
+
+        def list_item_texts(list)
+          Array(list.listitem).flat_map do |li|
+            marker = li.fmt_name ? node_text(li.fmt_name) : nil
+            body = Array(li.paragraphs).map { |p| node_text(p) }
+              .reject(&:empty?)
+            first = [marker, body.shift].compact.reject(&:empty?).join(" ")
+            [first, *body] + list_attrs(li)
+              .flat_map { |a| Array(li.public_send(a)) }
+              .flat_map { |l| list_item_texts(l) }
           end
-          texts.compact.join
+        end
+
+        # All text of a model node, whitespace collapsed (comments are plain
+        # text runs; inline markup such as erefs and links keeps its text).
+        def node_text(node)
+          return node.to_s if node.is_a?(String)
+          return "" unless node.is_a?(Lutaml::Model::Serializable)
+
+          Nokogiri::XML(node.to_xml).text.gsub(/\s+/, " ").strip
+        rescue StandardError
+          ""
         end
       end
     end
