@@ -240,7 +240,7 @@ module IsoDoc
         end
 
         def copyright_statement
-          IsoDoc::Iso::I18n.new(content_language, nil).get.fetch("all_rights_reserved")
+          IsoDoc::Iso::I18n.new(content_language, nil).get["all_rights_reserved"] || "All rights reserved"
         end
 
         def copyright_year
