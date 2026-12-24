@@ -9,11 +9,19 @@ module IsoDoc
   module Iso
     module Docx
       module Renderers
-        # Renders an AmendBlock. AmendBlock holds description and new_content
-        # as AmendContentBlock collections whose typed children (p, note,
-        # ol, ul, dl) arrive in document order via element_order. The
-        # renderer hands each block straight to the walker, which dispatches
-        # every child through the normal renderer pipeline.
+        # Renders an amend in either of its two forms.
+        #
+        # Presentation form (AmendPresentation, <semx element="amend">):
+        # the description blocks, then the new content as a
+        # <quote type="newcontent">. Its blocks carry the labels isodoc
+        # computed ("NOTE 2", "Figure A.1 —", "Annex E (normative)"), so
+        # it is the form rendered when present. The adapter drops the
+        # semantic <amend> it duplicates before the parse.
+        #
+        # Semantic form (AmendBlock): description and new_content are
+        # AmendContentBlock collections whose typed children (p, note,
+        # ol, ul, dl) arrive in document order via element_order. Used
+        # for XML that has no presentation form.
         #
         # Era C template uses:
         #   - BodyText style for description paragraphs (instructional
@@ -29,11 +37,33 @@ module IsoDoc
           include Base
 
           def render(amend, doc)
-            render_collection(amend, :description, doc)
-            render_collection(amend, :new_content, doc)
+            if amend.is_a?(Metanorma::Iso::Document::Blocks::AmendPresentation)
+              render_presentation(amend, doc)
+            else
+              render_collection(amend, :description, doc)
+              render_collection(amend, :new_content, doc)
+            end
           end
 
           private
+
+          # A semx for any other element carries nothing the clause
+          # renders: skip it as the parse used to.
+          def render_presentation(amend, doc)
+            return unless amend.amend?
+
+            each_ordered_element(amend) do |type, obj|
+              next if type == :text
+
+              if obj.is_a?(Metanorma::Iso::Document::Blocks::AmendNewContent)
+                render_content_block(obj, doc, :newcontent)
+              else
+                @context.with_amend(:description) do
+                  @walker.dispatch(obj, doc)
+                end
+              end
+            end
+          end
 
           def render_collection(amend, attribute_name, doc)
             return unless amend.class.attributes.key?(attribute_name)

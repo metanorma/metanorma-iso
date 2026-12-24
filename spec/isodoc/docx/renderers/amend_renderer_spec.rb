@@ -176,4 +176,199 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
         "body paragraph after amend should use the body style"
     end
   end
+
+  # Presentation XML (Amd rice-2023 final) writes each amend twice: the
+  # semantic <amend>, then <semx element="amend"> whose blocks carry the
+  # computed labels. The semx is the form rendered.
+  describe "presentation form" do
+    let(:png) do
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    end
+
+    let(:xml) do
+      minimal_iso_xml(<<~INNER)
+        <bibdata type="standard"><ext><doctype>amendment</doctype></ext></bibdata>
+        <sections>
+          <clause id="c1"><title>Scope</title>
+            <amend id="a1" change="modify">
+              <description><p>Designate the existing NOTE as NOTE 1 and add the following new NOTE:</p></description>
+              <newcontent><note number="2"><p>Semantic note body.</p></note></newcontent>
+            </amend>
+            <semx element="amend" source="a1">
+              <p id="d1">Designate the existing NOTE as NOTE 1 and add the following new NOTE:</p>
+              <quote type="newcontent">
+                <note id="n2" autonum="2"><fmt-name><span class="fmt-caption-label"><span class="fmt-element-name">NOTE</span> <semx element="autonum" source="n2">2</semx></span><span class="fmt-label-delim"><tab/></span></fmt-name>
+                  <p id="n2p">Presented note body.</p>
+                </note>
+              </quote>
+            </semx>
+          </clause>
+          <clause id="c2"><title>Figures</title>
+            <amend id="a2" change="modify">
+              <description><p>Replace Figure A.1 with the following figure:</p></description>
+            </amend>
+            <semx element="amend" source="a2">
+              <p id="d2">Replace Figure A.1 with the following figure:</p>
+              <quote type="newcontent">
+                <figure id="fig1" autonum="A.1"><fmt-name><span class="fmt-caption-label"><span class="fmt-element-name">Figure</span> <semx element="autonum" source="fig1">A.1</semx></span><span class="fmt-caption-delim"> — </span><semx element="name" source="nm1">Conical divider</semx></fmt-name>
+                  <image src="data:image/png;base64,#{png}" mimetype="image/png" height="auto" width="auto"/>
+                </figure>
+              </quote>
+            </semx>
+          </clause>
+          <clause id="c3"><title>Annex</title>
+            <amend id="a3" change="add">
+              <description><p>Add the following annex after Annex D.</p></description>
+            </amend>
+            <semx element="amend" source="a3">
+              <p id="d3">Add the following annex after Annex D.</p>
+              <quote id="ann" type="newcontent" obligation="normative" number="E">
+                <p type="floating-title"><strong><span class="fmt-caption-label"><span class="fmt-element-name">Annex</span> <semx element="autonum" source="ann">E</semx></span></strong><br/><span class="fmt-obligation">(normative)</span><span class="fmt-caption-delim"><br/><br/></span><semx element="title" source="t1"><strong>Storage conditions</strong></semx></p>
+                <p id="ap1">Containers of rice should be stored in covered premises.</p>
+              </quote>
+            </semx>
+          </clause>
+        </sections>
+      INNER
+    end
+
+    # [[style, text], ...] for every body paragraph.
+    let(:rendered) do
+      convert_and_extract(adapter, xml) do |pkg|
+        pkg.document.body.paragraphs.map do |p|
+          [para_style_value(p), p.runs.map { |r| run_text(r) }.join]
+        end
+      end
+    end
+    let(:text) { rendered.map(&:last).join("\n") }
+
+    def style_of(needle)
+      rendered.find { |_, t| t.include?(needle) }&.first
+    end
+
+    def count_of(needle)
+      rendered.count { |_, t| t.include?(needle) }
+    end
+
+    it "keeps the NOTE number and the figure label", :aggregate_failures do
+      expect(text).to include("NOTE 2")
+      expect(text).to include("Presented note body.")
+      expect(text).to include("Figure A.1 — Conical divider")
+    end
+
+    it "keeps the added annex heading", :aggregate_failures do
+      expect(text).to include("Annex E")
+      expect(text).to include("(normative)")
+      expect(text).to include("Storage conditions")
+    end
+
+    it "renders each amend once, from the presentation form", :aggregate_failures do
+      expect(text).not_to include("Semantic note body.")
+      expect(count_of("Designate the existing NOTE")).to eq(1)
+      expect(count_of("Replace Figure A.1")).to eq(1)
+    end
+
+    it "styles description as BodyText and new content as a3", :aggregate_failures do
+      expect(style_of("Add the following annex")).to eq("BodyText")
+      expect(style_of("Containers of rice")).to eq("a3")
+    end
+
+    context "with the amend in an annex subclause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <annex id="an" obligation="normative"><title>Annex</title>
+            <clause id="ac"><title>Sub</title>
+              <amend id="a9" change="modify">
+                <description><p>Annex amend instruction.</p></description>
+                <newcontent><note><p>Semantic annex note.</p></note></newcontent>
+              </amend>
+              <semx element="amend" source="a9">
+                <p id="d9">Annex amend instruction.</p>
+                <quote type="newcontent"><note id="n9" autonum="3"><fmt-name><span class="fmt-caption-label"><span class="fmt-element-name">NOTE</span> <semx element="autonum" source="n9">3</semx></span></fmt-name><p id="n9p">Presented annex note.</p></note></quote>
+              </semx>
+            </clause>
+          </annex>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(count_of("Annex amend instruction.")).to eq(1)
+        expect(text).to include("NOTE 3")
+        expect(text).not_to include("Semantic annex note.")
+      end
+    end
+
+    context "with the amend in an introduction subclause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <preface><introduction id="i0"><title>Introduction</title>
+            <clause id="ic"><title>Intro sub</title>
+              <amend id="ai" change="modify">
+                <description><p>INTRO-SEMANTIC instruction.</p></description>
+                <newcontent><p>INTRO-SEMANTIC new.</p></newcontent>
+              </amend>
+              <semx element="amend" source="ai">
+                <p id="aip">INTRO-PRES instruction.</p>
+                <quote type="newcontent"><p id="ainp">INTRO-PRES new.</p></quote>
+              </semx>
+            </clause>
+          </introduction></preface>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("INTRO-SEMANTIC")
+        expect(style_of("INTRO-PRES instruction.")).to eq("BodyText")
+        expect(style_of("INTRO-PRES new.")).to eq("a3")
+      end
+    end
+
+    context "with the amend in a bibliography clause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <bibdata type="standard"><ext><doctype>amendment</doctype></ext></bibdata>
+          <bibliography><clause id="bc"><title>BC</title>
+            <amend id="BC" change="modify">
+              <description><p>BC-SEM-desc</p></description>
+              <newcontent><p>BC-SEM-new</p></newcontent>
+            </amend>
+            <semx element="amend" source="BC">
+              <p id="BCp">BC-PRES-desc</p>
+              <quote type="newcontent"><p id="BCq">BC-PRES-new</p></quote>
+            </semx>
+            <references id="r" normative="false"><title>R</title></references>
+          </clause></bibliography>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("BC-SEM")
+        expect(count_of("BC-PRES-desc")).to eq(1)
+        expect(count_of("BC-PRES-new")).to eq(1)
+      end
+    end
+
+    context "with the amend in a colophon clause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <colophon><clause id="cc"><title>CC</title>
+            <amend id="CC" change="modify">
+              <description><p>CC-SEM-desc</p></description>
+              <newcontent><p>CC-SEM-new</p></newcontent>
+            </amend>
+            <semx element="amend" source="CC">
+              <p id="CCp">CC-PRES-desc</p>
+              <quote type="newcontent"><p id="CCq">CC-PRES-new</p></quote>
+            </semx>
+          </clause></colophon>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("CC-SEM")
+        expect(count_of("CC-PRES-desc")).to eq(1)
+        expect(count_of("CC-PRES-new")).to eq(1)
+      end
+    end
+  end
 end

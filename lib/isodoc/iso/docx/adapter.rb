@@ -77,6 +77,8 @@ module IsoDoc
            Renderers::BibliographyRenderer],
           [Metanorma::Standoc::Document::Blocks::AmendBlock,
            Renderers::AmendRenderer],
+          [Metanorma::Iso::Document::Blocks::AmendPresentation,
+           Renderers::AmendRenderer],
         ].freeze
 
         # (model_class, renderer_class) pairs for renderers with a no-arg
