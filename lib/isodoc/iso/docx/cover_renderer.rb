@@ -60,7 +60,7 @@ module IsoDoc
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
-          render_cover_subtitle(doc, amendment_title(find_en_title(bibdata)))
+          render_cover_subtitle(doc, amendment_title(document_title(bibdata)))
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
           render_cover_line(doc, "")
@@ -78,7 +78,7 @@ module IsoDoc
           render_cover_line(doc, "")
           render_cover_title(doc, main_title(bibdata))
           render_cover_subtitle(doc, subtitle(bibdata))
-          render_cover_subtitle(doc, amendment_title(find_en_title(bibdata)))
+          render_cover_subtitle(doc, amendment_title(document_title(bibdata)))
           render_translated_subtitle(doc, bibdata)
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
@@ -531,7 +531,7 @@ module IsoDoc
         end
 
         def main_title(bib)
-          localized = find_en_title(bib)
+          localized = document_title(bib)
           return nil unless localized
 
           parts = []
@@ -550,7 +550,7 @@ module IsoDoc
         end
 
         def subtitle(bib)
-          localized = find_en_title(bib)
+          localized = document_title(bib)
           return nil unless localized&.title_part
 
           prefix = localized.title_part_prefix&.value.to_s.strip
@@ -574,17 +574,15 @@ module IsoDoc
 
         # ── Extraction helpers ──
 
-        def find_en_title(bib)
+        def document_title(bib)
           return nil unless bib.class.attributes.key?(:titles)
 
           titles = bib.titles
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-          localized = titles.for_language("en")
-          return localized unless localized.nil? || localized.to_s.empty?
-
-          # Fallback: try any language
-          bib.titles.per_language&.first
+          # The title in the document's own language, then English, then any.
+          localized_title_in(bib, language_code(bib)) ||
+            localized_title_in(bib, "en") || titles.per_language&.first
         end
 
         def extract_stage_number(bib)

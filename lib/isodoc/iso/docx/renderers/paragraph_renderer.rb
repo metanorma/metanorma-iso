@@ -246,10 +246,20 @@ module IsoDoc
           end
 
           def apply_alignment(para, paragraph)
+            return para.align = "center" if annex_heading?(paragraph)
             return unless paragraph.class.attributes.key?(:alignment)
             return unless paragraph.alignment
 
             para.align = paragraph.alignment
+          end
+
+          # An amendment carries the heading of an annex it adds as a floating
+          # title with line breaks, which justified body text would stretch.
+          def annex_heading?(paragraph)
+            return false unless paragraph.class.attributes.key?(:type_attr) &&
+              paragraph.type_attr == "floating-title"
+
+            Array(paragraph.span).any? { |s| s.class_attr == "fmt-obligation" }
           end
 
           def resolve_paragraph_style(node)

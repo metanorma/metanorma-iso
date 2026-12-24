@@ -215,7 +215,7 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
     end
 
     describe "compact cover for stages before DIS" do
-      def cover_texts(stage:)
+      def cover_texts(stage:, language: "en")
         xml = minimal_iso_xml(<<~INNER)
           <bibdata type="standard">
             <title language="en" type="title-intro">Cereals and pulses</title>
@@ -232,7 +232,7 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
             <edition language="">2</edition>
             <edition language="en">second edition</edition>
             <version>2016-05-01</version>
-            <language>en</language>
+            <language>#{language}</language>
             <status><stage>#{stage}</stage></status>
             <ext>
               <editorial-group>
@@ -251,6 +251,12 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
         doc.model.body.paragraphs.map do |p|
           p.runs.map { |r| Array(r.text).join }.join
         end
+      end
+
+      it "prints the title in the document's own language", :aggregate_failures do
+        texts = cover_texts(stage: "30", language: "fr")
+        expect(texts).to include("Céréales et légumineuses")
+        expect(texts.join).not_to include("Cereals and pulses")
       end
 
       let(:cd_cover) do
