@@ -201,6 +201,7 @@ RSpec.describe "table content gaps" do
       expect(doc.at_xpath("//w:body/w:tbl", ns).text).to include("https://e.com/one").and include("https://e.com/two")
     end
   end
+
   context "with a formula and its where-key inside a cell" do
     def formula_cell(before)
       converted_document(<<~XML).at_xpath("//w:body/w:tbl/w:tr/w:tc", ns)
@@ -215,6 +216,29 @@ RSpec.describe "table content gaps" do
 
     it "keeps it when a paragraph comes before the formula" do
       expect(formula_cell("<p>Correct:</p>").text).to include("is energy")
+    end
+  end
+
+  # The key row of the Directives Part 2 data-object table.
+  context "with a key straight in a cell" do
+    let(:cell) do
+      converted_document(<<~XML).at_xpath("//w:body/w:tbl/w:tr/w:tc", ns)
+        <table id="t1"><tbody><tr><td><key><name>Key</name><p>Data object types:</p><dl>
+        <dt>T</dt><dd><p>Transient data objects</p></dd>
+        <dt>M/O/C</dt><dd><p>Mandatory, optional or conditional</p></dd>
+        </dl></key></td></tr></tbody></table>
+      XML
+    end
+
+    it "prints the name, paragraph and every dt and dd as cell paragraphs" do
+      expect(cell.xpath("w:p", ns).map(&:text)).to eq(
+        ["Key", "Data object types:", "T", "Transient data objects",
+         "M/O/C", "Mandatory, optional or conditional"],
+      )
+    end
+
+    it "sets the name in bold" do
+      expect(cell.at_xpath("w:p[1]//w:r/w:rPr/w:b", ns)).not_to be_nil
     end
   end
 end

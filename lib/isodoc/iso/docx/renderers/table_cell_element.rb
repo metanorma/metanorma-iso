@@ -26,6 +26,7 @@ module IsoDoc
           autoload :ExampleHandler, "#{ROOT}/example_handler"
           autoload :FigureHandler, "#{ROOT}/figure_handler"
           autoload :FormulaHandler, "#{ROOT}/formula_handler"
+          autoload :KeyHandler, "#{ROOT}/key_handler"
         end
       end
     end

@@ -70,6 +70,17 @@ module IsoDoc
               register_example_handler
               register_figure_handler
               register_formula_handler
+              register_key_handler
+            end
+
+            def register_key_handler
+              register(
+                Metanorma::Document::Components::AncillaryBlocks::KeyElement,
+                KeyHandler.new(
+                  resolver: @resolver, inline_renderer: @inline_renderer,
+                  dispatcher: @dispatcher
+                ),
+              )
             end
 
             def register_formula_handler
