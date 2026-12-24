@@ -249,9 +249,9 @@ RSpec.describe "Metanorma::Iso::Processor" do
         expect(Dir.children(dir)).to contain_exactly("in.xml", "out.docx")
       end
 
-      it "does not convert again for :docx to the same .docx" do
+      it "converts again for :docx even when the input and target are unchanged" do
         processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
-        expect(adapter).to have_received(:convert).once
+        expect(adapter).to have_received(:convert).twice
       end
 
       it "converts again when the presentation XML changes" do
@@ -262,24 +262,27 @@ RSpec.describe "Metanorma::Iso::Processor" do
     end
 
     context "with :doc and :docx run concurrently" do
-      let(:adapter) { instance_double(IsoDoc::Iso::Docx::Adapter) }
+      let(:writes) { [] }
 
       before do
+        adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
+        lock = described_class.word_output_lock(File.join(dir, "out.docx"))
         allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
         allow(adapter).to receive(:convert) do |_xml, path|
-          sleep 0.2
+          writes << [path, lock.owned?]
           File.binwrite(path, "PK")
         end
         %w[doc docx].map do |f|
           Thread.new do
-            processor.output(nil, File.join(dir, "in.xml"),
-                             File.join(dir, "out.#{f}"), f.to_sym)
+            described_class.new.output(nil, File.join(dir, "in.xml"),
+                                       File.join(dir, "out.#{f}"), f.to_sym)
           end
         end.each(&:join)
       end
 
-      it "converts the shared .docx once" do
-        expect(adapter).to have_received(:convert).once
+      it "performs both conversions while holding the shared target lock" do
+        target = File.join(dir, "out.docx")
+        expect(writes).to eq([[target, true], [target, true]])
       end
     end
 

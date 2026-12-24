@@ -5,11 +5,8 @@ module Metanorma
     class Processor < Metanorma::Processor
       @word_locks_guard = Mutex.new
       @word_locks = {}
-      @word_outputs_done = {}
 
       class << self
-        attr_reader :word_outputs_done
-
         # One mutex per Word target path, shared by every processor
         # instance (compile may build more than one).
         def word_output_lock(target)
@@ -131,21 +128,12 @@ module Metanorma
         ).convert(inname, isodoc_node, nil, outname)
       end
 
-      # :doc and :docx write the same .docx. Compile runs both (by default,
-      # or when both are asked for) on a worker pool, so the two runs take
-      # one lock per target file, and the second skips a conversion the
-      # first already made from the same presentation XML file.
+      # Compile can run :doc and :docx on different workers. Share the
+      # target lock across ISO processor instances and subclasses.
       def output_word(isodoc_node, inname, outname, options)
         target = docx_outname(outname)
-        key = word_output_key(isodoc_node, inname, target, options)
-        # Metanorma::Iso::Processor, not self.class: subclasses (en) share
-        # the same locks and record.
-        registry = Metanorma::Iso::Processor
-        registry.word_output_lock(target).synchronize do
-          next if key && registry.word_outputs_done[key] && File.exist?(target)
-
+        Metanorma::Iso::Processor.word_output_lock(target).synchronize do
           convert_word(isodoc_node, inname, target, options)
-          registry.word_outputs_done[key] = true if key
         end
       end
 
@@ -156,16 +144,6 @@ module Metanorma
         template = resolve_docx_template(xml_input, options)
         IsoDoc::Iso::Docx::Adapter.new(template: template)
           .convert(xml_input, target)
-      end
-
-      # Identity of one Word conversion: the target, the presentation XML
-      # file and its mtime, and the template choice. nil (never skipped)
-      # when the input is an in-memory node rather than a file.
-      def word_output_key(isodoc_node, inname, target, options)
-        return nil if isodoc_node || inname.nil? || !File.file?(inname)
-
-        [File.expand_path(target), File.expand_path(inname),
-         File.mtime(inname).to_f, options[:isowordtemplate]]
       end
 
       # :doc is another name for :docx: the file is always a DOCX package
