@@ -1,4 +1,5 @@
 require "isodoc"
+require_relative "base_convert"
 require_relative "metadata"
 require_relative "xref"
 require_relative "i18n"
@@ -12,8 +13,11 @@ module IsoDoc
       end
 
       def xref_init(lang, script, _klass, i18n, options)
-        html = WordConvert.new(language: lang, script: script)
-        @xrefs = Xref.new(lang, script, html, i18n, options)
+        @xrefs = Xref.new(lang, script, xref_host(lang, script), i18n, options)
+      end
+
+      def xref_host(lang, script)
+        XrefHost.new(language: lang, script: script)
       end
 
       def i18n_init(lang, script, locale, i18nyaml = nil)
@@ -51,6 +55,18 @@ module IsoDoc
       def requirements_processor
         ::Metanorma::Requirements::Iso
       end
+    end
+
+    # Xref host for the ISO flavor: converter behaviour without an
+    # output-format (Word or HTML) stack.
+    class XrefHost < IsoDoc::Convert
+      def initialize(options)
+        @libdir = File.dirname(__FILE__)
+        super
+      end
+
+      include BaseConvert
+      include Init
     end
   end
 end

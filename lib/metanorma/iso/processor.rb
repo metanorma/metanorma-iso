@@ -1,5 +1,6 @@
 require "metanorma/processor"
-require_relative "../../isodoc/iso/word_convert"
+require "moxml"
+require "isodoc/iso/docx"
 
 module Metanorma
   module Iso
@@ -73,14 +74,7 @@ module Metanorma
         case format
         when :html
           output_html(isodoc_node, inname, outname, options)
-        when :doc
-          # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
-          # isodoc WordConvert (MHTML) chain through the transition; the
-          # uniword adapter owns DOC only in the end state, after the
-          # DOCX path passes round-trip acceptance.
-          IsoDoc::Iso::WordConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
-        when :docx
+        when :doc, :docx
           output_word(isodoc_node, inname, outname, options)
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
@@ -160,7 +154,7 @@ module Metanorma
         # Extract stage from XML bibdata
         xml = isodoc_node.respond_to?(:to_xml) ? isodoc_node.to_xml : isodoc_node.to_s
         xml = File.read(xml, encoding: "utf-8") if File.file?(xml)
-        stage = Nokogiri::XML(xml, &:huge)
+        stage = Moxml.parse(xml)
           .at("//*[local-name()='bibdata']/*[local-name()='status']/*[local-name()='stage']")&.text
         # "20.20" or " 30 " -> "20" / "30": drop whitespace and the substage
         stage = stage.to_s.strip.split(".").first.to_s.strip
