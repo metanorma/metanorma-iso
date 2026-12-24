@@ -6,6 +6,21 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
   let(:model) { parse_iso_document(minimal_iso_xml(body)) }
 
   describe "#header" do
+    context "with an ISO reference and no iso-with-lang identifier" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <docidentifier type="ISO" primary="true">ISO 123:2025/Amd 1:2026</docidentifier>
+            <docidentifier type="iso-reference">ISO 123:2025/Amd 1:2026(E)</docidentifier>
+          </bibdata>
+        XML
+      end
+
+      it "retains the language suffix from the reference" do
+        expect(described_class.new(model).header).to eq("ISO 123:2025/Amd 1:2026(E)")
+      end
+    end
+
     context "with primary identifier, copyright year, and language" do
       let(:body) do
         <<~XML
@@ -100,6 +115,21 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
   end
 
   describe "#copyright" do
+    context "with French as the current language" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <language>en</language><language current="true">fr</language>
+            <copyright><from>2025</from></copyright>
+          </bibdata>
+        XML
+      end
+
+      it "uses the translated rights notice" do
+        expect(described_class.new(model).copyright).to eq("© ISO 2025 – Tous droits réservés")
+      end
+    end
+
     context "with copyright holder and year" do
       let(:body) do
         <<~XML

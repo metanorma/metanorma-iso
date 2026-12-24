@@ -700,10 +700,10 @@ module IsoDoc
         #   Index
         #   [SECTPR — body section, arabic page numbers]
 
-        def start_front_matter(doc)
+        def start_front_matter(doc, running_text)
           @section_manager.template_margins = @template_margins || {}
           @section_manager.template_references = @template_references || {}
-          @section_manager.insert_cover_section(doc)
+          @section_manager.insert_cover_section(doc, **running_text)
           @context.text_width = @section_manager.text_width(:front)
         end
 
@@ -719,7 +719,9 @@ module IsoDoc
           # ── Section 1: Cover page ──
           @cover_renderer.render(model.bibdata, doc)
           @boilerplate_renderer.render_license(model.boilerplate, doc)
-          start_front_matter(doc)
+          bib_text = BibDataText.new(model)
+          running_text = { header_text: bib_text.header, copyright_text: bib_text.copyright }
+          start_front_matter(doc, running_text)
 
           # ── Copyright page (still cover section's next page) ──
           @boilerplate_renderer.render_copyright(model.boilerplate, doc)
@@ -734,12 +736,7 @@ module IsoDoc
 
           @preface_renderer.render(model.preface, doc) if model.preface
 
-          bib_text = BibDataText.new(model)
-          header_text = bib_text.header
-          copyright_text = bib_text.copyright
-          @section_manager.insert_front_matter_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
+          @section_manager.insert_front_matter_section(doc, **running_text)
 
           # ── Section 3: Body (arabic page numbers) ──
           # The reference DOCX layout places the document title on a
@@ -754,9 +751,7 @@ module IsoDoc
           @colophon_renderer.render(model.colophon, doc) if model.colophon
           @indexsect_renderer.render(model.indexsect, doc) if model.indexsect
 
-          @section_manager.apply_body_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
+          @section_manager.apply_body_section(doc, **running_text)
         end
 
         def visit_sections(sections, doc)

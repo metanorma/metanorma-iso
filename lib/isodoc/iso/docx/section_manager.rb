@@ -102,7 +102,8 @@ module IsoDoc
           return {} unless sections[1]
 
           front = references_of(sections[1])
-          { front: front, body: front.merge(references_of(sections[2])) }
+          { cover: references_of(sections.first), front: front,
+            body: front.merge(references_of(sections[2])) }
         end
 
         def self.references_of(section)
@@ -135,17 +136,19 @@ module IsoDoc
           PageScheme.arabic
         end
 
-        # Insert a section break ending the cover page.
-        def insert_cover_section(doc)
+        # Simple has a copyright-only first footer and a numbered even
+        # footer. DIS has no cover references and needs explicit blank parts.
+        def insert_cover_section(doc, header_text: "", copyright_text: "")
+          settings = doc.model.settings ||= Uniword::Wordprocessingml::Settings.new
+          settings.even_and_odd_headers ||= Uniword::Wordprocessingml::EvenAndOddHeaders.new
           sec = build_section(margins: COVER_MARGINS)
-          sec.header_references << Uniword::Wordprocessingml::HeaderReference.new(
-            type: "even", r_id: blank_cover_part(doc, :header, 0).r_id,
-          )
-          %w[even default].each_with_index do |type, index|
-            sec.footer_references << Uniword::Wordprocessingml::FooterReference.new(
-              type: type, r_id: blank_cover_part(doc, :footer, index).r_id,
-            )
+          refs = @template_references.fetch(:cover, {})
+          if refs.empty?
+            refs = blank_cover_references(doc)
+          else
+            write_header_footer_parts(doc, refs, header_text, copyright_text, body_scheme)
           end
+          add_header_footer_refs(sec, refs)
           append_section_paragraph(doc, sec)
         end
 
@@ -222,6 +225,12 @@ module IsoDoc
               write_footer_part(doc, r_id, copyright_text, scheme, parity)
             end
           end
+        end
+
+        def blank_cover_references(doc)
+          { header_even: blank_cover_part(doc, :header, 0).r_id,
+            footer_even: blank_cover_part(doc, :footer, 0).r_id,
+            footer_default: blank_cover_part(doc, :footer, 1).r_id }
         end
 
         def blank_cover_part(doc, kind, index)
