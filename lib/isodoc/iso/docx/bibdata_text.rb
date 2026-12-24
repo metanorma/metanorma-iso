@@ -46,10 +46,11 @@ module IsoDoc
           "© #{holder} #{year} – #{rights_notice(bib)}"
         end
 
-        # The published standard ends with a separate pricing footer (f4).
+        # A published ISO standard ends with a separate pricing footer (f4).
+        # Flavors built on this adapter, such as IEC, have no such page.
         def colophon
           bib = bibdata
-          return unless bib.respond_to?(:cover_ics)
+          return unless bib.respond_to?(:cover_ics) && iso_flavor?
 
           stage = Array(bib.status&.stage).first
           return unless Array(stage&.value).first.to_i >= 60
@@ -125,6 +126,10 @@ module IsoDoc
           return nil unless first.class.attributes.key?(:from)
 
           extract_prop(first.from)
+        end
+
+        def iso_flavor?
+          @model.flavor.nil? || @model.flavor == "iso"
         end
 
         # The legacy agency line lists all publishers, with ISO first.

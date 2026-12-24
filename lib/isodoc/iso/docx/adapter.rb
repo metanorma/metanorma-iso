@@ -135,7 +135,8 @@ module IsoDoc
         def convert_model(model, output_path, members: nil)
           doc = create_document
           reset_state(doc)
-          visit_root(model, doc, members: members)
+          @collection_members = members
+          visit_root(model, doc)
           apply_custom_properties(model, doc)
           apply_core_properties(model, doc)
           apply_custom_xml(doc) unless mhtml_output?(output_path)
@@ -730,11 +731,15 @@ module IsoDoc
         def start_front_matter(doc, running_text)
           @section_manager.template_margins = @template_margins || {}
           @section_manager.template_references = @template_references || {}
-          @section_manager.insert_cover_section(doc, **running_text)
+          @section_manager.cover_text = running_text
+          @section_manager.insert_cover_section(doc)
           @context.text_width = @section_manager.text_width(:front)
         end
 
-        def visit_root(model, doc, members: nil)
+        # Flavors override this with the same two arguments, so collection
+        # members travel in @collection_members.
+        def visit_root(model, doc)
+          members = @collection_members
           @context.in_amendment = AmendmentDoctype.amendment?(model)
 
           # ── Render annotations (comments) before body traversal ──

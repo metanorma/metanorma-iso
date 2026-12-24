@@ -105,5 +105,13 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
         expect_pricing_footer(zip)
       end
     end
+
+    context "when another flavor uses the adapter" do
+      let(:input) { super().sub("<iso-standard ", '<iso-standard flavor="iec" ') }
+
+      it "has no ISO pricing page" do
+        with_package(:dis) { |zip| expect(template_part_references(zip).size).to eq(3) }
+      end
+    end
   end
 end

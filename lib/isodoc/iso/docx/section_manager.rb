@@ -60,7 +60,7 @@ module IsoDoc
         }.freeze
 
         # Captured by the adapter before it clears the template's body.
-        attr_writer :template_margins, :template_references
+        attr_writer :template_margins, :template_references, :cover_text
 
         MARGIN_NAMES = %i[top right bottom left header footer gutter].freeze
 
@@ -69,6 +69,7 @@ module IsoDoc
           @hf_renderer = header_footer_renderer
           @template_margins = {}
           @template_references = {}
+          @cover_text = { header_text: "", copyright_text: "" }
         end
 
         # The page margins of the template's front matter and body
@@ -138,7 +139,7 @@ module IsoDoc
 
         # Simple has a copyright-only first footer and a numbered even
         # footer. DIS has no cover references and needs explicit blank parts.
-        def insert_cover_section(doc, header_text: "", copyright_text: "")
+        def insert_cover_section(doc)
           settings = doc.model.settings ||= Uniword::Wordprocessingml::Settings.new
           settings.even_and_odd_headers ||= Uniword::Wordprocessingml::EvenAndOddHeaders.new
           sec = build_section(margins: COVER_MARGINS)
@@ -146,7 +147,7 @@ module IsoDoc
           if refs.empty?
             refs = blank_cover_references(doc)
           else
-            write_header_footer_parts(doc, refs, header_text, copyright_text, body_scheme)
+            write_header_footer_parts(doc, refs, @cover_text[:header_text], @cover_text[:copyright_text], body_scheme)
           end
           add_header_footer_refs(sec, refs)
           append_section_paragraph(doc, sec)
