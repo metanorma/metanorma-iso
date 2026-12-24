@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "moxml"
+
 module Metanorma
   module Iso
     module Sts
@@ -42,7 +44,7 @@ module Metanorma
           # @param xml [String] the mnconvert NISO STS output.
           # @return [String] the schema-valid NISO STS XML.
           def sanitize(xml)
-            doc = Nokogiri::XML(xml)
+            doc = Moxml.new.parse(xml, strict: false)
             SANITIZERS.each { |sanitizer| sanitizer.apply(doc) }
             doc.to_xml
           end

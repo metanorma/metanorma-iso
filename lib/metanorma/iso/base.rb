@@ -1,5 +1,4 @@
 require "date"
-require "nokogiri"
 require "json"
 require "pathname"
 require "open-uri"

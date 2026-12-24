@@ -16,8 +16,8 @@ module Metanorma
         # occurrence, which is the resolution they had before the split.
         class UniqueIdSanitizer
           class << self
-            # @param doc [Nokogiri::XML::Document] the parsed STS document.
-            # @return [Nokogiri::XML::Document] the same document.
+            # @param doc [Moxml::Document] the parsed STS document.
+            # @return [Moxml::Document] the same document.
             def apply(doc)
               nodes = doc.xpath("//*[@id]")
               taken = nodes.map { |node| node.attr("id") }.tally

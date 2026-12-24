@@ -1,3 +1,4 @@
+require "moxml"
 require_relative "word_dis_cleanup"
 
 module IsoDoc
@@ -7,7 +8,7 @@ module IsoDoc
 
       def use_dis?(input_filename, file, wordtemplate)
         file ||= File.read(input_filename, encoding: "utf-8")
-        doc = Nokogiri::XML(file, &:huge)
+        doc = Moxml.new.parse(file, strict: false)
         # fixture fragments without the standoc namespace cannot carry a
         # stage; treat them as non-DIS rather than raising on the prefix
         return false unless doc.root&.namespace
