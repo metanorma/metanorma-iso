@@ -17,7 +17,8 @@ module IsoDoc
                       :in_figure, :in_definitions, :list_depth,
                       :section_depth,
                       :term_counter, :section_counter, :body_width, :text_width,
-                      :amend_zone, :in_amendment
+                      :amend_zone, :in_amendment,
+                      :amendment_source_numbers
         def initialize
           @footnote_counter = Counter.new
           @bookmark_counter = Counter.new
@@ -42,14 +43,23 @@ module IsoDoc
           @zone_paragraph_counts = Hash.new(0)
           @amend_zone = nil
           @in_amendment = false
+          @amendment_source_numbers = false
         end
 
         # Whether clause headings render unnumbered: an amendment-style
         # document (doctype amendment / technical-corrigendum), except
         # inside <newcontent>, which re-enables numbering for the clauses
-        # being inserted into the amended standard.
+        # being inserted into the amended standard. With source heading
+        # numbers, Word numbering is off throughout.
         def suppress_heading_numbers?
+          return true if source_heading_numbers?
+
           (in_amendment && amend_zone != :newcontent) || false
+        end
+
+        # An amendment whose flavor keeps the numbers written in the source.
+        def source_heading_numbers?
+          (in_amendment && amendment_source_numbers) || false
         end
 
         def next_footnote_id

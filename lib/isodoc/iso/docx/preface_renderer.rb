@@ -28,7 +28,8 @@ module IsoDoc
         end
 
         # Preface children in the order the source gives them.
-        CHILD_ATTRS = %i[abstract foreword introduction clause].freeze
+        CHILD_ATTRS = %i[abstract foreword introduction clause
+                         acknowledgements].freeze
         private_constant :CHILD_ATTRS
 
         def render(preface, doc)
@@ -44,6 +45,9 @@ module IsoDoc
                 render_titled_section(child, doc, :introduction)
               end
             when :clause then @walker.walk(child, doc)
+            # Not in the ISO grammar; IEEE and others carry it.
+            when :acknowledgements
+              render_titled_section(child, doc, :introduction)
             end
           end
         end
