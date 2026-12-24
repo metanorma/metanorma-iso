@@ -15,9 +15,12 @@ module IsoDoc
             NESTED_BLOCKS = %w[ul ol dl table note example sourcecode figure formula quote].freeze
 
             def render(element, target)
-              return render_paragraphs(element, target) unless nested_blocks?(element)
+              return render_nested(element, target) if nested_blocks?(element)
 
-              render_nested(element, target)
+              children = block_children(element)
+              return super if children.empty?
+
+              render_paragraphs(children, label_text(element), target)
             end
 
             private
@@ -39,14 +42,11 @@ module IsoDoc
 
             # The label starts the first paragraph, as in the body example;
             # the hidden name is not printed and later paragraphs stay apart.
-            def render_paragraphs(element, target)
-              children = block_children(element)
-              return super if children.empty?
-
+            def render_paragraphs(children, label, target)
               children.each_with_index do |child, index|
                 para = Uniword::Builder::ParagraphBuilder.new
                 para.style = @resolver.paragraph_style(target.style_key) if target.style_key
-                append_label(para, label_text(element), inline: true) if index.zero?
+                append_label(para, label, inline: true) if index.zero?
                 @inline_renderer.render(child, para)
                 target << para
               end

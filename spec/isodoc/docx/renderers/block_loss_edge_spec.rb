@@ -70,6 +70,11 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert block content-loss edges", 
     expect(out.join).to include("DDPARA", "DDEXAMPLE")
   end
 
+  it "renders a table cell example without block children as one paragraph" do
+    out = cell("<example id='e'>Inline example text</example>")
+    expect(out.count("Inline example text")).to eq(1)
+  end
+
   it "prints a table cell example label once and not the hidden name" do
     out = cell(cell_example).join
     expect(out).to include("CELLEX")
