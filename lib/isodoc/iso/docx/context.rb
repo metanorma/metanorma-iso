@@ -272,9 +272,8 @@ module IsoDoc
         end
 
         # Enter an amend zone (:description or :newcontent). While inside,
-        # Context#zone returns the amend sub-zone so StyleResolver can
-        # apply BodyText for description and a3 (amend_newcontent) for
-        # newcontent paragraphs.
+        # Both zones use body paragraphs. Only newcontent restores
+        # numbering for actual clause headings.
         def with_amend(zone)
           old = @amend_zone
           old_count = @zone_paragraph_counts[zone]

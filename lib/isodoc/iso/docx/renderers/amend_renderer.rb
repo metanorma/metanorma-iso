@@ -23,12 +23,8 @@ module IsoDoc
         # ol, ul, dl) arrive in document order via element_order. Used
         # for XML that has no presentation form.
         #
-        # Era C template uses:
-        #   - BodyText style for description paragraphs (instructional
-        #     text describing the change)
-        #   - a3 (amend_newcontent) style for newcontent paragraphs
-        #     (visually indented so reviewers can spot the replacement
-        #     text)
+        # Both instructions and replacement paragraphs use BodyText.
+        # Clause headings inside newcontent retain their own numbering.
         #
         # Zone dispatch via Context#with_amend + StyleResolver ensures
         # every paragraph inside the amend picks up the right style

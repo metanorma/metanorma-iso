@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "isodoc/i18n"
+require_relative "../i18n"
+
 module IsoDoc
   module Iso
     module Docx
@@ -45,10 +48,22 @@ module IsoDoc
 
           year = copyright_year(bib) || DEFAULT_COPYRIGHT_YEAR
           holder = copyright_holder(bib) || DEFAULT_COPYRIGHT_HOLDER
-          "© #{holder} #{year} – All rights reserved"
+          "© #{holder} #{year} – #{rights_notice(bib)}"
         end
 
         private
+
+        def labels(bib)
+          script = extract_prop(Array(bib.script).first) if bib.respond_to?(:script)
+          IsoDoc::Iso::I18n.new(language_code(bib), script).get
+        end
+
+        def rights_notice(bib)
+          lang = language_code(bib)
+          return "All rights reserved" if lang == DEFAULT_LANGUAGE
+
+          labels(bib)["all_rights_reserved"] || "All rights reserved"
+        end
 
         def bibdata
           return nil unless @model.class.attributes.key?(:bibdata)
@@ -144,7 +159,7 @@ module IsoDoc
           return DEFAULT_LANGUAGE unless bib.class.attributes.key?(:language)
 
           langs = Array(bib.language)
-          lang = langs.first
+          lang = langs.find { |l| l.respond_to?(:current) && l.current.to_s == "true" } || langs.first
           return DEFAULT_LANGUAGE unless lang
 
           if lang.is_a?(String)

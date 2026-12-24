@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "yaml"
+require "isodoc/i18n"
+require_relative "../i18n"
 
 module IsoDoc
   module Iso
@@ -195,7 +197,7 @@ module IsoDoc
 
         def content_language
           langs = Array(@bib&.language) if @bib&.class&.attributes&.key?(:language)
-          lang = langs&.first
+          lang = langs&.find { |l| l.respond_to?(:current) && l.current.to_s == "true" } || langs&.first
           lang ? extract_value(lang) : "en"
         end
 
@@ -238,7 +240,7 @@ module IsoDoc
         end
 
         def copyright_statement
-          "All rights reserved"
+          IsoDoc::Iso::I18n.new(content_language, nil).get.fetch("all_rights_reserved")
         end
 
         def copyright_year
