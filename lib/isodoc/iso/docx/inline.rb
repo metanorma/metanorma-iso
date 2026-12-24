@@ -72,6 +72,9 @@ module IsoDoc
         end
 
         def render_heading_content(node, para)
+          return render_source_numbered(node, para) if
+            @context.source_heading_numbers?
+
           unless strip_autonum_for?(para)
             render(node, para)
             return
@@ -88,6 +91,14 @@ module IsoDoc
           ensure
             @strip_autonum = was_stripping
           end
+        end
+
+        # The number stays as written, so Word must not add its own.
+        def render_source_numbered(node, para)
+          style = para.style
+          para.numbering(0) if
+            style && @resolver.auto_numbered_style?(style.value)
+          render(node, para)
         end
 
         # Whether autonum carriers should be stripped for this paragraph.
@@ -787,7 +798,8 @@ module IsoDoc
             case type
             when :text then add_text(para, obj)
             when :element
-              next if fmt_twin_of_stem?(obj, twins)
+              next if fmt_twin_of_stem?(obj, twins) ||
+                unpresented_designation?(node, obj)
 
               dispatch_inline(obj, para)
             end
@@ -800,6 +812,13 @@ module IsoDoc
             else dispatch_inline(child, para)
             end
           end
+        end
+
+        # A designation quoted beside its <fmt-preferred> presentation is
+        # source data, held as raw XML: only the presentation is text.
+        def unpresented_designation?(node, child)
+          child.is_a?(Metanorma::Document::Components::Inline::SemxChildElement) &&
+            Array(attribute_value(node, :fmt_preferred)).any?
         end
 
         # Fallback: render typed attribute collections when no ordering

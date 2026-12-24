@@ -156,6 +156,8 @@ module IsoDoc
                      MixedInlineFallbackRenderer.new(parent))
             register(Metanorma::Document::Components::Inline::FmtNameElement,
                      MixedInlineFallbackRenderer.new(parent))
+            register(Metanorma::Document::Components::Inline::FmtPreferredElement,
+                     MixedInlineFallbackRenderer.new(parent))
             register(Metanorma::Iso::Document::Terms::TermExpression,
                      TermExpressionRenderer.new(parent))
             register(Metanorma::Iso::Document::Terms::TermNameElement,
