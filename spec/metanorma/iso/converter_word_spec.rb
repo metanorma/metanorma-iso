@@ -73,7 +73,7 @@ RSpec.describe Metanorma::Iso::Converter do
 
   def expect_member_outputs(dir)
     %w[one two].each do |name|
-      Zip::File.open("#{dir}/#{name}.doc") do |zip|
+      Zip::File.open("#{dir}/#{name}.docx") do |zip|
         expect(zip.read("word/document.xml")).to include("Member #{name} text.")
       end
     end

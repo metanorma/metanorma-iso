@@ -25,7 +25,7 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          doc: "doc",
+          doc: "docx",
           docx: "docx",
           pdf: "pdf",
           sts: "sts.xml",
@@ -130,7 +130,8 @@ module Metanorma
 
       # Compile can run :doc and :docx on different workers. Share the
       # target lock across ISO processor instances and subclasses.
-      def output_word(isodoc_node, inname, target, options)
+      def output_word(isodoc_node, inname, outname, options)
+        target = docx_outname(outname)
         Metanorma::Iso::Processor.word_output_lock(target).synchronize do
           convert_word(isodoc_node, inname, target, options)
         end
@@ -143,14 +144,23 @@ module Metanorma
                     else isodoc_node.to_xml
                     end
         template = resolve_docx_template(xml_input, options)
-        # The processor selects the package format. Keep the caller's path,
-        # including .doc, which the adapter would otherwise infer as MHTML.
-        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template, format: :docx)
+        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
         if options[:collection_doc]
           adapter.convert_collection(xml_input, options[:collection_doc], target)
         else
           adapter.convert(xml_input, target)
         end
+      end
+
+      # :doc is another name for :docx: the file is always a DOCX package
+      # with a .docx name, never DOCX content under .doc (or .mht/.mhtml,
+      # which the adapter would also render as MHTML).
+      def docx_outname(outname)
+        ext = File.extname(outname)
+        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+          .include?(ext.downcase)
+
+        "#{outname.delete_suffix(ext)}.docx"
       end
 
       def output_sts_html(isodoc_node, inname, outname)

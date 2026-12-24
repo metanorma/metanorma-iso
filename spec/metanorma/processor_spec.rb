@@ -4,7 +4,6 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 require "tempfile"
-require "zip"
 
 RSpec.describe "Metanorma::Iso::Processor" do
   subject(:processor) do
@@ -184,7 +183,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
+      [[:doc, "docx"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_xml_equivalent_to output.chop
   end
@@ -241,23 +240,23 @@ RSpec.describe "Metanorma::Iso::Processor" do
         expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
       end
 
-      it "passes the requested .doc path to the adapter" do
+      it "renders a .doc output name as .docx" do
         expect(adapter).to have_received(:convert)
-          .with(anything, File.join(dir, "out.doc"))
+          .with(anything, File.join(dir, "out.docx"))
       end
 
-      it "writes only the requested .doc file" do
-        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.doc")
+      it "writes no .doc file" do
+        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.docx")
       end
 
       it "converts again for :docx even when the input and target are unchanged" do
-        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.doc"), :docx)
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
         expect(adapter).to have_received(:convert).twice
       end
 
       it "converts again when the presentation XML changes" do
         File.utime(Time.now + 60, Time.now + 60, File.join(dir, "in.xml"))
-        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.doc"), :doc)
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
         expect(adapter).to have_received(:convert).twice
       end
     end
@@ -267,9 +266,10 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
       before do
         adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
+        lock = described_class.word_output_lock(File.join(dir, "out.docx"))
         allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
         allow(adapter).to receive(:convert) do |_xml, path|
-          writes << [path, described_class.word_output_lock(path).owned?]
+          writes << [path, lock.owned?]
           File.binwrite(path, "PK")
         end
         %w[doc docx].map do |f|
@@ -280,9 +280,9 @@ RSpec.describe "Metanorma::Iso::Processor" do
         end.each(&:join)
       end
 
-      it "holds the shared lock for each distinct output path" do
-        expect(writes).to contain_exactly([File.join(dir, "out.doc"), true],
-                                          [File.join(dir, "out.docx"), true])
+      it "performs both conversions while holding the shared target lock" do
+        target = File.join(dir, "out.docx")
+        expect(writes).to eq([[target, true], [target, true]])
       end
     end
 
@@ -293,19 +293,11 @@ RSpec.describe "Metanorma::Iso::Processor" do
       end
     end
 
-    it "keeps both Word packages when :doc and :docx are requested", :aggregate_failures do
-      %i[doc docx].each do |format|
-        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.#{format}"), format)
-      end
-      expect_docx_package(File.join(dir, "out.doc"))
-      expect_docx_package(File.join(dir, "out.docx"))
-    end
-
     %i[doc docx].each do |format|
       it "renders :#{format} from a presentation XML string without a source file" do
-        target = File.join(dir, "out.#{format}")
-        processor.output(probe_input, File.join(dir, "missing.presentation.xml"), target, format)
-        expect_docx_package(target)
+        processor.output(probe_input, File.join(dir, "missing.presentation.xml"), File.join(dir, "out.#{format}"),
+                         format)
+        expect_docx_package(File.join(dir, "out.docx"))
       end
     end
 
