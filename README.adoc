@@ -17,13 +17,11 @@ International Standards. The following outputs are generated.
 
 * The XML representation of the document, intended as a document model for ISO
 International Standards.
-* Microsoft Word output (`.doc`), following the style conventions of the
-https://www.iso.org/iso-templates.html[ISO Standard Microsoft Word template],
-via the html2doc MHT pipeline.
-* Microsoft Word output (`.docx`), a native OOXML format produced directly from
-the XML model via the Uniword builder, with no HTML intermediate. DOCX output
-is production-ready: it follows the ISO Simple or DIS Word template, chosen
-automatically from the document stage (see <<DOCX template selection>>).
+* Microsoft Word output (`.doc` and `.docx`). Both formats contain native DOCX
+packages built directly from the XML model by Uniword. The `doc` option keeps
+the legacy filename for callers that expect it. Requesting both options writes
+two files. The document stage selects the ISO Simple or DIS Word template
+(see <<DOCX template selection>>).
 * HTML. For ISO, two HTML files are generated: the `.html` file follows ISO
 conventions in rendering, which looks very similar to the Word output, while
 the `-alt.html` file has richer styling.
@@ -44,7 +42,7 @@ The preferred way to invoke this gem is via the `metanorma` script:
 $ metanorma --type iso a.adoc                    # output HTML and DOC
 $ metanorma --type iso --extensions docx a.adoc  # output DOCX (native OOXML)
 $ metanorma --type iso --extensions html a.adoc  # output just HTML
-$ metanorma --type iso --extensions doc a.adoc   # output just DOC (MHT)
+$ metanorma --type iso --extensions doc a.adoc   # write a DOCX package to a.doc
 $ metanorma --type iso --extensions xml a.adoc   # output ISO XML
 ----
 

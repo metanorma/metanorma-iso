@@ -28,7 +28,7 @@ module IsoDoc
         end
 
         def convert(filename, xml = nil, _debug = nil, output = nil)
-          output ||= filename.sub(/(?:\.presentation)?\.xml\z/i, ".docx")
+          output ||= "#{filename.sub(/(?:\.presentation)?\.xml\z/i, '')}.docx"
           source = Nokogiri::XML(xml, &:huge) if xml
           Metanorma::Iso::Processor.new.output(source, filename, output, :doc, options)
         end

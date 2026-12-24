@@ -26,7 +26,7 @@ module IsoDoc
       # Adding a new type = adding one +#register+ call in
       # +#build_registry+ — no edit to existing dispatch logic (OCP).
       #
-      # Output format is determined by file extension (.docx or .doc).
+      # The output extension selects the format unless the caller supplies one.
       class Adapter
         NUMBER_MATH_WRAPPERS = %w[mstyle mrow].freeze
         # Text forms a stem may carry next to its MathML.
@@ -98,8 +98,10 @@ module IsoDoc
         # @param template [Symbol] :dis or :simple (default :dis)
         # @param template_path [String, nil] explicit template DOCX path
         # @param style_mapping_config [String, nil] explicit YAML config path
+        # @param format [Symbol] Uniword output format, inferred by default
         def initialize(template: :dis, template_path: nil,
-                       style_mapping_config: nil)
+                       style_mapping_config: nil, format: :auto)
+          @format = format
           @template = template
           @template_path = template_path ||
             IsoDoc::Iso::DocxTemplates.template_path(template)
@@ -110,7 +112,7 @@ module IsoDoc
           @resolver = StyleResolver.new(@style_mapping, @context)
         end
 
-        # Convert an XML string or file path to DOCX (.docx) or MHTML (.doc).
+        # Convert an XML string or file path to DOCX or MHTML.
         def convert(xml_input, output_path)
           convert_model(parse_xml(xml_input), output_path)
         end
@@ -290,7 +292,7 @@ module IsoDoc
           if mhtml_output?(output_path)
             save_mhtml(model, output_path)
           else
-            Uniword::DocumentWriter.new(model).save(output_path)
+            Uniword::DocumentWriter.new(model).save(output_path, format: @format)
           end
         rescue StandardError => e
           warn "[metanorma-iso] DOCX save failed: #{e.message}"
@@ -376,6 +378,8 @@ module IsoDoc
         end
 
         def mhtml_output?(path)
+          return @format == :mhtml unless @format == :auto
+
           MHTML_EXTENSIONS.include?(File.extname(path).downcase)
         end
 
