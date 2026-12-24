@@ -17,16 +17,25 @@ module IsoDoc
             def render(element, target)
               return render_paragraphs(element, target) unless nested_blocks?(element)
 
+              render_nested(element, target)
+            end
+
+            private
+
+            # The caption leads as its own paragraph; the name and the xref
+            # labels are not content and are not printed.
+            def render_nested(element, target)
+              labels = NOTE_LABEL_ATTRS.flat_map { |attr| Array(attribute_value(element, attr)) }
+              label = label_text(element)
+              append_text(label, target) if label
               each_ordered_element(element) do |type, child|
                 if type == :text
                   append_text(child, target) unless child.strip.empty?
-                else
+                elsif labels.none? { |node| node.equal?(child) }
                   dispatcher.call(child, target)
                 end
               end
             end
-
-            private
 
             # The label starts the first paragraph, as in the body example;
             # the hidden name is not printed and later paragraphs stay apart.

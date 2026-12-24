@@ -69,6 +69,17 @@ module IsoDoc
               register_sourcecode_handler
               register_example_handler
               register_figure_handler
+              register_formula_handler
+            end
+
+            def register_formula_handler
+              register(
+                Metanorma::Document::Components::AncillaryBlocks::FormulaBlock,
+                FormulaHandler.new(
+                  resolver: @resolver, inline_renderer: @inline_renderer,
+                  dispatcher: @dispatcher
+                ),
+              )
             end
 
             def register_figure_handler

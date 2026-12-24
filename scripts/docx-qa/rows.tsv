@@ -1,0 +1,140 @@
+row	expected	missing before	missing after
+figures / figures	72	8	8
+headings / headings	812	237	237
+images / figures	0	8	8
+math / examples	0	9	9
+math / paragraphs	0	8	2
+math / tables	0	2	0
+paragraphs / admonitions	12	0	0
+paragraphs / bibliography entries	190	0	0
+paragraphs / code	6	0	0
+paragraphs / definition-list terms	45	6	6
+paragraphs / examples	212	10	10
+paragraphs / list items	606	8	8
+paragraphs / notes	25	12	12
+paragraphs / paragraphs	2316	84	78
+paragraphs / quotes	124	43	43
+paragraphs / term sources	79	0	0
+
+doc	side	type	row	missing
+amd-damd	after	figures	figures	2
+amd-damd	after	headings	headings	1
+amd-damd	after	images	figures	2
+amd-damd	after	paragraphs	notes	1
+amd-damd	after	paragraphs	paragraphs	10
+amd-damd	after	paragraphs	quotes	10
+amd-damd	before	figures	figures	2
+amd-damd	before	headings	headings	1
+amd-damd	before	images	figures	2
+amd-damd	before	paragraphs	notes	1
+amd-damd	before	paragraphs	paragraphs	10
+amd-damd	before	paragraphs	quotes	10
+amd-fdamd	after	figures	figures	2
+amd-fdamd	after	headings	headings	1
+amd-fdamd	after	images	figures	2
+amd-fdamd	after	paragraphs	notes	1
+amd-fdamd	after	paragraphs	paragraphs	12
+amd-fdamd	after	paragraphs	quotes	13
+amd-fdamd	before	figures	figures	2
+amd-fdamd	before	headings	headings	1
+amd-fdamd	before	images	figures	2
+amd-fdamd	before	paragraphs	notes	1
+amd-fdamd	before	paragraphs	paragraphs	12
+amd-fdamd	before	paragraphs	quotes	13
+amd-final	after	figures	figures	2
+amd-final	after	headings	headings	1
+amd-final	after	images	figures	2
+amd-final	after	paragraphs	notes	1
+amd-final	after	paragraphs	paragraphs	10
+amd-final	after	paragraphs	quotes	10
+amd-final	before	figures	figures	2
+amd-final	before	headings	headings	1
+amd-final	before	images	figures	2
+amd-final	before	paragraphs	notes	1
+amd-final	before	paragraphs	paragraphs	10
+amd-final	before	paragraphs	quotes	10
+amd-wd	after	figures	figures	2
+amd-wd	after	headings	headings	1
+amd-wd	after	images	figures	2
+amd-wd	after	paragraphs	notes	1
+amd-wd	after	paragraphs	paragraphs	10
+amd-wd	after	paragraphs	quotes	10
+amd-wd	before	figures	figures	2
+amd-wd	before	headings	headings	1
+amd-wd	before	images	figures	2
+amd-wd	before	paragraphs	notes	1
+amd-wd	before	paragraphs	paragraphs	10
+amd-wd	before	paragraphs	quotes	10
+directives-part1	after	headings	headings	33
+directives-part1	after	paragraphs	notes	1
+directives-part1	before	headings	headings	33
+directives-part1	before	paragraphs	notes	1
+directives-part2	after	headings	headings	60
+directives-part2	after	math	examples	9
+directives-part2	after	math	paragraphs	2
+directives-part2	after	paragraphs	examples	10
+directives-part2	after	paragraphs	list items	8
+directives-part2	after	paragraphs	notes	1
+directives-part2	before	headings	headings	60
+directives-part2	before	math	examples	9
+directives-part2	before	math	paragraphs	2
+directives-part2	before	math	tables	2
+directives-part2	before	paragraphs	examples	10
+directives-part2	before	paragraphs	list items	8
+directives-part2	before	paragraphs	notes	1
+guide	after	headings	headings	4
+guide	after	paragraphs	definition-list terms	6
+guide	after	paragraphs	paragraphs	6
+guide	before	headings	headings	4
+guide	before	paragraphs	definition-list terms	6
+guide	before	paragraphs	paragraphs	6
+is-dis	after	headings	headings	20
+is-dis	after	paragraphs	notes	1
+is-dis	after	paragraphs	paragraphs	5
+is-dis	before	headings	headings	20
+is-dis	before	math	paragraphs	1
+is-dis	before	paragraphs	notes	1
+is-dis	before	paragraphs	paragraphs	6
+is-en	after	headings	headings	20
+is-en	after	paragraphs	notes	1
+is-en	after	paragraphs	paragraphs	5
+is-en	before	headings	headings	20
+is-en	before	math	paragraphs	1
+is-en	before	paragraphs	notes	1
+is-en	before	paragraphs	paragraphs	6
+is-wd	after	headings	headings	20
+is-wd	after	paragraphs	notes	1
+is-wd	after	paragraphs	paragraphs	5
+is-wd	before	headings	headings	20
+is-wd	before	math	paragraphs	1
+is-wd	before	paragraphs	notes	1
+is-wd	before	paragraphs	paragraphs	6
+iso-is-dis	after	headings	headings	20
+iso-is-dis	after	paragraphs	notes	1
+iso-is-dis	after	paragraphs	paragraphs	5
+iso-is-dis	before	headings	headings	20
+iso-is-dis	before	math	paragraphs	1
+iso-is-dis	before	paragraphs	notes	1
+iso-is-dis	before	paragraphs	paragraphs	6
+iso-is-en	after	headings	headings	20
+iso-is-en	after	paragraphs	notes	1
+iso-is-en	after	paragraphs	paragraphs	5
+iso-is-en	before	headings	headings	20
+iso-is-en	before	math	paragraphs	1
+iso-is-en	before	paragraphs	notes	1
+iso-is-en	before	paragraphs	paragraphs	6
+iwa	after	headings	headings	4
+iwa	before	headings	headings	4
+pas	after	headings	headings	4
+pas	before	headings	headings	4
+rice-example	after	headings	headings	20
+rice-example	after	paragraphs	notes	1
+rice-example	after	paragraphs	paragraphs	5
+rice-example	before	headings	headings	20
+rice-example	before	math	paragraphs	1
+rice-example	before	paragraphs	notes	1
+rice-example	before	paragraphs	paragraphs	6
+technical-report	after	headings	headings	4
+technical-report	before	headings	headings	4
+technical-specification	after	headings	headings	4
+technical-specification	before	headings	headings	4

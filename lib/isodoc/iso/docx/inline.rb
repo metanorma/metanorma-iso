@@ -384,6 +384,20 @@ module IsoDoc
           end.compact
         end
 
+        # The presentation stage replaces a number stem's MathML with the
+        # formatted number as text ("2,345 6"): ISO decimal comma and digit
+        # grouping. Its asciimath copy keeps the source form ("2.3456"), so
+        # the semx text wins whenever the semx carries no MathML.
+        def formatted_semx_text(element)
+          Array(attribute_value(element, :semx)).each do |child|
+            next unless Array(attribute_value(child, :math)).empty?
+
+            text = collect_text(child).to_s.strip
+            return text unless text.empty?
+          end
+          nil
+        end
+
         # Whether +element+ is a semantic stem whose presentation
         # fmt-stem twin (matched via the twin's semx source id) is
         # present on the same node. Such semantic elements are skipped:
@@ -396,6 +410,9 @@ module IsoDoc
         end
 
         def stem_fallback_text(element)
+          formatted = formatted_semx_text(element)
+          return formatted if formatted
+
           text = stem_asciimath_text(element)
           # UnitsML macros are source notation; the MathML carries the
           # rendered unit in both heading and body stems.

@@ -77,6 +77,36 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert block content-loss edges", 
     expect(out.scan("EXAMPLE 1").size).to eq(1)
   end
 
+  # mn-samples-iso ISO Directives Part 2, Table 3: a cell example that holds
+  # a quote. The DOC prints "EXAMPLE 1" and the text; the DOCX printed both
+  # cross-reference labels in place of the caption.
+  def nested_cell_example
+    label = "<span class='fmt-caption-label'><span class='fmt-element-name'>EXAMPLE</span> " \
+            "<semx element='autonum' source='e'>1</semx></span>"
+    "<example id='e' autonum='1'><fmt-name>#{label}</fmt-name>" \
+      "<fmt-xref-label>XREFLABEL 1</fmt-xref-label>" \
+      "<fmt-xref-label container='s'>7.6, XREFLABEL 1</fmt-xref-label>" \
+      "<p>CELLINTRO</p><quote id='q'><p>QUOTED</p></quote></example>"
+  end
+
+  it "labels a table cell example with nested blocks by its caption, not its xref labels" do
+    out = cell(nested_cell_example).reject(&:empty?)
+    expect(out.each_cons(2)).to include(["EXAMPLE 1", "CELLINTRO"])
+    expect(out.join).to include("QUOTED")
+    expect(out.join).not_to include("XREFLABEL")
+  end
+
+  # mn-samples-iso ISO Directives Part 2, 9.1: the presentation stage
+  # formats a number stem as text in <fmt-stem> ("2,345 6"); the DOCX
+  # printed the semantic MathML instead ("2.3456").
+  it "prints a number stem as the presentation XML formats it" do
+    stem = "<stem block='false' type='MathML' id='s1'>#{math.sub('<mi>x</mi>', '<mn>2.3456</mn>')}" \
+           "<asciimath>2.3456</asciimath></stem>" \
+           "<fmt-stem type='MathML'><semx element='stem' source='s1'>2,345 6<asciimath>2.3456</asciimath></semx></fmt-stem>"
+    out = clause("<p id='p1'>NUMBER #{stem} END</p>")
+    expect(out).to include("NUMBER 2,345 6 END")
+  end
+
   it "keeps each paragraph of a table cell list item as its own paragraph" do
     out = cell("<ul id='u'><li><p>FIRSTPARA</p><p>SECONDPARA</p></li></ul>")
     expect(out).to include("FIRSTPARA", "SECONDPARA")
