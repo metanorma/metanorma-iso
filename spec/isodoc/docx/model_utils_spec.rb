@@ -100,22 +100,6 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       expect(items[2][1]).to eq(" end")
     end
 
-    it "returns an enumerator when no block given" do
-      xml = minimal_iso_xml(<<~INNER)
-        <preface>
-          <foreword id="fw">
-            <fmt-title>T</fmt-title>
-            <p>text</p>
-          </foreword>
-        </preface>
-      INNER
-      root = parse_iso_document(xml)
-      para = root.preface.foreword.first.paragraphs.first
-
-      enum = utilizer.each_ordered_element(para)
-      expect(enum).to be_a(Enumerator)
-    end
-
     it "caches element mapping per model class" do
       xml = minimal_iso_xml(<<~INNER)
         <preface>
@@ -141,14 +125,40 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       utilizer.each_ordered_element(paras[1]) { |_| }
       expect(cache[klass]).to equal(cached_before)
     end
+
+    context "without a block" do
+      let(:para) do
+        xml = minimal_iso_xml(<<~INNER)
+          <preface>
+            <foreword id="fw">
+              <fmt-title>T</fmt-title>
+              <p>Hello <em>world</em> end</p>
+            </foreword>
+          </preface>
+        INNER
+        parse_iso_document(xml).preface.foreword.first.paragraphs.first
+      end
+
+      it "returns an enumerator" do
+        expect(utilizer.each_ordered_element(para)).to be_a(Enumerator)
+      end
+
+      it "enumerates text and elements in order by default" do
+        enum = utilizer.each_ordered_element(para)
+        expect(enum.map { |type, _| type }).to eq(%i[text element text])
+      end
+
+      it "applies allow_filter when the enumerator is consumed" do
+        enum = utilizer.each_ordered_element(para, allow_filter: [])
+        expect(enum.to_a).to eq([[:text, "Hello "], [:text, " end"]])
+      end
+    end
   end
 
   describe "#parse_model_with_ordering" do
-    # lutaml-model's default (leptris) XML adapter leaves element_order
-    # unpopulated on a real presentation XML root (standoc-namespaced
-    # <metanorma>), and the bibdata titles come back empty with it
-    # (lutaml/lutaml-model#1163). The helper must not depend on
-    # whichever adapter is ambient.
+    # lutaml-model 0.8.180 fixed title loss under leptris
+    # (lutaml/lutaml-model#1163). Without parse_model_with_ordering,
+    # leptris still leaves element_order empty on this presentation XML root.
     let(:xml) do
       <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="presentation" flavor="iso">
@@ -170,12 +180,12 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       root.bibdata.titles.for_language("en")&.title_main&.value
     end
 
-    it "loses element_order and titles with a plain from_xml under leptris",
+    it "keeps titles but leaves element_order empty with plain from_xml under leptris",
        :aggregate_failures do
       root = under_leptris { root_class.from_xml(xml) }
 
       expect(utilizer.ordered?(root)).to be(false)
-      expect(english_main_title(root)).to be_nil
+      expect(english_main_title(root)).to eq("Main T")
     end
 
     context "when parsed with ordering under leptris" do
