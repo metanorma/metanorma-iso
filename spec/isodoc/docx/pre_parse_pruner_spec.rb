@@ -26,6 +26,28 @@ RSpec.describe IsoDoc::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/Spec
       .to eq(["formula"])
   end
 
+  describe "amends with a presentation form" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso"><sections>
+          <clause id="c1"><amend id="a1"/><semx element="amend" source="a1"/></clause>
+          <clause id="c2"><amend id="a2"/></clause>
+          <clause id="c3"><amend id="a3"/><semx element="tt" source="a3"/></clause>
+        </sections></iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "drops only the semantic amend whose semx element=amend sits beside it" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a2 a3])
+    end
+
+    it "keeps every semx" do
+      expect(amends.xpath("//*[local-name()='semx']").size).to eq(2)
+    end
+  end
+
   it "reduces the element count on rice" do
     xml = Nokogiri::XML(File.read(rice))
     before = xml.xpath("//*").size
