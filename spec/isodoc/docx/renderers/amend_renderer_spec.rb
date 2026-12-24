@@ -322,5 +322,53 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
         expect(style_of("INTRO-PRES new.")).to eq("a3")
       end
     end
+
+    context "with the amend in a bibliography clause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <bibdata type="standard"><ext><doctype>amendment</doctype></ext></bibdata>
+          <bibliography><clause id="bc"><title>BC</title>
+            <amend id="BC" change="modify">
+              <description><p>BC-SEM-desc</p></description>
+              <newcontent><p>BC-SEM-new</p></newcontent>
+            </amend>
+            <semx element="amend" source="BC">
+              <p id="BCp">BC-PRES-desc</p>
+              <quote type="newcontent"><p id="BCq">BC-PRES-new</p></quote>
+            </semx>
+            <references id="r" normative="false"><title>R</title></references>
+          </clause></bibliography>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("BC-SEM")
+        expect(count_of("BC-PRES-desc")).to eq(1)
+        expect(count_of("BC-PRES-new")).to eq(1)
+      end
+    end
+
+    context "with the amend in a colophon clause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <colophon><clause id="cc"><title>CC</title>
+            <amend id="CC" change="modify">
+              <description><p>CC-SEM-desc</p></description>
+              <newcontent><p>CC-SEM-new</p></newcontent>
+            </amend>
+            <semx element="amend" source="CC">
+              <p id="CCp">CC-PRES-desc</p>
+              <quote type="newcontent"><p id="CCq">CC-PRES-new</p></quote>
+            </semx>
+          </clause></colophon>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("CC-SEM")
+        expect(count_of("CC-PRES-desc")).to eq(1)
+        expect(count_of("CC-PRES-new")).to eq(1)
+      end
+    end
   end
 end

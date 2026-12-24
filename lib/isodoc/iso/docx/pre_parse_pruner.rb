@@ -59,8 +59,10 @@ module IsoDoc
         # <semx element="amend">.
         ISO_CLAUSES = %w[clause appendix].freeze
         # Containers whose clause / appendix children are IsoClauseSection
-        # (IsoSections, IsoAnnexSection, IsoPreface, IsoTermsSection).
-        ISO_CLAUSE_CONTAINERS = %w[sections annex preface terms].freeze
+        # (IsoSections, IsoAnnexSection, IsoPreface, IsoTermsSection; the
+        # Standoc BibliographySection and Colophon declare ClauseSection,
+        # which the ISO register substitutes with IsoClauseSection).
+        ISO_CLAUSE_CONTAINERS = %w[sections annex preface terms bibliography colophon].freeze
         # Preface children IsoPreface parses as IsoClauseSection (or its
         # subclass IsoAbstractSection); their clause children are too.
         PREFACE_CLAUSES = %w[introduction abstract].freeze

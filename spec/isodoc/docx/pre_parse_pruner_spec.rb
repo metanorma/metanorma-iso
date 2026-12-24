@@ -95,6 +95,28 @@ RSpec.describe IsoDoc::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/Spec
     end
   end
 
+  describe "amends in bibliography and colophon clauses" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso">
+          <bibliography>
+            <clause id="bc"><amend id="a1"/><semx element="amend" source="a1"/>
+              <clause id="bcc"><amend id="a2"/><semx element="amend" source="a2"/></clause>
+            </clause>
+            <references id="r"><amend id="a3"/><semx element="amend" source="a3"/></references>
+          </bibliography>
+          <colophon><clause id="cc"><amend id="a4"/><semx element="amend" source="a4"/></clause></colophon>
+        </iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "prunes in their clauses, which parse as IsoClauseSection, but not in references" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a3])
+    end
+  end
+
   it "reduces the element count on rice" do
     xml = Nokogiri::XML(File.read(rice))
     before = xml.xpath("//*").size
