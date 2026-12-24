@@ -156,11 +156,9 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
   end
 
   describe "#parse_model_with_ordering" do
-    # lutaml-model's default (leptris) XML adapter leaves element_order
-    # unpopulated on a real presentation XML root (standoc-namespaced
-    # <metanorma>), and the bibdata titles come back empty with it
-    # (lutaml/lutaml-model#1163). The helper must not depend on
-    # whichever adapter is ambient.
+    # lutaml-model 0.8.180 fixed title loss under leptris
+    # (lutaml/lutaml-model#1163). Without parse_model_with_ordering,
+    # leptris still leaves element_order empty on this presentation XML root.
     let(:xml) do
       <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="presentation" flavor="iso">
@@ -182,12 +180,12 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       root.bibdata.titles.for_language("en")&.title_main&.value
     end
 
-    it "loses element_order and titles with a plain from_xml under leptris",
+    it "keeps titles but leaves element_order empty with plain from_xml under leptris",
        :aggregate_failures do
       root = under_leptris { root_class.from_xml(xml) }
 
       expect(utilizer.ordered?(root)).to be(false)
-      expect(english_main_title(root)).to be_nil
+      expect(english_main_title(root)).to eq("Main T")
     end
 
     context "when parsed with ordering under leptris" do
