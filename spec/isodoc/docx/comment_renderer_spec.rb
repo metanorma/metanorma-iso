@@ -17,6 +17,14 @@ INLINE_ANNOTATION = <<~XML
   </annotation>
 XML
 
+MIXED_ANNOTATION = <<~XML
+  <annotation date="2026-01-01" reviewer="ISO" id="a1">
+    <ol><li><fmt-name>1)</fmt-name><p>First.</p></li></ol>
+    <p>Middle.</p>
+    <ul><li><fmt-name>—</fmt-name><p>Last.</p></li></ul>
+  </annotation>
+XML
+
 LIST_ROOT = <<~XML
   <metanorma xmlns="https://www.metanorma.org/ns/standoc">
     <annotation-container>
@@ -122,6 +130,12 @@ RSpec.describe IsoDoc::Iso::Docx::CommentRenderer do
     it "keeps each list item's marker and text" do
       expect(comment_text(list_comment))
         .to eq("— Give the title.— State the scope.")
+    end
+
+    it "keeps mixed paragraphs and lists in source order" do
+      result = renderer.render(parse_container(MIXED_ANNOTATION), doc)
+      expect(comment_text(result.comments.first))
+        .to eq("1) First.Middle.— Last.")
     end
 
     it "keeps the text of inline markup in a paragraph" do

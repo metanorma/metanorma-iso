@@ -14,6 +14,10 @@ module IsoDoc
       # renderer looks up the mapping from annotation element ID to comment
       # ID via the `comment_id_map` this renderer maintains.
       class CommentRenderer
+        # Annotation body elements and the model attribute holding each.
+        BODY_ELEMENTS = { "p" => :paragraphs, "ul" => :unordered_lists,
+                          "ol" => :ordered_lists }.freeze
+
         attr_reader :comment_id_map
 
         def initialize(resolver, inline_renderer)
@@ -70,16 +74,32 @@ module IsoDoc
           @comment_counter.to_s
         end
 
-        # One comment paragraph per annotation paragraph, then one per list
-        # item (prefixed with its list marker), as the annotation carries
-        # them.
+        # One comment paragraph per annotation paragraph and per list item
+        # (prefixed with its list marker), in the annotation's order.
         def comment_texts(ann)
-          texts = Array(ann.paragraphs).map { |para| node_text(para) }
-          lists = list_attrs(ann).flat_map { |a| Array(ann.public_send(a)) }
-          lists.each { |list| texts.concat(list_item_texts(list)) }
-          texts.reject { |t| t.nil? || t.strip.empty? }
+          body_nodes(ann).flat_map do |node|
+            node.respond_to?(:listitem) ? list_item_texts(node) : [node_text(node)]
+          end.reject { |t| t.nil? || t.strip.empty? }
         end
 
+        # The body's p/ul/ol models in source order (element_order), or in
+        # attribute order when the model records none.
+        def body_nodes(ann)
+          attrs = BODY_ELEMENTS.select { |_, a| ann.class.attributes.key?(a) }
+          order = ann.respond_to?(:element_order) ? Array(ann.element_order) : []
+          names = order.map { |e| e.name if e.respond_to?(:name) }
+            .select { |n| attrs.key?(n) }
+          if names.empty?
+            return attrs.values.flat_map { |a| Array(ann.public_send(a)) }
+          end
+
+          seen = Hash.new(0)
+          names.filter_map do |n|
+            Array(ann.public_send(attrs[n]))[(seen[n] += 1) - 1]
+          end
+        end
+
+        # nested lists inside a list item
         def list_attrs(node)
           %i[unordered_lists ordered_lists]
             .select { |a| node.class.attributes.key?(a) }

@@ -28,6 +28,8 @@ module Metanorma
 
         xml do
           element "annotation"
+          # keep the body's element order (p / ul / ol interleave)
+          ordered
           map_attribute "id", to: :id
           map_attribute "anchor", to: :anchor
           map_attribute "reviewer", to: :reviewer
