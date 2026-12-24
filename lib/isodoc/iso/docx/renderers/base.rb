@@ -59,7 +59,7 @@ module IsoDoc
             position = Array(container&.element_order).size
             table_index = container&.tables&.size
             first = first_paragraph_added(doc, &)
-            if Array(container&.element_order)[position]&.name == "tbl"
+            if starts_with_table?(container, position)
               first = table_paragraph(container.tables[table_index]) || first
             end
             return anchor(context, node, first) if first
@@ -69,10 +69,17 @@ module IsoDoc
             doc << para if anchor(context, node, para)
           end
 
+          # Uniword records cell properties when the first block is appended.
+          def starts_with_table?(container, position = 0)
+            order = Array(container&.element_order)
+            position += 1 if order[position]&.name == "tcPr"
+            order[position]&.name == "tbl"
+          end
+
           def table_paragraph(table)
             cell = table.rows.first&.cells&.first
             return unless cell
-            return table_paragraph(cell.tables.first) if Array(cell.element_order).first&.name == "tbl"
+            return table_paragraph(cell.tables.first) if starts_with_table?(cell)
 
             cell.paragraphs.first
           end
