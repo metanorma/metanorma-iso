@@ -2,7 +2,7 @@
 
 require "yaml"
 require "isodoc/i18n"
-require_relative "../i18n"
+require "isodoc/iso/i18n"
 
 module IsoDoc
   module Iso
