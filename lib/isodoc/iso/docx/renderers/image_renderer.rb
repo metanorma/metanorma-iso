@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "image_size"
+
 module IsoDoc
   module Iso
     module Docx
@@ -54,44 +56,32 @@ module IsoDoc
           PX_TO_EMU = 9525
           private_constant :PX_TO_EMU
 
-          # Return image width/height in EMU. When source provides explicit
-          # twip values, parse them; when source says "auto" (nil after
-          # parsing), read the actual pixel dimensions and cap to
-          # AUTO_MAX_DIM_EMU so images don't overflow the page.
+          # Metanorma's unitless image sizes are pixels. A single explicit
+          # dimension scales both axes by the same factor.
           def resolved_image_dimensions(path, src_width, src_height)
-            width_twips = parse_dimension(src_width)
-            height_twips = parse_dimension(src_height)
+            width = dimension_emu(src_width)
+            height = dimension_emu(src_height)
+            return [width, height] if width && height
 
-            if width_twips.nil? && height_twips.nil?
-              px_w, px_h = read_pixels(path)
-              scale_to_fit(px_w * PX_TO_EMU, px_h * PX_TO_EMU)
-            else
-              [twips_to_emu(width_twips), twips_to_emu(height_twips)]
-            end
+            pixels = ImageSize.path(path)
+            return [width, height] unless pixels.width.to_i.positive? && pixels.height.to_i.positive?
+
+            scale = if width
+                      width.fdiv(pixels.width)
+                    elsif height
+                      height.fdiv(pixels.height)
+                    else
+                      PX_TO_EMU
+                    end
+            scale_to_fit((pixels.width * scale).round, (pixels.height * scale).round)
           end
 
-          def read_pixels(path)
-            data = File.binread(path)
+          def dimension_emu(value)
+            return if value.nil? || value == "auto"
+            return (value.to_f * PX_TO_EMU).round if /\A\d+(?:\.\d+)?\z/.match?(value)
 
-            # PNG signature is 8 bytes; IHDR chunk header is 8 bytes
-            # (length + "IHDR"); width/height each 4 bytes after that,
-            # at offsets 16 and 20.
-            return [100, 100] unless data.start_with?("\x89PNG\r\n\x1A\n".b)
-
-            chunk_type = data[12..15]
-            return [100, 100] unless chunk_type == "IHDR"
-
-            width = data[16..19].unpack1("N")
-            height = data[20..23].unpack1("N")
-            [width, height]
-          rescue StandardError
-            [100, 100]
-          end
-
-          def clamp_emu(emu)
-            return nil unless emu&.positive?
-
-            [emu.to_i, AUTO_MAX_DIM_EMU].min
+            dimension = parse_dimension(value)
+            value.end_with?("pt") ? twips_to_emu(dimension) : dimension
           end
 
           # Scale a (width, height) EMU pair to fit inside the

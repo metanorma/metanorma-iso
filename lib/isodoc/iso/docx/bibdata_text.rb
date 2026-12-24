@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "yaml"
+
 module IsoDoc
   module Iso
     module Docx
@@ -39,13 +41,19 @@ module IsoDoc
           "#{with_year(id, copyright_year(bib))}(#{language_code(bib)})"
         end
 
+        def self.rights_statement(language)
+          pack = language.to_s.split(/[-_]/).first == "fr" ? "fr" : "en"
+          YAML.safe_load_file(File.expand_path("../i18n-#{pack}.yaml", __dir__))
+            .fetch("all_rights_reserved")
+        end
+
         def copyright
           bib = bibdata
           return default_copyright unless bib
 
           year = copyright_year(bib) || DEFAULT_COPYRIGHT_YEAR
           holder = copyright_holder(bib) || DEFAULT_COPYRIGHT_HOLDER
-          "© #{holder} #{year} – All rights reserved"
+          "© #{holder} #{year} – #{self.class.rights_statement(language_code(bib))}"
         end
 
         private
@@ -57,7 +65,7 @@ module IsoDoc
         end
 
         def default_copyright
-          "© #{DEFAULT_COPYRIGHT_HOLDER} #{DEFAULT_COPYRIGHT_YEAR} – All rights reserved"
+          "© #{DEFAULT_COPYRIGHT_HOLDER} #{DEFAULT_COPYRIGHT_YEAR} – #{self.class.rights_statement(DEFAULT_LANGUAGE)}"
         end
 
         def identifier_of_type(bib, type)

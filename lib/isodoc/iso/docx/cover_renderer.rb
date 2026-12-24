@@ -60,6 +60,7 @@ module IsoDoc
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
+          render_amendment_titles(doc, bibdata)
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
           render_cover_line(doc, "")
@@ -77,6 +78,7 @@ module IsoDoc
           render_cover_line(doc, "")
           render_cover_title(doc, main_title(bibdata))
           render_cover_subtitle(doc, subtitle(bibdata))
+          render_cover_subtitle(doc, amendment_title(primary_title(bibdata)))
           render_translated_subtitle(doc, bibdata)
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
@@ -334,9 +336,25 @@ module IsoDoc
           end
         end
 
-        # The document title in the other ISO language. FR documents take
-        # the EN title; all others take the FR title (falling back to any
-        # other language when that one is absent).
+        def render_amendment_titles(doc, bib)
+          title = amendment_title(primary_title(bib))
+          return unless title
+
+          render_cover_subtitle(doc, title)
+          render_translated_subtitle(doc, bib)
+        end
+
+        def amendment_title(localized)
+          return unless localized
+
+          label = localized.title_amendment_prefix&.value.to_s.strip
+          description = localized.title_amd&.value.to_s.strip
+          return if label.empty? && description.empty?
+
+          [label, description].reject(&:empty?).join(": ")
+        end
+
+        # Prefer the other ISO language, falling back to any other language.
         def translated_title(bib)
           doc_lang = language_code(bib)
           other = doc_lang == "fr" ? "en" : "fr"
@@ -381,6 +399,7 @@ module IsoDoc
             part = typed_text(localized.title_part.value).to_s
             parts << (prefix.empty? ? part : "#{prefix}: #{part}")
           end
+          parts << amendment_title(localized)
           parts.compact.empty? ? nil : parts.compact.join(" — ")
         end
 
@@ -526,7 +545,7 @@ module IsoDoc
         end
 
         def main_title(bib)
-          localized = find_en_title(bib)
+          localized = primary_title(bib)
           return nil unless localized
 
           parts = []
@@ -537,7 +556,7 @@ module IsoDoc
         end
 
         def subtitle(bib)
-          localized = find_en_title(bib)
+          localized = primary_title(bib)
           return nil unless localized&.title_part
 
           prefix = localized.title_part_prefix&.value.to_s.strip
@@ -561,13 +580,13 @@ module IsoDoc
 
         # ── Extraction helpers ──
 
-        def find_en_title(bib)
+        def primary_title(bib)
           return nil unless bib.class.attributes.key?(:titles)
 
           titles = bib.titles
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-          localized = titles.for_language("en")
+          localized = titles.for_language(language_code(bib) || "en") || titles.for_language("en")
           return localized unless localized.nil? || localized.to_s.empty?
 
           # Fallback: try any language

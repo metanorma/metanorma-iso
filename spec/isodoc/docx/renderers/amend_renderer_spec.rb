@@ -33,7 +33,7 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
     end
   end
 
-  it "renders amend newcontent paragraphs with a3 style" do
+  it "renders amend newcontent as plain body text" do
     xml = minimal_iso_xml(<<~INNER)
       <sections>
         <clause id="c1">
@@ -51,17 +51,10 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
     INNER
 
     convert_and_extract(adapter, xml) do |pkg|
-      a3_paras = pkg.document.body.paragraphs.select do |p|
-        para_style_value(p) == "a3"
+      replacement = pkg.document.body.paragraphs.find do |paragraph|
+        paragraph.runs.map { |run| run_text(run) }.join.include?("marking and labelling")
       end
-
-      expect(a3_paras.length).to eq(1),
-        "expected exactly one a3 paragraph for amend newcontent, " \
-        "got #{a3_paras.length}"
-
-      text = a3_paras.first.runs.map { |r| r.text || "" }.join
-      expect(text).to include("marking and labelling"),
-        "amend newcontent text should appear in a3 paragraph"
+      expect(para_style_value(replacement)).to eq("BodyText")
     end
   end
 
@@ -83,13 +76,12 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
     INNER
 
     convert_and_extract(adapter, xml) do |pkg|
-      styles = pkg.document.body.paragraphs.map { |p| para_style_value(p) }
-
-      body_text_idx = styles.index("BodyText")
-      a3_idx = styles.index("a3")
-
-      expect(body_text_idx).to be < a3_idx,
-        "description (BodyText) should appear before newcontent (a3)"
+      paragraphs = pkg.document.body.paragraphs.map do |para|
+        [para_style_value(para), para.runs.map { |run| run_text(run) }.join]
+      end
+      instructions = paragraphs.index(["BodyText", "Instruction text."])
+      replacement = paragraphs.index(["BodyText", "Replacement text."])
+      expect(instructions).to be < replacement
     end
   end
 
@@ -268,9 +260,9 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
       expect(count_of("Replace Figure A.1")).to eq(1)
     end
 
-    it "styles description as BodyText and new content as a3", :aggregate_failures do
+    it "styles both instructions and replacement paragraphs as body text", :aggregate_failures do
       expect(style_of("Add the following annex")).to eq("BodyText")
-      expect(style_of("Containers of rice")).to eq("a3")
+      expect(style_of("Containers of rice")).to eq("BodyText")
     end
 
     context "with the amend in an annex subclause" do
@@ -319,7 +311,7 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
       it "renders the amend once, from the presentation form", :aggregate_failures do
         expect(text).not_to include("INTRO-SEMANTIC")
         expect(style_of("INTRO-PRES instruction.")).to eq("BodyText")
-        expect(style_of("INTRO-PRES new.")).to eq("a3")
+        expect(style_of("INTRO-PRES new.")).to eq("BodyText")
       end
     end
 

@@ -238,7 +238,7 @@ module IsoDoc
         end
 
         def copyright_statement
-          "All rights reserved"
+          BibDataText.rights_statement(content_language)
         end
 
         def copyright_year
