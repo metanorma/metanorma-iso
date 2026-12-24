@@ -37,6 +37,8 @@ module IsoDoc
         # isodoc computed. AmendRenderer renders the semx, so the
         # semantic twin is dropped. An amend without a semx stays, and so
         # does one whose parent the model would not read the semx from.
+        # Where the semx is read, the semantic twin must go, or it renders
+        # a second time.
         def self.prune_presented_amends(document)
           document.xpath("//*[local-name()='semx'][@element='amend']")
             .each do |semx|
@@ -59,16 +61,28 @@ module IsoDoc
         # Containers whose clause / appendix children are IsoClauseSection
         # (IsoSections, IsoAnnexSection, IsoPreface, IsoTermsSection).
         ISO_CLAUSE_CONTAINERS = %w[sections annex preface terms].freeze
+        # Preface children IsoPreface parses as IsoClauseSection (or its
+        # subclass IsoAbstractSection); their clause children are too.
+        PREFACE_CLAUSES = %w[introduction abstract].freeze
 
         # True when +parent+ parses as IsoClauseSection: a clause reached
-        # from an ISO container through clauses only. A clause inside
+        # from an ISO container through clauses only, or a preface
+        # introduction / abstract (or a clause under one). A clause inside
         # <newcontent> or any other block parses as another class.
         def self.semx_readable_in?(parent)
-          node = parent
-          return false unless node&.element? && ISO_CLAUSES.include?(node.name)
+          return false unless element_named?(parent, ISO_CLAUSES + PREFACE_CLAUSES)
 
-          node = node.parent while node&.element? && ISO_CLAUSES.include?(node.name)
-          node&.element? && ISO_CLAUSE_CONTAINERS.include?(node.name)
+          node = parent
+          node = node.parent while element_named?(node, ISO_CLAUSES)
+          if element_named?(node, PREFACE_CLAUSES)
+            element_named?(node.parent, %w[preface])
+          else
+            element_named?(node, ISO_CLAUSE_CONTAINERS)
+          end
+        end
+
+        def self.element_named?(node, names)
+          node&.element? && names.include?(node.name)
         end
       end
     end

@@ -297,5 +297,30 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
         expect(text).not_to include("Semantic annex note.")
       end
     end
+
+    context "with the amend in an introduction subclause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <preface><introduction id="i0"><title>Introduction</title>
+            <clause id="ic"><title>Intro sub</title>
+              <amend id="ai" change="modify">
+                <description><p>INTRO-SEMANTIC instruction.</p></description>
+                <newcontent><p>INTRO-SEMANTIC new.</p></newcontent>
+              </amend>
+              <semx element="amend" source="ai">
+                <p id="aip">INTRO-PRES instruction.</p>
+                <quote type="newcontent"><p id="ainp">INTRO-PRES new.</p></quote>
+              </semx>
+            </clause>
+          </introduction></preface>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(text).not_to include("INTRO-SEMANTIC")
+        expect(style_of("INTRO-PRES instruction.")).to eq("BodyText")
+        expect(style_of("INTRO-PRES new.")).to eq("a3")
+      end
+    end
   end
 end
