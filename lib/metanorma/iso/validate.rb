@@ -1,5 +1,5 @@
 require "metanorma-standoc"
-require "nokogiri"
+require "moxml"
 require "tokenizer"
 require "htmlentities"
 
@@ -60,10 +60,12 @@ module Metanorma
 
       def extract_text(node)
         node.nil? and return ""
-        node1 = Nokogiri::XML.fragment(node.to_s)
+        node1 = Moxml::DocumentFragment.parse(node.to_s)
         node1.xpath(".//link | .//locality | .//localityStack | .//stem | .//sourcecode").each(&:remove)
         ret = +""
-        node1.traverse { |x| ret << x.text if x.text? }
+        node1.children.each do |child|
+          child.traverse { |x| ret << x.text if x.text? }
+        end
         HTMLEntities.new.decode(ret)
       end
 
