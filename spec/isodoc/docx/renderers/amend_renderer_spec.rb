@@ -272,5 +272,30 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
       expect(style_of("Add the following annex")).to eq("BodyText")
       expect(style_of("Containers of rice")).to eq("a3")
     end
+
+    context "with the amend in an annex subclause" do
+      let(:xml) do
+        minimal_iso_xml(<<~INNER)
+          <annex id="an" obligation="normative"><title>Annex</title>
+            <clause id="ac"><title>Sub</title>
+              <amend id="a9" change="modify">
+                <description><p>Annex amend instruction.</p></description>
+                <newcontent><note><p>Semantic annex note.</p></note></newcontent>
+              </amend>
+              <semx element="amend" source="a9">
+                <p id="d9">Annex amend instruction.</p>
+                <quote type="newcontent"><note id="n9" autonum="3"><fmt-name><span class="fmt-caption-label"><span class="fmt-element-name">NOTE</span> <semx element="autonum" source="n9">3</semx></span></fmt-name><p id="n9p">Presented annex note.</p></note></quote>
+              </semx>
+            </clause>
+          </annex>
+        INNER
+      end
+
+      it "renders the amend once, from the presentation form", :aggregate_failures do
+        expect(count_of("Annex amend instruction.")).to eq(1)
+        expect(text).to include("NOTE 3")
+        expect(text).not_to include("Semantic annex note.")
+      end
+    end
   end
 end

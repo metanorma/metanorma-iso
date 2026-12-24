@@ -48,6 +48,29 @@ RSpec.describe IsoDoc::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/Spec
     end
   end
 
+  describe "amends whose semx parent the model may not read" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso">
+          <sections><clause id="c1"><amend id="a0"><newcontent>
+            <clause id="nc"><amend id="a1"/><semx element="amend" source="a1"/></clause>
+          </newcontent></amend></clause></sections>
+          <annex id="an"><amend id="a2"/><semx element="amend" source="a2"/>
+            <clause id="ac"><clause id="acc"><amend id="a3"/><semx element="amend" source="a3"/></clause></clause>
+            <appendix id="ap"><amend id="a4"/><semx element="amend" source="a4"/></appendix>
+          </annex>
+          <bibliography><references id="r"><amend id="a5"/><semx element="amend" source="a5"/></references></bibliography>
+        </iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "prunes only inside clauses parsed as IsoClauseSection" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a0 a1 a2 a5])
+    end
+  end
+
   it "reduces the element count on rice" do
     xml = Nokogiri::XML(File.read(rice))
     before = xml.xpath("//*").size
