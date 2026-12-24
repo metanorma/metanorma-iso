@@ -108,6 +108,8 @@ auto_numbered_styles:
   - Heading4
   - Heading5
   - Heading6
+  - Tabletitle
+  - AnnexTableTitle
 
 numbering:
   # Simple template numbering.xml numId values

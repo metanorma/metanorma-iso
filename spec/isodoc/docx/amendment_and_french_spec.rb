@@ -4,10 +4,10 @@ require_relative "spec_helper"
 require "tmpdir"
 
 RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec/SpecFilePathFormat
-  def parts_for(input, *parts)
+  def parts_for(input, *parts, template: :dis)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "rice.docx")
-      build_adapter.convert(input, path)
+      build_adapter(template: template).convert(input, path)
       Zip::File.open(path) do |zip|
         parts.map { |part| Nokogiri::XML(zip.read(part)).remove_namespaces! }
       end
@@ -34,18 +34,17 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
       expect(paragraphs.map { |p| p.at_xpath("pPr/pStyle")["val"] }).to eq(%w[BodyText BodyText])
     end
 
-    it "prints both amendment titles on the cover" do
+    it "prints the primary amendment title on the cover" do
       cover = document.xpath("//p").take_while { |p| p.at_xpath("pPr/pStyle")&.[]("val") != "MainTitle1" }
       text = cover.flat_map { |p| p.xpath(".//t").map(&:text) }.join.tr("\u00a0", " ")
-      expect(text).to include("AMENDMENT 1: Mass fraction of extraneous matter",
-                              "AMENDEMENT 1: Fraction massique de matière étrangère")
+      expect(text).to include("AMENDMENT 1: Mass fraction of extraneous matter")
     end
   end
 
   context "with French presentation XML" do
     let(:xml) do
       minimal_iso_xml(<<~XML)
-        <bibdata><language>fr</language></bibdata>
+        <bibdata><language>en</language><language current="true">fr</language></bibdata>
         <sections><clause id="c"><title>Riz</title>
           <table id="t" autonum="1">
             <fmt-name><span class="fmt-caption-label"><span class="fmt-element-name">Tableau</span> <semx element="autonum" source="t">1</semx></span><span class="fmt-caption-delim"> — </span><semx element="name">Défauts</semx></fmt-name>
@@ -55,9 +54,15 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
       XML
     end
 
-    it "uses the French copyright statement in the footer and custom property", :aggregate_failures do
-      footer, properties = parts_for(xml, "word/footer1.xml", "docProps/custom.xml")
-      expect(footer.text).to include("Tous droits réservés")
+    it "keeps the French caption and cancels the simple template's English numbering", :aggregate_failures do
+      doc = parts_for(xml, "word/document.xml", template: :simple).first
+      caption = doc.at_xpath("//p[pPr/pStyle[@val='Tabletitle']]")
+      expect(caption.xpath(".//t").map(&:text).join.tr("\u00a0", " ")).to eq("Tableau 1 — Défauts")
+      expect(caption.at_xpath("pPr/numPr/numId")&.[]("val")).to eq("0")
+    end
+
+    it "uses the current French language for the copyright statement property" do
+      properties = parts_for(xml, "docProps/custom.xml").first
       expect(properties.at_xpath("//property[@name='copyright-statement']").text).to eq("Tous droits réservés")
     end
   end

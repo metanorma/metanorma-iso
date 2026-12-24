@@ -84,7 +84,13 @@ module IsoDoc
             title_para = Uniword::Builder::ParagraphBuilder.new
             title_para.style = @resolver.table_title_style
             with_bookmark(table, title_para) do
-              @inline_renderer.render(name, title_para)
+              # The simple template numbers captions in English. Keep the
+              # presentation label and cancel the inherited Word number.
+              if @inline_renderer.heading_number_text(name)
+                @inline_renderer.render_source_numbered(name, title_para)
+              else
+                @inline_renderer.render(name, title_para)
+              end
             end
             doc << title_para
           end

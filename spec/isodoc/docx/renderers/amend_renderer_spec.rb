@@ -33,28 +33,32 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::AmendRenderer do
     end
   end
 
-  it "renders amend newcontent as plain body text" do
-    xml = minimal_iso_xml(<<~INNER)
-      <sections>
-        <clause id="c1">
-          <title>Scope</title>
-          <amend id="a2" change="modify">
-            <description>
-              <p>Replace the first sentence with the following:</p>
-            </description>
-            <newcontent>
-              <p>The marking and labelling on the packaging shall clearly identify the type of rice.</p>
-            </newcontent>
-          </amend>
-        </clause>
-      </sections>
-    INNER
+  context "with a replacement paragraph" do
+    let(:xml) do
+      minimal_iso_xml(<<~INNER)
+        <sections>
+          <clause id="c1">
+            <title>Scope</title>
+            <amend id="a2" change="modify">
+              <description>
+                <p>Replace the first sentence with the following:</p>
+              </description>
+              <newcontent>
+                <p>The marking and labelling on the packaging shall clearly identify the type of rice.</p>
+              </newcontent>
+            </amend>
+          </clause>
+        </sections>
+      INNER
+    end
 
-    convert_and_extract(adapter, xml) do |pkg|
-      replacement = pkg.document.body.paragraphs.find do |paragraph|
+    let(:paragraphs) { convert_and_extract(adapter, xml) { |pkg| pkg.document.body.paragraphs } }
+
+    it "renders amend newcontent as plain body text" do
+      replacements = paragraphs.select do |paragraph|
         paragraph.runs.map { |run| run_text(run) }.join.include?("marking and labelling")
       end
-      expect(para_style_value(replacement)).to eq("BodyText")
+      expect(replacements.map { |paragraph| para_style_value(paragraph) }).to eq(["BodyText"])
     end
   end
 
