@@ -7,7 +7,8 @@ module IsoDoc
         module TableCellElement
           # Keep paragraph-only examples inline; render nested blocks as cell
           # siblings because a Word paragraph cannot contain a table or list.
-          class ExampleHandler < ParagraphHandler
+          class ExampleHandler
+            include Base
             include ModelUtils
             include BoxWrapper
             include NoteContent
@@ -18,7 +19,10 @@ module IsoDoc
               return render_nested(element, target) if nested_blocks?(element)
 
               children = block_children(element)
-              return super if children.empty?
+              if children.empty?
+                text = Array(element.element_order).select(&:text?).map(&:text_content).join
+                return append_text(text, target, label: label_text(element))
+              end
 
               render_paragraphs(children, label_text(element), target)
             end
@@ -52,9 +56,10 @@ module IsoDoc
               end
             end
 
-            def append_text(text, target)
+            def append_text(text, target, label: nil)
               para = Uniword::Builder::ParagraphBuilder.new
               para.style = @resolver.paragraph_style(target.style_key) if target.style_key
+              append_label(para, label, inline: true)
               @inline_renderer.add_text(para, text)
               target << para
             end

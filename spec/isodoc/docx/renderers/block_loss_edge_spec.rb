@@ -75,6 +75,17 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert block content-loss edges", 
     expect(out.count("Inline example text")).to eq(1)
   end
 
+  it "prints only the caption before inline table cell example text" do
+    out = cell("<example id='e'><name>HIDDENNAME</name><fmt-name>EXAMPLE 1</fmt-name>Inline text</example>")
+    expect(out).to include("EXAMPLE 1Inline text")
+    expect(out.join).not_to include("HIDDENNAME")
+  end
+
+  it "preserves text inside inline markup in a table cell example" do
+    out = cell("<example id='e'>A <strong>bold</strong> B</example>")
+    expect(out).to include("A bold B")
+  end
+
   it "prints a table cell example label once and not the hidden name" do
     out = cell(cell_example).join
     expect(out).to include("CELLEX")

@@ -31,6 +31,11 @@ module IsoDoc
         NUMBER_MATH_WRAPPERS = %w[mstyle mrow].freeze
         # Text forms a stem may carry next to its MathML.
         NUMBER_STEM_COPIES = %w[asciimath latexmath].freeze
+        EXAMPLE_BLOCKS = %w[
+          p list ul ol dl table note example sourcecode figure formula quote
+          requirement recommendation permission admonition fmt-source
+        ].freeze
+        EXAMPLE_LABELS = %w[name fmt-name fmt-xref-label].freeze
 
         include ModelUtils
 
@@ -417,6 +422,23 @@ module IsoDoc
           end
         end
 
+        # ExampleBlock does not map inline markup. Keep the caption on the
+        # example and let the paragraph model read the mixed content in order.
+        def wrap_inline_cell_examples(document)
+          cells = "//*[local-name()='td' or local-name()='th']"
+          document.xpath("#{cells}/*[local-name()='example']").each do |example|
+            next if example.element_children.any? { |child| EXAMPLE_BLOCKS.include?(child.name) }
+
+            body = example.children.reject { |child| EXAMPLE_LABELS.include?(child.name) }
+            next unless body.any?(&:element?)
+
+            paragraph = Nokogiri::XML::Node.new("p", document)
+            paragraph.namespace = example.namespace
+            body.each { |child| paragraph.add_child(child) }
+            example.add_child(paragraph)
+          end
+        end
+
         # Numeric table cells need a Stem run, not a tree of MathML models.
         # Keep block formulas intact: their renderer emits OMML, not text.
         def flatten_number_stems(xml)
@@ -426,6 +448,7 @@ module IsoDoc
           PreParsePruner.prune(document)
           prune_stem_twins(document)
           wrap_rich_monospace(document)
+          wrap_inline_cell_examples(document)
           document.xpath("//*[local-name()='stem' or local-name()='fmt-stem']" \
                          "[not(ancestor::*[local-name()='formula'])]").each do |stem|
             container = number_stem_container(stem)
