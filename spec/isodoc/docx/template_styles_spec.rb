@@ -27,9 +27,10 @@ RSpec.describe "DOCX template styles" do # rubocop:disable RSpec/DescribeClass
   end
 
   def copyright_border_colors(template)
-    styles(template)
-      .xpath("//w:style[@w:styleId='zzCopyright']/w:pPr/w:pBdr/*/@w:color", ns)
-      .map(&:value).uniq
+    copyright = styles(template).at_xpath("//w:style[@w:styleId='zzCopyright']", ns)
+    raise "Missing zzCopyright style in the #{template} template" unless copyright
+
+    copyright.xpath("w:pPr/w:pBdr/*/@w:color", ns).map(&:value).uniq
   end
 
   %i[simple dis].each do |template|
