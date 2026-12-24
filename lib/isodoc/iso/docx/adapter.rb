@@ -144,6 +144,7 @@ module IsoDoc
 
         def build_core_state(doc)
           @context = Context.new
+          @context.amendment_source_numbers = amendment_source_numbers?
           @resolver = StyleResolver.new(@style_mapping, @context)
           @inline_renderer = InlineRenderer.new(@context, @resolver, doc)
         end
@@ -151,7 +152,9 @@ module IsoDoc
         def build_top_level_renderers
           @cover_renderer = CoverRenderer.new(@resolver, @context)
           @boilerplate_renderer =
-            BoilerplateRenderer.new(@resolver, @inline_renderer)
+            BoilerplateRenderer.new(@resolver, @inline_renderer) do |block, doc|
+              dispatch(block, doc)
+            end
           @header_footer_renderer = HeaderFooterRenderer.new(@resolver)
           @section_manager =
             SectionManager.new(@resolver, @header_footer_renderer)
@@ -382,8 +385,19 @@ module IsoDoc
                 else
                   source.to_s
                 end
-          parse_model_with_ordering(Metanorma::Iso::Document::Root,
-                                    flatten_number_stems(xml))
+          parse_model_with_ordering(root_class, flatten_number_stems(xml))
+        end
+
+        # Whether an amendment's headings carry the numbers written in the
+        # source ("2.", "Annex A"), with Word list numbering off. ISO
+        # amendments leave headings unnumbered outside <newcontent>.
+        def amendment_source_numbers?
+          false
+        end
+
+        # Flavors that add sections to the ISO model override this.
+        def root_class
+          Metanorma::Iso::Document::Root
         end
 
         # TtElement models only text and semx, so bold, italic, links,
