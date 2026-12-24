@@ -46,6 +46,13 @@ RSpec.describe IsoDoc::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec
     it "prints the French amendment title as a separate cover line" do
       expect(cover_text).to include(a_string_starting_with("AMENDEMENT 1: Fraction massique de matière étrangère"))
     end
+
+    it "centres the heading of the annex it adds" do
+      heading = document.xpath("//p").find do |para|
+        para.xpath(".//t").map(&:text).join.tr("\u00a0", " ").start_with?("Annex E(normative)")
+      end
+      expect(heading.at_xpath("pPr/jc")&.[]("val")).to eq("center")
+    end
   end
 
   context "with French presentation XML" do

@@ -45,7 +45,7 @@ module IsoDoc
 
           titles = @bib.titles
           # a bibdata with no <title> parses the collection attribute
-          # as a plain (empty) Array — same guard as find_en_title
+          # as a plain (empty) Array — same guard as document_title
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
           localized = titles.for_language("en") ||
