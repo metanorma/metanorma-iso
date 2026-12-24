@@ -16,6 +16,14 @@ module IsoDoc
             include NoteContent
 
             def render(element, target)
+              Anchoring.anchor_first(@inline_renderer.context, element, target) do
+                render_content(element, target)
+              end
+            end
+
+            private
+
+            def render_content(element, target)
               if single_note_paragraph?(element)
                 return render_paragraph(
                   block_children(element).first, target,
@@ -37,8 +45,6 @@ module IsoDoc
                 end
               end
             end
-
-            private
 
             # Rich note blocks keep their normal layout inside the cell.
             # Tables and lists still use the cell dispatcher's containment rules.

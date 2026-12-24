@@ -20,6 +20,9 @@ module IsoDoc
         class FigureRenderer
           include Base
           include ModelUtils
+          include NoteContent
+
+          BODY_BLOCKS = %i[p ol ul sourcecode].freeze
 
           def initialize(resolver:, context:, inline_renderer:, walker:,
                          image_renderer:)
@@ -30,17 +33,25 @@ module IsoDoc
 
           def render(figure, doc)
             @context.with_figure do
-              render_image(figure, doc)
-              render_literal(figure, doc)
-              render_sourcecode(figure, doc)
-              render_subfigures(figure, doc)
-              render_name(figure, doc)
-              render_notes(figure, doc)
-              render_key_list(figure, doc)
+              if figure_name(figure)
+                render_content(figure, doc)
+              else
+                Anchoring.anchor_first(@context, figure, doc) { render_content(figure, doc) }
+              end
             end
           end
 
           private
+
+          def render_content(figure, doc)
+            render_image(figure, doc)
+            render_literal(figure, doc)
+            render_body_blocks(figure, doc)
+            render_subfigures(figure, doc)
+            render_name(figure, doc)
+            render_notes(figure, doc)
+            render_key_list(figure, doc)
+          end
 
           def render_image(figure, doc)
             return unless figure.class.attributes.key?(:image)
@@ -61,12 +72,16 @@ module IsoDoc
             end
           end
 
-          # A <sourcecode> nested in a figure goes through the registered
-          # sourcecode renderer, which draws its code and its own caption.
-          def render_sourcecode(figure, doc)
-            return unless figure.class.attributes.key?(:sourcecode)
+          # Pseudocode can alternate prose, lists and code. Leave captions,
+          # keys and notes to their dedicated renderers.
+          def render_body_blocks(figure, doc)
+            unless ordered?(figure)
+              return BODY_BLOCKS.each { |attr| @walker.walk_attribute(figure, attr, doc) }
+            end
 
-            Array(figure.sourcecode).each { |code| @walker.dispatch(code, doc) }
+            each_ordered_element(figure, allow_filter: BODY_BLOCKS) do |type, child|
+              @walker.dispatch(child, doc) if type == :element
+            end
           end
 
           def with_preserved_whitespace
@@ -99,11 +114,35 @@ module IsoDoc
             return unless figure.class.attributes.key?(:note)
 
             Array(figure.note).each do |note|
-              para = build_paragraph(:figure_note)
-              @inline_renderer.render(note, para)
-              anchor_paragraph(note, para)
-              doc << para
+              Anchoring.anchor_first(@context, note, doc) { render_note(note, doc) }
             end
+          end
+
+          def render_note(note, doc)
+            label = note.fmt_name || Array(note.name).first
+            children = block_children(note)
+            if label && !plain_paragraph?(children.first)
+              render_note_paragraph(label, doc)
+              label = nil
+            end
+            children.each_with_index do |child, index|
+              if plain_paragraph?(child)
+                render_note_paragraph(child, doc, index.zero? ? label : nil)
+              else
+                @walker.dispatch(child, doc)
+              end
+            end
+          end
+
+          def render_note_paragraph(child, doc, label = nil)
+            para = build_paragraph(:figure_note)
+            if label
+              @inline_renderer.render(label, para)
+              para << Uniword::Wordprocessingml::Run.new(tab: Uniword::Wordprocessingml::Tab.new)
+            end
+            @inline_renderer.render(child, para)
+            anchor_paragraph(child, para)
+            doc << para
           end
 
           # Era C: figure key lists (a <dl> or <key> child) render as

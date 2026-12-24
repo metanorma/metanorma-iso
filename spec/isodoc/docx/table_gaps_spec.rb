@@ -55,6 +55,34 @@ RSpec.describe "table content gaps" do
     end
   end
 
+  context "with a cell note that starts with a table" do
+    def note_cell(content: "Inner", after_note: "")
+      converted_document(<<~XML).at_xpath("//w:body/w:tbl/w:tr/w:tc", ns)
+        <table id="t5"><fmt-name>Table 1</fmt-name><tbody><tr><td>
+          <note id="cn"><table id="t6"><tbody><tr><td>#{content}</td></tr></tbody></table></note>
+          #{after_note}
+        </td></tr></tbody></table>
+      XML
+    end
+
+    it "anchors the note and table together on the inner paragraph", :aggregate_failures do
+      cell = note_cell
+      inner = cell.at_xpath("w:tbl//w:p[w:r/w:t='Inner']", ns)
+      expect(inner.xpath("w:bookmarkStart/@w:name", ns).map(&:value)).to contain_exactly("cn", "t6")
+      expect(cell.xpath("w:p/w:bookmarkStart", ns)).to be_empty
+    end
+
+    it "does not insert a blank paragraph between the note and following text" do
+      cell = note_cell(after_note: "<p>After</p>")
+      expect(cell.xpath("w:p", ns).map(&:text)).to eq(["After"])
+    end
+
+    it "follows the first cell into a further nested table" do
+      cell = note_cell(content: "<table><tbody><tr><td>Deep</td></tr></tbody></table>")
+      expect(cell.xpath(".//w:p[w:bookmarkStart/@w:name='cn']", ns).map(&:text)).to eq(["Deep"])
+    end
+  end
+
   context "with a footnote in the table name" do
     let(:doc) do
       converted_document(<<~XML)
