@@ -248,6 +248,39 @@ RSpec.describe "Metanorma::Iso::Processor" do
       it "writes no .doc file" do
         expect(Dir.children(dir)).to contain_exactly("in.xml", "out.docx")
       end
+
+      it "does not convert again for :docx to the same .docx" do
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
+        expect(adapter).to have_received(:convert).once
+      end
+
+      it "converts again when the presentation XML changes" do
+        File.utime(Time.now + 60, Time.now + 60, File.join(dir, "in.xml"))
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
+        expect(adapter).to have_received(:convert).twice
+      end
+    end
+
+    context "with :doc and :docx run concurrently" do
+      let(:adapter) { instance_double(IsoDoc::Iso::Docx::Adapter) }
+
+      before do
+        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(adapter).to receive(:convert) do |_xml, path|
+          sleep 0.2
+          File.binwrite(path, "PK")
+        end
+        %w[doc docx].map do |f|
+          Thread.new do
+            processor.output(nil, File.join(dir, "in.xml"),
+                             File.join(dir, "out.#{f}"), f.to_sym)
+          end
+        end.each(&:join)
+      end
+
+      it "converts the shared .docx once" do
+        expect(adapter).to have_received(:convert).once
+      end
     end
 
     describe ":doc output" do
