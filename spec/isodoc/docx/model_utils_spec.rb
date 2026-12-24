@@ -100,22 +100,6 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       expect(items[2][1]).to eq(" end")
     end
 
-    it "returns an enumerator when no block given" do
-      xml = minimal_iso_xml(<<~INNER)
-        <preface>
-          <foreword id="fw">
-            <fmt-title>T</fmt-title>
-            <p>text</p>
-          </foreword>
-        </preface>
-      INNER
-      root = parse_iso_document(xml)
-      para = root.preface.foreword.first.paragraphs.first
-
-      enum = utilizer.each_ordered_element(para)
-      expect(enum).to be_a(Enumerator)
-    end
-
     it "caches element mapping per model class" do
       xml = minimal_iso_xml(<<~INNER)
         <preface>
@@ -140,6 +124,34 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       cached_before = cache[klass]
       utilizer.each_ordered_element(paras[1]) { |_| }
       expect(cache[klass]).to equal(cached_before)
+    end
+
+    context "without a block" do
+      let(:para) do
+        xml = minimal_iso_xml(<<~INNER)
+          <preface>
+            <foreword id="fw">
+              <fmt-title>T</fmt-title>
+              <p>Hello <em>world</em> end</p>
+            </foreword>
+          </preface>
+        INNER
+        parse_iso_document(xml).preface.foreword.first.paragraphs.first
+      end
+
+      it "returns an enumerator" do
+        expect(utilizer.each_ordered_element(para)).to be_a(Enumerator)
+      end
+
+      it "enumerates text and elements in order by default" do
+        enum = utilizer.each_ordered_element(para)
+        expect(enum.map { |type, _| type }).to eq(%i[text element text])
+      end
+
+      it "applies allow_filter when the enumerator is consumed" do
+        enum = utilizer.each_ordered_element(para, allow_filter: [])
+        expect(enum.to_a).to eq([[:text, "Hello "], [:text, " end"]])
+      end
     end
   end
 
