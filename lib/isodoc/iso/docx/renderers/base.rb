@@ -46,6 +46,37 @@ module IsoDoc
               Uniword::Wordprocessingml::BookmarkEnd.new(id: bm_id)
           end
 
+          # Blocks without a heading or caption borrow their first body
+          # paragraph for the bookmark, including when rendered in a cell.
+          def anchor_first(context, node, doc, &)
+            return yield unless name_of(node)
+
+            doc = doc.builder if doc.is_a?(TableCellElement::CellTarget)
+            container = case doc
+                        when Uniword::Builder::DocumentBuilder then doc.model.body
+                        when Uniword::Builder::TableCellBuilder then doc.model
+                        end
+            position = Array(container&.element_order).size
+            table_index = container&.tables&.size
+            first = first_paragraph_added(doc, &)
+            if Array(container&.element_order)[position]&.name == "tbl"
+              first = table_paragraph(container.tables[table_index]) || first
+            end
+            return anchor(context, node, first) if first
+
+            # Even an empty section can be the target of a cross-reference.
+            para = Uniword::Builder::ParagraphBuilder.new
+            doc << para if anchor(context, node, para)
+          end
+
+          def table_paragraph(table)
+            cell = table.rows.first&.cells&.first
+            return unless cell
+            return table_paragraph(cell.tables.first) if Array(cell.element_order).first&.name == "tbl"
+
+            cell.paragraphs.first
+          end
+
           # Run the block, which appends to +doc+, and return the first
           # paragraph (model or builder) it added, or nil when it added
           # none.

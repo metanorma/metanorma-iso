@@ -23,6 +23,10 @@ module IsoDoc
               build_table_sections(table, tbl)
             end
             append_collected_footnotes(tbl, footnotes)
+            unless table.fmt_name || table.name
+              first = Anchoring.table_paragraph(tbl.model)
+              anchor_paragraph(table, first) if first
+            end
             nested = doc.is_a?(TableCellElement::CellTarget)
             ensure_table_structure(tbl.model, table.width, colgroup_weights(table), nested: nested)
 
