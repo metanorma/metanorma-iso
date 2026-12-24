@@ -183,7 +183,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
+      [[:doc, "docx"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_xml_equivalent_to output.chop
   end
@@ -240,24 +240,24 @@ RSpec.describe "Metanorma::Iso::Processor" do
         expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
       end
 
-      it "renders :doc under a .docx name" do
+      it "renders a .doc output name as .docx" do
         expect(adapter).to have_received(:convert)
-          .with(anything, File.join(dir, "out.doc.tmp.docx"))
+          .with(anything, File.join(dir, "out.docx"))
       end
 
-      it "moves the rendered package to the .doc name" do
-        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.doc")
+      it "writes no .doc file" do
+        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.docx")
       end
     end
 
     describe ":doc output" do
-      let(:doc_out) { File.join(dir, "out.doc") }
+      let(:doc_out) { File.join(dir, "out.docx") }
 
       def convert_doc
         processor.output(nil, File.join(dir, "in.xml"), doc_out, :doc)
       end
 
-      it "writes a DOCX package under the .doc name" do
+      it "writes a DOCX package with a .docx name" do
         convert_doc
         content = File.binread(doc_out)
         expect(content).to start_with("PK"),

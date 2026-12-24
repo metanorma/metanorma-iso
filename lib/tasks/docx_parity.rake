@@ -29,11 +29,11 @@ task "docx:parity" do
         format = entry.fetch("format", "docx")
         raise ArgumentError, "format must be doc or docx" unless formats.include?(format)
 
-        output = File.join(dir, "output.#{format}")
+        # doc is another name for docx: both write a .docx package.
+        output = File.join(dir, "output.docx")
         xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
-        # Use the normal processor's template selection and Uniword adapter;
-        # doc and docx both write a DOCX package.
+        # Use the normal processor's template selection and Uniword adapter.
         Metanorma::Iso::Processor.new.output(xml, source, output, format.to_sym, options)
         puts "Source: #{source}"
       end

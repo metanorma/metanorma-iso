@@ -33,8 +33,8 @@ module Metanorma
         super.merge(isowordtemplate: node.attr("iso-word-template"))
       end
 
-      # Word output (.doc and .docx) is the Uniword DOCX adapter; .doc is a
-      # DOCX package under the .doc name.
+      # Word output is the Uniword DOCX adapter, written as .docx (:doc is
+      # another name for :docx).
       def doc_output(node, outname)
         ::Metanorma::Iso::Processor.new
           .output(nil, "#{@filename}.presentation.xml", outname, :doc,
@@ -104,7 +104,7 @@ module Metanorma
         presentation_xml_converter(node).convert("#{@filename}.xml")
         html_converter(node).convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.html")
-        doc_output(node, "#{@filename}.doc")
+        doc_output(node, "#{@filename}.docx")
         pdf_converter(node)&.convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.pdf")
         # sts_converter(node)&.convert(@filename + ".xml")

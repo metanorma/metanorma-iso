@@ -1,5 +1,4 @@
 require "metanorma/processor"
-require "fileutils"
 
 module Metanorma
   module Iso
@@ -13,7 +12,7 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          doc: "doc",
+          doc: "docx",
           docx: "docx",
           pdf: "pdf",
           sts: "sts.xml",
@@ -121,17 +120,19 @@ module Metanorma
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
         template = resolve_docx_template(xml_input, options)
-        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
-        # The adapter picks MHTML for a .doc/.mht extension; :doc must be a
-        # DOCX package, so render under a .docx name and move it into place.
-        unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
-            .include?(File.extname(outname).downcase)
-          return adapter.convert(xml_input, outname)
-        end
+        IsoDoc::Iso::Docx::Adapter.new(template: template)
+          .convert(xml_input, docx_outname(outname))
+      end
 
-        tmp = "#{outname}.tmp.docx"
-        adapter.convert(xml_input, tmp)
-        FileUtils.mv(tmp, outname)
+      # :doc is another name for :docx: the file is always a DOCX package
+      # with a .docx name, never DOCX content under .doc (or .mht/.mhtml,
+      # which the adapter would also render as MHTML).
+      def docx_outname(outname)
+        ext = File.extname(outname)
+        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+          .include?(ext.downcase)
+
+        "#{outname.delete_suffix(ext)}.docx"
       end
 
       def output_sts_html(isodoc_node, inname, outname)

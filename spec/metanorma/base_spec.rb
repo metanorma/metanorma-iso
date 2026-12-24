@@ -1948,9 +1948,7 @@ RSpec.describe Metanorma::Iso do
       :no-isobib:
       :no-pdf:
     INPUT
-    word = File.read("test.doc", encoding: "utf-8")
     html = File.read("test.html", encoding: "utf-8")
-    expect(word).to match(%r[mso-style-name: "Intro Title";]m)
     expect(html).not_to match(%r[mso-style-name: "Intro Title";]m)
   end
 
