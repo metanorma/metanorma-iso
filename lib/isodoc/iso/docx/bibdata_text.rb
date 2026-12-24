@@ -9,8 +9,7 @@ module IsoDoc
       # Builds header/footer text strings from a document model's bibdata.
       #
       # Examples:
-      #   header_text   — "ISO/FDIS 5878:2026(en)" (the iso-with-lang
-      #                   identifier, as the ISO DIS template shows)
+      #   header_text   — "ISO/FDIS 5878:2026(E)" (the ISO reference)
       #   copyright     — "© ISO 2026 – All rights reserved"
       #
       # Extracted from Adapter so header/footer composition is testable
@@ -30,8 +29,8 @@ module IsoDoc
           bib = bibdata
           return "" unless bib
 
-          reference = identifier_of_type(bib, "iso-with-lang") ||
-            identifier_of_type(bib, "iso-reference") || dated_identifier(bib)
+          reference = identifier_of_type(bib, "iso-reference") ||
+            identifier_of_type(bib, "iso-with-lang") || dated_identifier(bib)
           return "" unless reference
 
           draft = bib.cover_draftinfo if bib.respond_to?(:cover_draftinfo)
@@ -43,18 +42,35 @@ module IsoDoc
           return default_copyright unless bib
 
           year = copyright_year(bib) || DEFAULT_COPYRIGHT_YEAR
-          holder = copyright_holder(bib) || DEFAULT_COPYRIGHT_HOLDER
+          holder = publisher_names(bib) || copyright_holder(bib) || DEFAULT_COPYRIGHT_HOLDER
           "© #{holder} #{year} – #{rights_notice(bib)}"
         end
 
+        # The published standard ends with a separate pricing footer (f4).
+        def colophon
+          bib = bibdata
+          return unless bib.respond_to?(:cover_ics)
+
+          stage = Array(bib.status&.stage).first
+          return unless Array(stage&.value).first.to_i >= 60
+
+          keywords = Array(bib.keyword).filter_map { |keyword| extract_prop(keyword) }
+          { ics: bib.cover_ics, keywords: keywords,
+            price: labels(bib)["price_based_on"] || "Price based on % pages" }
+        end
+
         private
+
+        def labels(bib)
+          script = extract_prop(Array(bib.script).first) if bib.respond_to?(:script)
+          IsoDoc::Iso::I18n.new(language_code(bib), script).get
+        end
 
         def rights_notice(bib)
           lang = language_code(bib)
           return "All rights reserved" if lang == DEFAULT_LANGUAGE
 
-          script = extract_prop(Array(bib.script).first) if bib.respond_to?(:script)
-          IsoDoc::Iso::I18n.new(lang, script).get["all_rights_reserved"] || "All rights reserved"
+          labels(bib)["all_rights_reserved"] || "All rights reserved"
         end
 
         def dated_identifier(bib)
@@ -111,6 +127,20 @@ module IsoDoc
           extract_prop(first.from)
         end
 
+        # The legacy agency line lists all publishers, with ISO first.
+        def publisher_names(bib)
+          return unless bib.respond_to?(:contributor)
+
+          names = Array(bib.contributor).filter_map do |entry|
+            next unless Array(entry.role).any? { |role| role.type == "publisher" }
+
+            organization_name(entry.organization)
+          end
+          return if names.empty?
+
+          names.uniq.sort_by { |name| name == "ISO" ? 0 : 1 }.join("/")
+        end
+
         def copyright_holder(bib)
           return nil unless bib.class.attributes.key?(:copyright)
 
@@ -121,7 +151,10 @@ module IsoDoc
           return nil unless first.class.attributes.key?(:owner)
 
           owner = Array(first.owner).first
-          org = organization_from_owner(owner)
+          organization_name(organization_from_owner(owner))
+        end
+
+        def organization_name(org)
           return nil unless org
 
           abbreviation = organization_abbreviation(org)

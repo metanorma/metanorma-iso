@@ -61,7 +61,29 @@ module IsoDoc
           part_content.paragraphs << para
         end
 
+        def render_colophon(content, copyright, ics:, keywords:, price:)
+          content.paragraphs.clear
+          lines = []
+          lines << "ICS #{ics}" if ics
+          lines << "Descriptors: #{keywords.join(', ')}" unless keywords.empty?
+          lines.each { |line| content.paragraphs << footer_line(line) }
+          before, marker, after = price.partition("%")
+          paragraph = footer_line(before)
+          unless marker.empty?
+            paragraph.runs.concat(field_runs(" NUMPAGES "))
+            paragraph.runs << Uniword::Wordprocessingml::Run.new(text: after)
+          end
+          content.paragraphs << paragraph
+          content.paragraphs << footer_line(copyright)
+        end
+
         private
+
+        def footer_line(text)
+          paragraph = styled_paragraph(@resolver.paragraph_style(:footer_centered))
+          paragraph.runs << Uniword::Wordprocessingml::Run.new(text: text)
+          paragraph
+        end
 
         # The Simple template uses different direct formatting on each
         # odd/even part, rather than the DIS template's centered styles.
@@ -134,11 +156,15 @@ module IsoDoc
         # separate, end). Each OOXML field component MUST be wrapped in a
         # <w:r>; bare <w:fldChar>/<w:instrText> is schema-invalid.
         def page_number_runs(scheme)
-          runs = [field_char_run("begin"), instr_text_run(PAGE_FIELD_INSTRUCTION),
-                  field_char_run("separate"), field_char_run("end")]
+          runs = field_runs(PAGE_FIELD_INSTRUCTION)
           properties = page_number_properties(scheme)
           runs.each { |run| run.properties = properties } if properties
           runs
+        end
+
+        def field_runs(instruction)
+          [field_char_run("begin"), instr_text_run(instruction),
+           field_char_run("separate"), field_char_run("end")]
         end
 
         def field_char_run(kind)

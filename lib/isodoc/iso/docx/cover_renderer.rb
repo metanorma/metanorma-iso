@@ -147,7 +147,18 @@ module IsoDoc
         # title in the other ISO language (FR for EN documents, EN for FR)
         # as an italic cover line under the main title (docsubtitle).
         def render_translated_subtitle(doc, bib)
-          text = translated_title(bib)
+          title = translated_title(bib)
+          return unless title
+
+          render_translation(doc, compose_localized_title(title))
+          return unless title.title_amd && title.title_main
+
+          prefix = typed_text(title.title_amendment_prefix&.value)
+          description = typed_text(title.title_amd.value)
+          render_translation(doc, [prefix, description].compact.join(": "))
+        end
+
+        def render_translation(doc, text)
           return if text.nil? || text.empty?
 
           para = Uniword::Builder::ParagraphBuilder.new
@@ -340,11 +351,7 @@ module IsoDoc
         def translated_title(bib)
           doc_lang = language_code(bib)
           other = doc_lang == "fr" ? "en" : "fr"
-          localized = localized_title_in(bib, other) ||
-            other_language_title(bib, doc_lang)
-          return nil unless localized
-
-          compose_localized_title(localized)
+          localized_title_in(bib, other) || other_language_title(bib, doc_lang)
         end
 
         def localized_title_in(bib, lang)
@@ -375,7 +382,8 @@ module IsoDoc
         def compose_localized_title(localized)
           parts = []
           parts << typed_text(localized.title_intro.value) if localized.title_intro
-          parts << typed_text(localized.title_main.value) if localized.title_main
+          main = localized.title_main || localized.title_full
+          parts << typed_text(main.value) if main
           if localized.title_part && !localized.title_part.value.to_s.empty?
             prefix = typed_text(localized.title_part_prefix&.value).to_s.strip
             part = typed_text(localized.title_part.value).to_s

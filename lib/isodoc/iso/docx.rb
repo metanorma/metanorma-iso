@@ -28,6 +28,7 @@ module IsoDoc
       autoload :CommentRenderer, "isodoc/iso/docx/comment_renderer"
       autoload :Context, "isodoc/iso/docx/context"
       autoload :Counter, "isodoc/iso/docx/context"
+      autoload :Converter, "isodoc/iso/docx/converter"
       autoload :CorePropertiesBuilder, "isodoc/iso/docx/core_properties_builder"
       autoload :CoverRenderer, "isodoc/iso/docx/cover_renderer"
       autoload :CustomXmlItems, "isodoc/iso/docx/custom_xml_items"

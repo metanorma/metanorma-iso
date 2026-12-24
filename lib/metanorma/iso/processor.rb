@@ -142,8 +142,12 @@ module Metanorma
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
         template = resolve_docx_template(xml_input, options)
-        IsoDoc::Iso::Docx::Adapter.new(template: template)
-          .convert(xml_input, target)
+        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
+        if options[:collection_doc]
+          adapter.convert_collection(xml_input, options[:collection_doc], target)
+        else
+          adapter.convert(xml_input, target)
+        end
       end
 
       # :doc is another name for :docx: the file is always a DOCX package

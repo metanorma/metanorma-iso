@@ -36,7 +36,7 @@ module IsoDoc
           annotations = annotation_container.annotations
           return nil if annotations.nil? || annotations.empty?
 
-          comments_part = Uniword::CommentsPart.new
+          comments_part = doc.model.comments || Uniword::CommentsPart.new
 
           annotations.each do |ann|
             comment_id = next_comment_id

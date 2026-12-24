@@ -59,19 +59,53 @@ those five unused IDs supplies an additional visible line.
   The front section uses `w:pgNumType w:fmt="lowerRoman"`. The body starts
   decimal numbering at 1. The copyright line carries ©, the holder, year,
   a dash and the localized rights notice.
-* The eight samples with an `iso-with-lang` identifier use the DOCX template's
-  `(en)` language tag where the legacy reference used `(E)`. The three
-  amendments supply only `iso-reference` for this purpose and keep `(E)`.
-  With that language notation accounted for, the identifier, draft suffix,
-  copyright text and PAGE order matched across all 11 pairs.
+* The running header uses the ISO reference, including its language suffix,
+  then the draft and revision date when present. Where there is no ISO
+  reference the adapter falls back to the language-tagged identifier.
+  The footer uses the publisher abbreviations in ISO-first order.
 * The legacy header files and the Simple, DIS and proof Word title pages
   (`word_iso_titlepage.html`, `word_iso_titlepage-dis.html` and
   `word_iso_titlepage-prf.html`) contain no logo or image reference.
   The 11 legacy covers and header/footer parts also had no logo. The new
   covers in `document.xml` and the referenced header/footer parts contain
   no logo. The CSS class `coverpage-logo` alone added no image.
-* Both header files define f4 (Simple 245, DIS 273) for WordSection4 and
-  WordSection5. Its four lines are optional ICS codes, optional descriptors,
-  the price based on NUMPAGES, and copyright. All 11 legacy documents ended
-  at WordSection3. No f4 line was displayed and there is no dedicated f4
-  part in the three-section DOCX layout.
+* Both header files define f4 (Simple 245, DIS 273). The legacy converter
+  emits a `div.colophon` for published documents. The stylesheet assigns
+  it to WordSection4 even though the HTML has no literal WordSection4 div.
+  Both published samples use `footer7.xml` on odd and even colophon pages.
+  It contains the ICS codes, optional descriptors, the localized price
+  line with a live NUMPAGES field, then copyright. The final section
+  inherits the body headers.
+
+## Sample comparison
+
+Each row is under `spec/fixtures/samples/` with the `.presentation.xml`
+suffix omitted. The comparison follows the section relationships and checks
+the visible running text, page fields, and translated amendment line against
+the legacy file. It normalizes whitespace and ignores cached field results.
+These checks concern the listed lines, not full-page layout in Word.
+
+| Sample | Running reference and draft | Change from d02d80c5 to match legacy |
+|---|---|---|
+| amendment/document-en.damd | ISO 17301-1:2023/DAM 1:2023(E) | Restored French amendment line |
+| amendment/document-en.final | ISO 17301-1:2023/Amd 1:2023(E) | Restored French amendment line, ICS 67.060, price and copyright on final page |
+| amendment/document-en.wd | ISO 17301-1:2023/AWI Amd 1:2023(E) | Already matched, no translated amendment or colophon |
+| guide/document | ISO/FDGuide 99999.2:2020(E) (draft 2020-07-10) | Restored (E) |
+| international-standard/document-en.dis | ISO/DIS 17301-1:2023(E) (draft 2023-02-01) | Restored (E) |
+| international-standard/document-en | ISO 17301-1:2023(E) (draft 2023-02-01) | Restored (E), ICS 67.060, price and copyright on final page |
+| international-standard/document-en.wd | ISO/AWI 17301-1:2023(E) (draft 2023-02-01) | Restored (E) |
+| international-workshop-agreement/document | ISO/FDIS IWA 30-1.2:2019(E) (draft 2019-10-15) | Restored (E) |
+| publicly-available-specification/document | ISO/FDPAS 23263:2019(E) | Restored (E) |
+| technical-report/document | ISO/FDTR 29166:2011(E) (draft 2011-12) | Restored (E) |
+| technical-specification/document | ISO/FDTS 17755-2-2:2020(E) (draft 2020-08-06) | Restored (E) |
+
+Two additional comparisons used the 2016 rice fixtures under `spec/fixtures/iso/`.
+
+* `amd/document-en.final.presentation.xml` kept the French amendment line
+  and the reference `ISO 17301-1:2016/Amd 1:2017(E)`. Its final footer
+  matched ICS 67.060, the NUMPAGES price line and the 2017 copyright.
+* For a joint-publisher check, a copy of `is/document-en.dis.presentation.xml`
+  with 48 cross-references had IEC inserted before ISO as a publisher.
+  Both converters produced `ISO/DIS 17301-1:2016(E)` and
+  `© ISO/IEC 2016 – All rights reserved`. The input has a revision date
+  without a draft identifier, so neither header has a draft suffix.

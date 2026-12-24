@@ -3,7 +3,7 @@
 module IsoDoc
   module Iso
     module Docx
-      # Manages the three-section DOCX layout and header/footer lifecycle.
+      # Manages the DOCX sections and header/footer lifecycle.
       #
       # ISO DIS documents have three distinct sections:
       #   1. Cover page — blank header/footer parts, no page numbering
@@ -185,6 +185,20 @@ module IsoDoc
           body.section_properties = sec if body
         end
 
+        # End the body on its usual numbered footer. Both parities of the
+        # final page inherit the body headers and use the same pricing footer.
+        def apply_colophon_section(doc, copyright_text, **lines)
+          body = doc.model.body
+          append_section_paragraph(doc, body.section_properties)
+          index = @template_references.fetch(:cover, {}).empty? ? 2 : 0
+          part = generated_part(doc, :footer, index)
+          @hf_renderer.render_colophon(part.content, copyright_text, **lines)
+          section = build_section(margins: @template_margins.fetch(:body, BODY_MARGINS))
+          add_header_footer_refs(section, footer_even: part.r_id, footer_default: part.r_id)
+          body.section_properties = section
+          doc << Uniword::Wordprocessingml::Paragraph.new
+        end
+
         private
 
         def build_section(margins:, page_numbering: nil)
@@ -228,12 +242,12 @@ module IsoDoc
         end
 
         def blank_cover_references(doc)
-          { header_even: blank_cover_part(doc, :header, 0).r_id,
-            footer_even: blank_cover_part(doc, :footer, 0).r_id,
-            footer_default: blank_cover_part(doc, :footer, 1).r_id }
+          { header_even: generated_part(doc, :header, 0).r_id,
+            footer_even: generated_part(doc, :footer, 0).r_id,
+            footer_default: generated_part(doc, :footer, 1).r_id }
         end
 
-        def blank_cover_part(doc, kind, index)
+        def generated_part(doc, kind, index)
           parts = doc.model.header_footer_parts
           # The adapter reuses the template model across conversions. These
           # parts have no store-level type so Uniword leaves the body refs alone.
