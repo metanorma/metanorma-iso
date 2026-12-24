@@ -51,50 +51,11 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    word = <<~OUTPUT
-            <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection2">
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-                <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <div id="samplecode" class="example">
-                <p><span class="example_label">EXAMPLE&#160;&#8212; Title</span><span style="mso-tab-count:1">&#160; </span>Hello</p>
-              </div>
-            </div>
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection3">
-          </div>
-          <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-          <div class="colophon"/>
-        </body>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
-    expect(strip_guid(output
-      .sub(/^.*<body/m, "<body").sub(%r{</body>.*$}m, "</body>")))
-      .to be_xml_equivalent_to word
   end
 
   it "processes sequences of examples" do
@@ -173,54 +134,11 @@ RSpec.describe IsoDoc do
           </preface>
        </iso-standard>
     OUTPUT
-    word = <<~OUTPUT
-            <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection2">
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-                <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <div id="samplecode" class="example">
-                <p><span class="example_label">EXAMPLE  1</span><span style="mso-tab-count:1">&#160; </span></p>
-                <div class="Quote">Hello</div>
-              </div>
-              <div id="samplecode2" class="example">
-                <p><span class="example_label">EXAMPLE  2&#160;&#8212; Title</span><span style="mso-tab-count:1">&#160; </span>Hello</p>
-              </div>
-            </div>
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection3">
-          </div>
-          <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-          <div class="colophon"/>
-        </body>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
-    expect(strip_guid(output
-      .sub(/^.*<body/m, "<body").sub(%r{</body>.*$}m, "</body>")))
-      .to be_xml_equivalent_to word
   end
 
   it "processes admonitions" do
@@ -450,36 +368,11 @@ RSpec.describe IsoDoc do
           </foreword></preface>
           </iso-standard>
     INPUT
-    word = <<~OUTPUT
-            <div class='WordSection2'>
-          <p class="page-break">
-            <br clear='all' style='mso-special-character:line-break;page-break-before:always'/>
-          </p>
-            <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-          <div id="_">
-            <h1 class='ForewordTitle'>Foreword</h1>
-            <div id='_' class='zzHelp'>
-              <p>EDITORIAL NOTE &#x2014; Only use paddy or parboiled rice for the determination of husked rice yield. </p>
-              <p class='ForewordText' id='_'>Para 2.</p>
-            </div>
-          </div>
-          <p> </p>
-          </div>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(Nokogiri::HTML5(IsoDoc::Iso::WordConvert.new({})
-      .convert("test", pres_output, true))
-      .at("//div[@class = 'WordSection2']").to_xhtml))
-      .to be_html4_equivalent_to word
   end
 
   it "processes formulae" do
@@ -991,38 +884,12 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     INPUT
-    word = <<~OUTPUT
-          <div class='WordSection2'>
-            <p class="page-break">
-              <br clear='all' style='mso-special-character:line-break;page-break-before:always'/>
-            </p>
-              <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-            <div id="A">
-              <h1 class='ForewordTitle'>Foreword</h1>
-              <div class="ol_wrap">
-              <ol type='a' start='4' id="B">
-                <li id="_">List</li>
-              </ol>
-              </div>
-            </div>
-            <p> </p>
-          </div>
-    OUTPUT
 
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(Nokogiri::HTML5(IsoDoc::Iso::WordConvert.new({})
-      .convert("test", pres_output, true))
-      .at("//div[@class = 'WordSection2']").to_xhtml))
-      .to be_html4_equivalent_to word
   end
 
   it "ignores intervening ul in numbering ol" do
@@ -1440,29 +1307,4 @@ RSpec.describe IsoDoc do
       .sub(%r{<metanorma-extension>.*</metanorma-extension>}m, "")))
       .to be_xml_equivalent_to presxml
   end
-
-  it "renders an example whose first block is a note (#3.5.4 corpus crash)" do
-    presxml = <<~OUTPUT
-      <iso-standard xmlns="http://riboseinc.com/isoxml" type="presentation">
-        <preface>
-          <foreword id="_" displayorder="1">
-            <title id="_">Foreword</title>
-            <example id="ex_note_first" autonum="">
-              <fmt-name id="_">
-                <span class="fmt-caption-label">
-                  <span class="fmt-element-name">EXAMPLE</span>
-                </span>
-              </fmt-name>
-              <note id="n1">
-                <p>Note text inside example</p>
-              </note>
-            </example>
-          </foreword>
-        </preface>
-      </iso-standard>
-    OUTPUT
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", presxml, true)
-    expect(output).to include("Note text inside example")
-  end
 end
-

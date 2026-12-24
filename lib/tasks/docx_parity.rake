@@ -32,12 +32,9 @@ task "docx:parity" do
         output = File.join(dir, "output.#{format}")
         xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
-        # Use the normal processor's template selection and Uniword adapter.
-        # The DOC route runs the isodoc WordConvert chain, which reads the
-        # presentation XML from disk; only the DOCX Uniword adapter accepts
-        # a parsed node.
-        node, inname = format == "doc" ? [nil, source] : [xml, source]
-        Metanorma::Iso::Processor.new.output(node, inname, output, format.to_sym, options)
+        # Use the normal processor's template selection and Uniword adapter;
+        # doc and docx both write a DOCX package.
+        Metanorma::Iso::Processor.new.output(xml, source, output, format.to_sym, options)
         puts "Source: #{source}"
       end
       puts IsoDoc::Iso::Docx::MhtmlParity.new(submitted, output).report

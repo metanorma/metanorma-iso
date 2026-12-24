@@ -192,7 +192,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
     expect(processor.version.to_s).to match(%r{^Metanorma::Iso })
   end
 
-  describe "DOCX rollout ladder routing (metanorma-iso#1728)" do
+  describe "Word output routing" do
     let(:dir) { Dir.mktmpdir }
     let(:probe_input) do
       <<~XML
@@ -222,15 +222,51 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
     after { FileUtils.remove_entry(dir) }
 
-    it "keeps :doc on the proven isodoc MHTML chain, without the experimental marker" do
-      out = File.join(dir, "out.doc")
-      expect do
-        processor.output(nil, File.join(dir, "in.xml"), out, :doc)
-      end.not_to output(/EXPERIMENTAL/).to_stderr
+    it "has no legacy isodoc Word (MHTML) converter" do
+      expect([defined?(IsoDoc::Iso::WordConvert),
+              defined?(IsoDoc::Iso::WordDISConvert)]).to all(be_nil)
+    end
 
-      content = File.binread(out)
-      expect(content).to include("MIME-Version"),
-        ":doc must produce the ISO-proven MHTML output, got: #{content.bytes[0, 16].inspect}"
+    context "with the adapter stubbed" do
+      let(:adapter) { instance_double(IsoDoc::Iso::Docx::Adapter) }
+
+      before do
+        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(adapter).to receive(:convert) { |_xml, path| File.binwrite(path, "PK") }
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.doc"), :doc)
+      end
+
+      it "routes :doc through the uniword adapter" do
+        expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
+      end
+
+      it "renders :doc under a .docx name" do
+        expect(adapter).to have_received(:convert)
+          .with(anything, File.join(dir, "out.doc.tmp.docx"))
+      end
+
+      it "moves the rendered package to the .doc name" do
+        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.doc")
+      end
+    end
+
+    describe ":doc output" do
+      let(:doc_out) { File.join(dir, "out.doc") }
+
+      def convert_doc
+        processor.output(nil, File.join(dir, "in.xml"), doc_out, :doc)
+      end
+
+      it "writes a DOCX package under the .doc name" do
+        convert_doc
+        content = File.binread(doc_out)
+        expect(content).to start_with("PK"),
+                           ":doc must produce a DOCX package, got: #{content.bytes[0, 16].inspect}"
+      end
+
+      it "does not print the EXPERIMENTAL marker for :doc" do
+        expect { convert_doc }.not_to output(/EXPERIMENTAL/).to_stderr
+      end
     end
 
     describe ":docx output" do
