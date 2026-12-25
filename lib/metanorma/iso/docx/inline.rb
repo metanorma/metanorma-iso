@@ -3,7 +3,7 @@
 require "uniword"
 require "metanorma/document"
 require "plurimath"
-require "nokogiri"
+require "moxml"
 
 module Metanorma
   module Iso
@@ -532,7 +532,7 @@ module Metanorma
         # Keep unit scripts and fraction grouping while omitting style markup.
         # Invisible multiplication separates the value from its unit.
         def unit_mathml_text(xml)
-          unit_mathml_node_text(Nokogiri::XML(xml).root)
+          unit_mathml_node_text(Moxml.new.parse(xml, strict: false).root)
             .tr("\u2062", " ").gsub(/[[:space:]]+/, " ").strip
         end
 
@@ -585,7 +585,7 @@ module Metanorma
           return unless identity
 
           bodies = Array(element.p).map do |paragraph|
-            xml = Nokogiri::XML(paragraph.to_xml)
+            xml = Moxml.new.parse(paragraph.to_xml, strict: false)
             xml.xpath("//@id | //@semx-id | //@original-id | //@source").remove
             xml.root.to_xml
           end

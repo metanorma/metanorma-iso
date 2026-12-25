@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "nokogiri"
+require "moxml"
 require "zip"
 require "uniword"
 
@@ -253,7 +253,7 @@ module Metanorma
             raise ArgumentError, "No HTML body in #{path}" unless part
 
             charset = part.content_type[/charset=["']?([^\s;"']+)/i, 1]
-            @html = Nokogiri::HTML(part.decoded_content, nil, charset)
+            @html = Moxml.new.parse_html(part.decoded_content)
             body = @html.at_css("body")
             raise ArgumentError, "No HTML body in #{path}" unless body
 
@@ -389,7 +389,7 @@ module Metanorma
             entry = zip.find_entry(name)
             raise ArgumentError, "Missing #{name}" unless entry
 
-            Nokogiri::XML(entry.get_input_stream.read) { |config| config.strict.nonet }
+            Moxml.new.parse(entry.get_input_stream.read, strict: true)
           end
 
           def word_style(id)

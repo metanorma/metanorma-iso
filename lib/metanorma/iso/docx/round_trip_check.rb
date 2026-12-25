@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "nokogiri"
+require "moxml"
 require "tmpdir"
 require "uniword"
 require "zip"
@@ -80,7 +80,7 @@ module Metanorma
         end
 
         def parse(xml)
-          Nokogiri::XML(xml) { |config| config.strict.nonet }
+          Moxml.new.parse(xml, strict: true)
         end
 
         def properties(name, doc)
@@ -176,7 +176,7 @@ module Metanorma
         end
 
         def signature(node)
-          return node.value if node.is_a?(Nokogiri::XML::Attr)
+          return node.value if node.attribute?
 
           [node.name, attributes(node), node.text]
         end

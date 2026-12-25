@@ -16,6 +16,8 @@ module Metanorma
       attribute :sections, Metanorma::Iso::Document::Sections::IsoSections
       attribute :annex, Metanorma::Iso::Document::Sections::IsoAnnexSection,
                 collection: true
+      attribute :annotation_container,
+                Metanorma::Iso::Document::AnnotationContainer
 
       xml do
         element "metanorma"

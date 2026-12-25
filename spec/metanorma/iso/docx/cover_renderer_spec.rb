@@ -368,6 +368,17 @@ RSpec.describe Metanorma::Iso::Docx::CoverRenderer do
         expect(texts).to include("Secretariat: SAC")
       end
 
+      it "keeps the secretariat on the compact working draft cover" do
+        bibdata = dis_bibdata.sub("<stage>50</stage>", "<stage>20</stage>")
+        expect(render_cover_texts(bibdata)).to include("Secretariat: SAC")
+      end
+
+      it "uses the publication date when the updated date has no value" do
+        dates = '<date type="published"><on>2019-09</on></date>' \
+                '<date type="circulated"/><date type="updated"/>'
+        expect(render_cover_texts(dates)).to include("Date: 2019-09")
+      end
+
       it "keeps the Date line ahead of the project reference" do
         texts = render_cover_texts(dis_bibdata)
         expect(texts.index { |t| t.start_with?("Date: 2011-12") })

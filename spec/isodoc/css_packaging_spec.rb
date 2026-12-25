@@ -17,11 +17,13 @@ RSpec.describe "css packaging" do
     Dir[File.join(lib, "isodoc/iso/html/**/*.scss")]
   end
 
+  # The legacy isodoc Word converter, the only one that referenced these
+  # stylesheets, is deleted (metanorma/metanorma#1545); any reference that
+  # comes back must still point at a compiled .css in the repo.
   it "references only css files that exist in the repo" do
     refs = Dir[File.join(lib, "isodoc/iso/**/*.rb")].flat_map do |f|
       File.read(f).scan(/html_doc_path\("([^"]+\.css)"\)/).flatten
     end
-    expect(refs).not_to be_empty
     refs.each do |rel|
       expect(File.exist?(File.join(lib, "isodoc/iso/html", rel))).to be(true),
         "referenced stylesheet #{rel} is not in the repo"

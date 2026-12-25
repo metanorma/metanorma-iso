@@ -146,76 +146,12 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    word = <<~OUTPUT
-          <html xmlns:epub="http://www.idpf.org/2007/ops" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004/12/omml" lang="en">
-      <head> <meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/> <style></style> <style></style></head>
-        <body lang="EN-US" link="blue" vlink="#954F72">
-               <div class="WordSection1">
-                  <p> </p>
-               </div>
-               <p class="section-break">
-                  <br clear="all" class="section"/>
-               </p>
-               <div class="WordSection2">
-                  <p class="page-break">
-                     <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-                  </p>
-                  <div id="_" class="TOC">
-                     <p class="zzContents">Contents</p>
-                  </div>
-              <p class="page-break">
-                <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-              </p>
-                  <div id="fwd">
-                     <h1 class="ForewordTitle">Foreword</h1>
-                     <div id="figureA-1" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div id="note1" class="figure">
-                           <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                           <p class="FigureTitle" style="text-align:center;">a)  Subfigure 1</p>
-                        </div>
-                        <div id="note2" class="figure">
-                           <img src="rice_images/rice_image1.png" height="20" width="auto"/>
-                           <p class="FigureTitle" style="text-align:center;">b)  Subfigure 2</p>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Figure 1 — Overall title</p>
-                     </div>
-                     <div id="figureA-2" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div id="note3" class="figure">
-                           <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                           <p class="FigureTitle" style="text-align:center;">a)  Subfigure 1</p>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Overall title</p>
-                     </div>
-                     <div id="figureA-3" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div id="note4" class="figure">
-                           <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                           <p class="FigureTitle" style="text-align:center;">Subfigure 1</p>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Figure 2 — Overall title</p>
-                     </div>
-                  </div>
-                  <p> </p>
-               </div>
-               <p class="section-break">
-                  <br clear="all" class="section"/>
-               </p>
-               <div class="WordSection3"/>
-               <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-               <div class="colophon"/>
-            </body>
-         </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
       .to be_xml_equivalent_to presxml
     FileUtils.rm_rf "spec/assets/odf1.emf"
-    expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
-      .convert("test", pres_output, true)
-      .gsub(/['"][^'".]+\.(gif|xml)['"]/, "'_.\\1'")
-      .gsub(/mso-bookmark:_Ref\d+/, "mso-bookmark:_Ref")))
-      .to be_xml_equivalent_to word
   end
 
   it "processes tabular subfigures" do
@@ -413,108 +349,12 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    word = <<~OUTPUT
-      <html xmlns:epub="http://www.idpf.org/2007/ops" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns:m="http://schemas.microsoft.com/office/2004/12/omml" lang="en">
-      <head> <meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/> <style></style> <style></style></head>
-        <body lang="EN-US" link="blue" vlink="#954F72">
-               <div class="WordSection1">
-                  <p> </p>
-               </div>
-               <p class="section-break">
-                  <br clear="all" class="section"/>
-               </p>
-               <div class="WordSection2">
-                  <p class="page-break">
-                     <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-                  </p>
-                  <div id="_" class="TOC">
-                     <p class="zzContents">Contents</p>
-                  </div>
-              <p class="page-break">
-                <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-              </p>
-                  <div id="fwd">
-                     <h1 class="ForewordTitle">Foreword</h1>
-                     <div id="figureA-1" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div align="center" class="table_container">
-                           <table id="T" class="MsoISOTable" style="mso-table-anchor-horizontal:column;mso-table-overlap:never;border-spacing:0;border-width:1px;">
-                              <tbody>
-                                 <tr>
-                                    <td style="border-top:solid windowtext 1.5pt;mso-border-top-alt:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:auto;">
-                                       <div id="note1" class="figure">
-                                          <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                                          <p class="FigureTitle" style="text-align:center;">a)  Subfigure 1</p>
-                                       </div>
-                                    </td>
-                                    <td style="border-top:solid windowtext 1.5pt;mso-border-top-alt:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:auto;">
-                                       <div id="note2" class="figure">
-                                          <img src="rice_images/rice_image1.png" height="20" width="auto"/>
-                                          <p class="FigureTitle" style="text-align:center;">b)  Subfigure 2</p>
-                                       </div>
-                                    </td>
-                                 </tr>
-                              </tbody>
-                           </table>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Figure 1 — Overall title</p>
-                     </div>
-                     <div id="figureA-2" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div align="center" class="table_container">
-                           <table id="T1" class="MsoISOTable" style="mso-table-anchor-horizontal:column;mso-table-overlap:never;border-spacing:0;border-width:1px;">
-                              <tbody>
-                                 <tr>
-                                    <td style="border-top:solid windowtext 1.5pt;mso-border-top-alt:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:auto;">
-                                       <div id="note3" class="figure">
-                                          <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                                          <p class="FigureTitle" style="text-align:center;">a)  Subfigure 1</p>
-                                       </div>
-                                    </td>
-                                 </tr>
-                              </tbody>
-                           </table>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Overall title</p>
-                     </div>
-                     <div id="figureA-3" class="figure" style="page-break-after: avoid;page-break-inside: avoid;">
-                        <div align="center" class="table_container">
-                           <table id="T2" class="MsoISOTable" style="mso-table-anchor-horizontal:column;mso-table-overlap:never;border-spacing:0;border-width:1px;">
-                              <tbody>
-                                 <tr>
-                                    <td style="border-top:solid windowtext 1.5pt;mso-border-top-alt:solid windowtext 1.5pt;border-bottom:solid windowtext 1.5pt;mso-border-bottom-alt:solid windowtext 1.5pt;page-break-after:auto;">
-                                       <div id="note4" class="figure">
-                                          <img src="rice_images/rice_image1.png" height="20" alt="alttext" title="titletxt" width="30"/>
-                                          <p class="FigureTitle" style="text-align:center;">Subfigure 1</p>
-                                       </div>
-                                    </td>
-                                 </tr>
-                              </tbody>
-                           </table>
-                        </div>
-                        <p class="FigureTitle" style="text-align:center;">Figure 2 — Overall title</p>
-                     </div>
-                  </div>
-                  <p> </p>
-               </div>
-               <p class="section-break">
-                  <br clear="all" class="section"/>
-               </p>
-               <div class="WordSection3"/>
-               <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-               <div class="colophon"/>
-            </body>
-         </html>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
       .to be_xml_equivalent_to presxml
     FileUtils.rm_rf "spec/assets/odf1.emf"
-    expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
-      .convert("test", pres_output, true)
-      .gsub(/['"][^'".]+\.(gif|xml)['"]/, "'_.\\1'")
-      .gsub(/mso-bookmark:_Ref\d+/, "mso-bookmark:_Ref")))
-      .to be_xml_equivalent_to word
   end
 
   it "processes units statements in figures" do
@@ -630,55 +470,11 @@ RSpec.describe IsoDoc do
          </sections>
       </iso-standard>
     OUTPUT
-    word = <<~OUTPUT
-        <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p> </p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection2">
-              <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-      <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-            <p> </p>
-          </div>
-          <p class="section-break">
-            <br clear="all" class="section"/>
-          </p>
-          <div class="WordSection3">
-            <div id="widgets">
-              <h1>1<span style="mso-tab-count:1">  </span>Widgets</h1>
-              <div align="right">
-                <b>Units in mm</b>
-              </div>
-              <div align="right">
-                <b>Other units in sec</b>
-              </div>
-              <div id="N" class="figure">
-                <img src="rice_images/rice_image1.png"/>
-                <div id="A" class="Note"><p class="Note"><span class="note_label">NOTE  1<span style="mso-tab-count:1">  </span></span></p>Note 1</div>
-                <div id="C" class="Note"><p class="Note"><span class="note_label">NOTE  2<span style="mso-tab-count:1">  </span></span></p>Note 2</div>
-                <p class="FigureTitle" style="text-align:center;">Figure 1 &#x2014; Figure 1</p>
-              </div>
-            </div>
-          </div>
-          <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-          <div class="colophon"/>
-        </body>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, true)
-    expect(strip_guid(Nokogiri::HTML(output).at("//body").to_xhtml))
-      .to be_html4_equivalent_to word
   end
 
   it "processes figures" do

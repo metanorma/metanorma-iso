@@ -27,6 +27,7 @@ module Metanorma
       autoload :ColophonRenderer, "metanorma/iso/docx/colophon_renderer"
       autoload :CommentRenderer, "metanorma/iso/docx/comment_renderer"
       autoload :Context, "metanorma/iso/docx/context"
+      autoload :Converter, "metanorma/iso/docx/converter"
       autoload :Counter, "metanorma/iso/docx/context"
       autoload :CorePropertiesBuilder, "metanorma/iso/docx/core_properties_builder"
       autoload :CoverRenderer, "metanorma/iso/docx/cover_renderer"

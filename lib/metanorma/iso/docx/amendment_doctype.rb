@@ -25,7 +25,13 @@ module Metanorma
         end
 
         def attribute?(object, name)
-          !object.nil? && object.class.attributes.key?(name)
+          return false if object.nil?
+
+          if object.is_a?(Lutaml::Model::Serializable)
+            object.class.attributes.key?(name)
+          else
+            object.class.method_defined?(name)
+          end
         end
       end
     end

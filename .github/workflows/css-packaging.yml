@@ -13,6 +13,8 @@ jobs:
   css-packaging:
     name: CSS packaging on Ruby ${{ matrix.ruby }} ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    env:
+      BUNDLE_GEMFILE: .github/Gemfile.css
     strategy:
       fail-fast: false
       matrix:

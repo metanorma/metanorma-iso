@@ -57,8 +57,8 @@ module Metanorma
         # date, one-paragraph title, then the stage badge.
         def render_early_stage(bibdata, doc)
           [doc_number(bibdata), early_project_identifier(bibdata),
-           early_committee(bibdata), edition_text(bibdata),
-           date_text(bibdata)].each do |line|
+           early_committee(bibdata), secretariat_line(bibdata),
+           edition_text(bibdata), date_text(bibdata)].each do |line|
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
@@ -264,10 +264,12 @@ module Metanorma
         end
 
         def draft_date(bib)
-          dates = Array(bib.date)
-          date = dates.find { |d| d.type == "updated" } || dates.find { |d| d.type == "published" }
-          value = date && (date.at || date.from)
-          value.nil? || value.to_s.empty? ? nil : value.to_s
+          # An empty updated date must not mask a usable publication date.
+          dates = Array(bib.date).select { |d| !(d.at || d.from).to_s.empty? }
+          date = dates.find { |d| d.type == "updated" } || dates.find { |d| d.type == "published" } || dates.first
+          return nil unless date
+
+          (date.at || date.from).to_s
         end
 
         def date_text(bib)

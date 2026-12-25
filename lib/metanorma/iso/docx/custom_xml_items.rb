@@ -106,7 +106,7 @@ module Metanorma
         end
 
         def xml_payload(&)
-          Lutaml::Xml::Builder::Base.build(engine: :nokogiri, &).to_xml
+          Lutaml::Xml::Builder::Base.build(&).to_xml
         end
 
         def item_props(namespaces)

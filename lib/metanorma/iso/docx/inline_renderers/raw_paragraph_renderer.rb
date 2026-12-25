@@ -39,7 +39,7 @@ module Metanorma
           # content is the inner XML of a <p>; without wrapping, the parser
           # sees multiple root elements and silently drops them.
           def wrap_for_parse(content)
-            "<p xmlns=\"https://www.metanorma.org/ns/iso\">#{content}</p>"
+            "<p xmlns=\"https://www.metanorma.org/ns/standoc\">#{content}</p>"
           end
         end
       end

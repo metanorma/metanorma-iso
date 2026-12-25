@@ -60,7 +60,7 @@ module IsoDoc
         part or return ""
         suffix = to_xml(part.children)
         if titlenums[:part] &&
-            t = title_part_prefix(titlenums[:part].document.root, "part", lang)
+            t = title_part_prefix(part.document.root, "part", lang)
           i = IsoDoc::I18n.new(lang, ::Metanorma::Utils.default_script(lang))
           suffix = i.l10n("<esc>#{t}</esc>: <esc>#{suffix}</esc>")
         end
