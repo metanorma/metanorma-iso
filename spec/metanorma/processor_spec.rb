@@ -222,7 +222,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
     after { FileUtils.remove_entry(dir) }
 
-    it "keeps :doc on the proven isodoc MHTML chain, without the experimental marker" do
+    it "renders :doc as MHTML through the uniword adapter" do
       out = File.join(dir, "out.doc")
       expect do
         processor.output(nil, File.join(dir, "in.xml"), out, :doc)
@@ -230,7 +230,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
       content = File.binread(out)
       expect(content).to include("MIME-Version"),
-        ":doc must produce the ISO-proven MHTML output, got: #{content.bytes[0, 16].inspect}"
+        ":doc must produce MHTML output, got: #{content.bytes[0, 16].inspect}"
     end
 
     describe ":docx output" do

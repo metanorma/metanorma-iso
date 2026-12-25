@@ -3,11 +3,6 @@ require "pubid"
 module IsoDoc
   module Iso
     class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
-      def xref_init(lang, script, _klass, labels, options)
-        html = WordConvert.new(language: @lang, script: @script)
-        @xrefs = Xref.new(lang, script, html, labels, options)
-      end
-
       def eref_delim(delim, type)
         if delim == ";" then ";"
         else type == "list" ? " " : delim

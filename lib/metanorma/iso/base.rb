@@ -1,5 +1,4 @@
 require "date"
-require "nokogiri"
 require "json"
 require "pathname"
 require "open-uri"
@@ -30,7 +29,12 @@ module Metanorma
       end
 
       def doc_converter(node)
-        IsoDoc::Iso::WordConvert.new(doc_extract_attributes(node))
+        template = node.attr("iso-word-template")
+        stage = node.attr("status") || node.attr("docstage") || "60"
+        stage = stage.to_s.strip.split(".").first.to_s.strip
+        template = :simple if template == "simple" ||
+          (template != "dis" && /\A[0-3]\d\z/.match?(stage))
+        IsoDoc::Iso::Docx::Adapter.new(template: template || :dis)
       end
 
       def doc_extract_attributes(node)
@@ -102,7 +106,7 @@ module Metanorma
         html_converter(node).convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.html")
         doc_converter(node).convert("#{@filename}.presentation.xml",
-                                    nil, false, "#{@filename}.doc")
+                                    "#{@filename}.doc")
         pdf_converter(node)&.convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.pdf")
         # sts_converter(node)&.convert(@filename + ".xml")
