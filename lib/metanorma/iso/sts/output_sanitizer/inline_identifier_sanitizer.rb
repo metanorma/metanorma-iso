@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "moxml"
+
 module Metanorma
   module Iso
     module Sts
@@ -18,8 +20,8 @@ module Metanorma
           CONTENT_TYPE = "identifier"
 
           class << self
-            # @param doc [Nokogiri::XML::Document] the parsed STS document.
-            # @return [Nokogiri::XML::Document] the same document.
+            # @param doc [Moxml::Document] the parsed STS document.
+            # @return [Moxml::Document] the same document.
             def apply(doc)
               doc.xpath("//p/identifier").each do |identifier|
                 identifier.replace(named_content_for(identifier))
@@ -31,7 +33,7 @@ module Metanorma
 
             def named_content_for(identifier)
               doc = identifier.document
-              node = Nokogiri::XML::Node.new("named-content", doc)
+              node = doc.create_element("named-content")
               node["content-type"] = CONTENT_TYPE
               identifier.children.each { |child| node << child }
               node

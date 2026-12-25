@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "moxml"
+
 module Metanorma
   module Iso
     module Sts
@@ -30,8 +32,8 @@ module Metanorma
           ].freeze
 
           class << self
-            # @param doc [Nokogiri::XML::Document] the parsed STS document.
-            # @return [Nokogiri::XML::Document] the same document.
+            # @param doc [Moxml::Document] the parsed STS document.
+            # @return [Moxml::Document] the same document.
             def apply(doc)
               doc.xpath("//std-meta").each do |std_meta|
                 migrate_leaked_elements(std_meta)
@@ -58,18 +60,17 @@ module Metanorma
             # custom-meta-group is the final position of the std-meta
             # sequence, so a created group is appended, never inserted.
             def create_custom_meta_group(std_meta)
-              group = Nokogiri::XML::Node.new("custom-meta-group",
-                                              std_meta.document)
+              group = std_meta.document.create_element("custom-meta-group")
               std_meta << group
               group
             end
 
             def custom_meta_for(element)
               doc = element.document
-              meta = Nokogiri::XML::Node.new("custom-meta", doc)
-              name = Nokogiri::XML::Node.new("meta-name", doc)
+              meta = doc.create_element("custom-meta")
+              name = doc.create_element("meta-name")
               name.content = element.name
-              value = Nokogiri::XML::Node.new("meta-value", doc)
+              value = doc.create_element("meta-value")
               value.content = element.text.strip
               meta << name
               meta << value

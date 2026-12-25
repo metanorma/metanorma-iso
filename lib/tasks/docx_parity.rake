@@ -25,6 +25,7 @@ task "docx:parity" do
       unless output
         require "metanorma-iso"
         require "isodoc/iso/docx"
+        require "moxml"
         source = File.expand_path(entry.fetch("source"))
         format = entry.fetch("format", "docx")
         raise ArgumentError, "format must be doc or docx" unless formats.include?(format)

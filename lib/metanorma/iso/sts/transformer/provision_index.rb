@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "nokogiri"
+require "moxml"
 
 module Metanorma
   module Iso
@@ -14,7 +14,7 @@ module Metanorma
         # +anchor+ identifies the requirement on both the semantic and the
         # presentation tree.
         #
-        # The scan is a streaming Nokogiri::XML::Reader pass: it never
+        # The scan is a streaming Moxml::Reader pass: it never
         # builds a DOM of the (multi-megabyte) presentation file, and it
         # retains only the provision <table> fragments, parsed as typed
         # TableBlocks. Keyed by requirement anchor; RequirementTransformer
@@ -59,22 +59,21 @@ module Metanorma
               capture_anchor = nil
               capture_depth = 0
 
-              reader = Nokogiri::XML::Reader(xml)
-              reader.each do |node|
-                type = node.node_type
-                if type == Nokogiri::XML::Reader::TYPE_ELEMENT
-                  name = node.local_name
+              reader = Moxml::Reader.new(xml)
+              while reader.read
+                if reader.element?
+                  name = reader.name
                   if REQ_ELEMENTS.include?(name)
-                    anchor = node.attribute("anchor")
+                    anchor = reader["anchor"]
                     anchor_stack.push(anchor) if anchor && !anchor.empty?
                   elsif name == "fmt-provision"
                     capture_anchor = current_anchor(anchor_stack)
-                    capture_depth = node.depth
-                    table = parse_provision_table(node.outer_xml)
+                    capture_depth = reader.node_depth
+                    table = parse_provision_table(reader.outer_xml)
                     tables[capture_anchor] = table if capture_anchor && table
                   end
-                elsif type == Nokogiri::XML::Reader::TYPE_END_ELEMENT
-                  name = node.local_name
+                elsif reader.end_element?
+                  name = reader.name
                   anchor_stack.pop if REQ_ELEMENTS.include?(name)
                   capture_anchor = nil if name == "fmt-provision"
                 end

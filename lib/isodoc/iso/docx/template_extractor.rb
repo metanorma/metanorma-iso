@@ -1,6 +1,6 @@
 # frozen_string: true
 
-require "nokogiri"
+require "moxml"
 require "yaml"
 require "fileutils"
 require "digest"
@@ -71,7 +71,7 @@ module IsoDoc
         end
 
         def read_xml(path)
-          Nokogiri::XML(File.read(path)) { |config| config.noblanks }
+          Moxml.new.parse(File.read(path), noblanks: true)
         end
 
         def sha256_of(path)

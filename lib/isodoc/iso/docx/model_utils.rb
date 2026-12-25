@@ -185,6 +185,8 @@ module IsoDoc
           tmp.binmode
           tmp.write(data)
           tmp.close
+          # Ruby deletes the file once nothing refers to the Tempfile
+          (@image_tempfiles ||= []) << tmp
           tmp.path
         end
 
