@@ -81,8 +81,10 @@ RSpec.describe Metanorma::Iso::Converter do
 
   def expect_rendered_collection(dir)
     expect_member_outputs(dir)
-    # B6 removed the combined Word renderer. Released core still calls it.
-    if defined?(Metanorma::Collection::Renderer::COLLECTION_DOC_UNAVAILABLE)
+    # Core removed the combined Word renderer (warn_no_collection_word);
+    # older cores still call it.
+    if Metanorma::Collection::Renderer.method_defined?(:warn_no_collection_word) ||
+       defined?(Metanorma::Collection::Renderer::COLLECTION_DOC_UNAVAILABLE)
       expect(File).to exist("#{dir}/collection.presentation.xml")
       expect(Dir["#{dir}/collection.doc*"]).to be_empty
     else
@@ -142,7 +144,7 @@ RSpec.describe Metanorma::Iso::Converter do
       end
     end
 
-    let(:word) { instance_spy(IsoDoc::Iso::Docx::Converter) }
+    let(:word) { instance_spy(Metanorma::Iso::Docx::Converter) }
     let(:converter) { flavor.new("iso", {}) }
 
     before do
