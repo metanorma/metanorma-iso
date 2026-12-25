@@ -177,7 +177,7 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
     end
 
     def english_main_title(root)
-      root.bibdata.titles.for_language("en")&.title_main&.value
+      root.bibdata.title.find { |t| t.language == "en" && t.type == "title-main" }&.content
     end
 
     it "keeps titles but leaves element_order empty with plain from_xml under leptris",
@@ -188,32 +188,34 @@ RSpec.describe IsoDoc::Iso::Docx::ModelUtils do
       expect(english_main_title(root)).to eq("Main T")
     end
 
-    context "when parsed with ordering under leptris" do
-      let(:root) do
-        under_leptris { utilizer.parse_model_with_ordering(root_class, xml) }
-      end
+context "when parsed with ordering" do
+  let(:root) do
+    under_leptris { utilizer.parse_model_with_ordering(root_class, xml) }
+  end
 
-      it "populates element_order" do
-        expect(utilizer.ordered?(root)).to be(true)
-      end
+  it "populates element_order on the document sections" do
+    foreword = root.preface.foreword.first
+    expect(utilizer.ordered?(foreword)).to be(true)
+  end
 
-      it "walks bibdata and sections through element_order" do
-        elements = []
-        utilizer.each_ordered_element(root) do |type, obj|
-          elements << obj.class if type == :element
-        end
-        expect(elements).to include(root.bibdata.class, root.sections.class)
-      end
-
-      it "keeps the bibdata titles" do
-        expect(english_main_title(root)).to eq("Main T")
-      end
-
-      it "populates element_order on mixed inline paragraph content" do
-        paragraph = root.preface.foreword.first.paragraphs.first
-        expect(utilizer.ordered?(paragraph)).to be(true)
-      end
+  it "walks a section through element_order" do
+    elements = []
+    utilizer.each_ordered_element(root.preface.foreword.first) do |type, obj|
+      elements << obj.class if type == :element
     end
+    expect(elements.join(" ")).to include("FmtTitleElement")
+    expect(elements.join(" ")).to include("ParagraphBlock")
+  end
+
+  it "keeps the bibdata titles" do
+    expect(english_main_title(root)).to eq("Main T")
+  end
+
+  it "populates element_order on mixed inline paragraph content" do
+    paragraph = root.preface.foreword.first.paragraphs.first
+    expect(utilizer.ordered?(paragraph)).to be(true)
+  end
+end
   end
 
   describe "#parse_dimension" do

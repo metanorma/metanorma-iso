@@ -9,10 +9,10 @@ RSpec.describe Metanorma::Iso::Document::Metadata::TitleCollection do
   end
 end
 
-RSpec.describe Metanorma::Iso::Document::Metadata::IsoLocalizedTitle do
+RSpec.describe "ISO document titles" do
   let(:xml) do
     <<~XML
-      <metanorma xmlns="https://www.metanorma.org/ns/iso">
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc">
         <bibdata>
           <title language="en" type="title-main">Widgets</title>
           <title language="en" type="title-complementary">Where to start</title>
@@ -20,9 +20,12 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoLocalizedTitle do
       </metanorma>
     XML
   end
-  let(:title) { Metanorma::Iso::Document::Root.from_xml(xml).bibdata.title_for("en") }
+  let(:bibdata) { Metanorma::Iso::Document::Root.from_xml(xml).bibdata }
 
-  it "joins the complementary title to the main title" do
-    expect(title.to_s).to eq("Widgets — Where to start")
+  it "keeps the title components as Relaton titles" do
+    expect(bibdata).to be_a(Relaton::Iso::ItemData)
+    expect(bibdata.title.map { |title| [title.type, title.language, title.content] }).to eq(
+      [["title-main", "en", "Widgets"], ["title-complementary", "en", "Where to start"]],
+    )
   end
 end

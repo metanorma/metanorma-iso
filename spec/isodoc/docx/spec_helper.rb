@@ -39,13 +39,7 @@ end
 # earlier example happened to flip the engine; nokogiri is deterministic.
 # Mirrors ModelUtils#parse_model_with_ordering in lib code.
 def parse_model_with_ordering(model_class, xml)
-  if defined?(Lutaml::Model::AdapterScope)
-    Lutaml::Model::AdapterScope.with(xml: :nokogiri) do
-      model_class.from_xml(xml)
-    end
-  else
-    model_class.from_xml(xml)
-  end
+  model_class.from_xml(xml)
 end
 
 def parse_iso_document(xml)
@@ -54,9 +48,9 @@ end
 
 def minimal_iso_xml(body = "")
   <<~XML
-    <iso-standard xmlns="https://www.metanorma.org/ns/iso">
+    <metanorma xmlns="https://www.metanorma.org/ns/standoc">
       #{body}
-    </iso-standard>
+    </metanorma>
   XML
 end
 
@@ -66,7 +60,7 @@ ADAPTER_CACHE = {}
 
 # The lutaml-model XML adapter every docx example parses under; see the
 # RSpec.configure block for why the pin is required.
-SPEC_XML_ADAPTER = :nokogiri
+SPEC_XML_ADAPTER = :leptris
 
 def build_adapter(**opts)
   key = opts.hash

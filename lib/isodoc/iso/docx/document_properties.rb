@@ -126,16 +126,8 @@ module IsoDoc
         end
 
         def project_id
-          ext = @bib&.ext if @bib&.class&.attributes&.key?(:ext)
-          return nil unless ext
-
-          if ext.class.attributes.key?(:proj_id)
-            pid = ext.proj_id
-            return pid.to_i if pid
-          end
-
-          project_id_attr = extract_ext_attribute(:projid) || extract_ext_attribute(:proj_id)
-          project_id_attr&.to_i
+          number = @bib&.ext&.structuredidentifier&.project_number&.content
+          number&.to_i
         end
 
         def release_version
@@ -146,12 +138,9 @@ module IsoDoc
         end
 
         def ident_originator
-          contributors = Array(@bib&.copyright).flat_map do |c|
-            c.owner if c.class.attributes.key?(:owner)
-          end
-          org = contributors&.first
-          org_name = org&.name if org&.class&.attributes&.key?(:name)
-          Array(org_name).first&.content || "ISO"
+          owner = Array(@bib&.copyright).first&.owner&.first
+          name = owner&.organization&.name&.first&.content
+          name.nil? || name.empty? ? "ISO" : name
         end
 
         def ident_doc_type
@@ -162,15 +151,11 @@ module IsoDoc
         end
 
         def ident_doc_number
-          @bib&.docnumber&.to_i if @bib&.class&.attributes&.key?(:docnumber)
+          @bib&.docnumber&.to_i
         end
 
         def ident_part_number
-          identifiers = Array(@bib&.doc_identifier)
-          primary = identifiers.find { |d| d.primary.to_s == "true" } || identifiers.first
-          return nil unless primary
-
-          value = primary.value
+          value = primary_identifier_content
           return nil unless value
 
           match = value.match(/(\d+):(\d+)/) || value.match(/-(\d+)\s/)
@@ -178,35 +163,30 @@ module IsoDoc
         end
 
         def ident_edition
-          edition = @bib&.edition if @bib&.class&.attributes&.key?(:edition)
+          edition = @bib&.edition
           return nil unless edition
-          edition_val = edition.is_a?(Array) ? edition.first : edition
-          return nil unless edition_val
-          extract_value(edition_val).to_s.to_i
+
+          number = edition.number
+          return number.to_i if number && !number.to_s.empty?
+
+          edition.content.to_s.to_i
         end
 
         def ident_version
-          version = @bib&.version if @bib&.class&.attributes&.key?(:version)
+          version = Array(@bib&.version).first
           return 1 unless version
-          version = version.first if version.is_a?(Array)
-          return 1 unless version
-          v = extract_value(version)
-          v = Array(v).first.to_s if v.is_a?(Array)
-          v.to_i > 0 ? v.to_i : 1
+
+          value = version.content.to_s
+          value.to_i > 0 ? value.to_i : 1
         end
 
         def content_language
-          langs = Array(@bib&.language) if @bib&.class&.attributes&.key?(:language)
-          lang = langs&.find { |l| l.respond_to?(:current) && l.current.to_s == "true" } || langs&.first
-          lang ? extract_value(lang) : "en"
+          lang = Array(@bib&.language).first
+          lang.nil? || lang.to_s.empty? ? "en" : lang.to_s
         end
 
         def doc_ref
-          identifiers = Array(@bib&.doc_identifier)
-          primary = identifiers.find { |d| d.primary.to_s == "true" } || identifiers.first
-          return nil unless primary
-
-          value = primary.value
+          value = primary_identifier_content
           return nil unless value
 
           lang = content_language
@@ -214,29 +194,30 @@ module IsoDoc
         end
 
         def comm_ref
-          eg = extract_editorial_group
-          return nil unless eg
+          parts = Array(@bib&.contributor).filter_map do |contributor|
+            next unless committee_contributor?(contributor)
 
-          parts = []
-          [:committee, :subcommittee, :workgroup].each do |key|
-            next unless eg.class.attributes.key?(key)
-            sub = eg.public_send(key)
-            next unless sub
-
-            sub_ids = Array(sub.identifier) if sub.class.attributes.key?(:identifier)
-            if sub_ids && !sub_ids.empty?
-              full = sub_ids.find { |i| i.type == "full" }
-              parts << (full&.value || sub_ids.first&.value)
+            Array(contributor.organization&.subdivision).filter_map do |sub|
+              committee_identifier(sub)
             end
-          end
+          end.flatten
           parts.empty? ? nil : parts.join("/")
         end
 
         def secretariat
-          eg = extract_editorial_group
-          return nil unless eg
+          Array(@bib&.contributor).each do |contributor|
+            next unless Array(contributor.role).any? do |role|
+              Array(role.description).map(&:content).include?("secretariat")
+            end
 
-          eg.secretariat if eg.class.attributes.key?(:secretariat)
+            Array(contributor.organization&.subdivision).each do |sub|
+              next unless sub.type.to_s.casecmp("secretariat").zero?
+
+              name = Array(sub.name).map(&:content).join
+              return name unless name.empty?
+            end
+          end
+          nil
         end
 
         def copyright_statement
@@ -244,50 +225,43 @@ module IsoDoc
         end
 
         def copyright_year
-          copyrights = Array(@bib&.copyright) if @bib&.class&.attributes&.key?(:copyright)
-          return nil unless copyrights&.first
+          copyright = Array(@bib&.copyright).first
+          return nil unless copyright
 
-          from = copyrights.first.from if copyrights.first.class.attributes.key?(:from)
-          return nil unless from
-          extract_value(from)
+          from = copyright.from
+          from.nil? || from.to_s.empty? ? nil : from.to_s
         end
 
         def copyright_holder
-          copyrights = Array(@bib&.copyright) if @bib&.class&.attributes&.key?(:copyright)
-          return nil unless copyrights&.first
+          copyright = Array(@bib&.copyright).first
+          return nil unless copyright
 
-          owner = copyrights.first.owner if copyrights.first.class.attributes.key?(:owner)
-          org = Array(owner).first
-          return nil unless org
-
-          names = org.name if org.class.attributes.key?(:name)
-          Array(names).first&.content || "ISO"
+          name = copyright.owner&.first&.organization&.name&.first&.content
+          name.nil? || name.empty? ? "ISO" : name
         end
 
         def self_uri
-          uris = Array(@bib&.uri) if @bib&.class&.attributes&.key?(:uri)
-          uri = uris&.first
-          uri ? extract_value(uri) : nil
+          uri = Array(@bib&.source).first
+          uri&.content
         end
 
         # ── Helpers ──
 
-        # Extract a plain string value from a model node that may use
-        # :content, :value, or :text as its text attribute.
-        def extract_value(node)
-          return nil unless node
-          return node if node.is_a?(String)
+        def primary_identifier_content
+          identifiers = Array(@bib&.docidentifier)
+          primary = identifiers.find(&:primary) || identifiers.first
+          primary&.content
+        end
 
-          [:content, :value, :text].each do |attr|
-            next unless node.is_a?(Lutaml::Model::Serializable)
-            next unless node.class.attributes.key?(attr)
-
-            val = node.public_send(attr)
-            return val.to_s if val.is_a?(String)
-            return Array(val).first.to_s if val.is_a?(Array) && !val.empty?
+        def committee_contributor?(contributor)
+          Array(contributor.role).any? do |role|
+            Array(role.description).map(&:content).include?("committee")
           end
+        end
 
-          node.to_s
+        def committee_identifier(subdivision)
+          identifiers = Array(subdivision.identifier)
+          (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
         end
 
         def doctype_abbreviations
@@ -309,119 +283,20 @@ module IsoDoc
         end
 
         def en_title(type)
-          return nil unless @bib&.class&.attributes&.key?(:title)
-
-          titles = Array(@bib.title)
-          t = titles.find { |title| title_type(title) == type && title_language(title) == "en" }
-          t ||= titles.find { |title| title_type(title) == type }
-          return nil unless t
-
-          extract_title_value(t)
-        end
-
-        def title_type(title)
-          if title.class.attributes.key?(:_type)
-            title._type
-          elsif title.class.attributes.key?(:type)
-            title.type
-          end
-        end
-
-        def title_language(title)
-          if title.class.attributes.key?(:language)
-            title.language
-          elsif title.class.attributes.key?(:lang)
-            title.lang
-          end
-        end
-
-        def extract_title_value(title)
-          if title.class.attributes.key?(:content)
-            title.content
-          elsif title.class.attributes.key?(:value)
-            title.value
-          else
-            collect_text(title)
-          end
+          titles = Array(@bib&.title)
+          title = titles.find { |t| t.type == type && t.language == "en" } ||
+            titles.find { |t| t.type == type }
+          title&.content
         end
 
         def extract_stage
-          return nil unless @bib
-
-          status = @bib.status if @bib.class.attributes.key?(:status)
-          return nil unless status
-
-          stage = status.stage if status.class.attributes.key?(:stage)
-          return nil unless stage
-
-          stage = stage.first if stage.is_a?(Array)
-          return nil unless stage
-
-          if stage.is_a?(String)
-            stage.to_i
-          else
-            extract_value(stage).to_s.to_i
-          end
+          stage = @bib&.status&.stage&.content.to_s.strip
+          stage.empty? ? nil : stage.to_i
         end
 
         def extract_doctype
-          return nil unless @bib
-
-          if @bib.class.attributes.key?(:doctype)
-            dt = @bib.doctype
-            dt = dt.first if dt.is_a?(Array)
-            dt ? extract_value(dt) : nil
-          elsif @bib.class.attributes.key?(:ext)
-            ext = @bib.ext
-            return nil unless ext && ext.class.attributes.key?(:doctype_element)
-
-            doctypes = Array(ext.doctype_element)
-            dt = doctypes.find { |d| d.language == "en" } || doctypes.first
-            value = dt&.value
-            value unless value.to_s.strip.empty?
-          end
-        end
-
-        def extract_editorial_group
-          return nil unless @bib
-
-          if @bib.class.attributes.key?(:editorialgroup)
-            @bib.editorialgroup
-          elsif @bib.class.attributes.key?(:ext)
-            ext = @bib.ext
-            ext.editorialgroup if ext&.class&.attributes&.key?(:editorialgroup)
-          end
-        end
-
-        def extract_ext_attribute(attr_name)
-          return nil unless @bib&.class&.attributes&.key?(:ext)
-          ext = @bib.ext
-          return nil unless ext
-
-          return nil unless ext.class.attributes.key?(attr_name)
-          val = ext.public_send(attr_name)
-          return nil unless val
-          return val if val.is_a?(String)
-          val = val.first if val.is_a?(Array)
-          return nil unless val
-          extract_value(val)
-        end
-
-        def collect_text(node)
-          return node.to_s if node.is_a?(String)
-          return "" unless node
-          return node.content if node.class.attributes.key?(:content) && node.content.is_a?(String)
-
-          texts = []
-          [:text, :content, :content_text].each do |attr|
-            next unless node.class.attributes.key?(attr)
-            val = node.public_send(attr)
-            case val
-            when Array then texts.concat(val.grep(String))
-            when String then texts << val
-            end
-          end
-          texts.compact.join
+          doctype = @bib&.ext&.doctype&.content.to_s.strip
+          doctype.empty? ? nil : doctype
         end
       end
     end

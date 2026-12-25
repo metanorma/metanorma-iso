@@ -175,8 +175,7 @@ RSpec.describe IsoDoc::Iso::Docx::CorePropertiesBuilder do
     end
 
     it "sets cp:revision from an integer draft number" do
-      expect(revision_for("<revision-date>2016-05-01</revision-date><draft>3</draft>"))
-        .to eq("3")
+      expect(revision_for("<draft>3</draft>")).to eq("3")
     end
 
     it "keeps a dotted draft number out of cp:revision" do

@@ -120,12 +120,11 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
       expect(texts).to include("2nd edition")
     end
 
-    def localized_edition_cover(language, edition, unlocalized: 2)
+    def localized_edition_cover(language, edition)
       xml = minimal_iso_xml(<<~INNER)
         <bibdata type="standard">
           <language>#{language}</language>
-          #{%(<edition language="">#{unlocalized}</edition>) if unlocalized}
-          <edition language="#{language}">#{edition}</edition>
+          <edition>#{edition}</edition>
         </bibdata>
         <sections/>
       INNER
@@ -137,8 +136,7 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
     end
 
     it "formats a numeric English edition as an ordinal" do
-      expect(localized_edition_cover("en", "2", unlocalized: nil))
-        .to include("2nd edition")
+      expect(localized_edition_cover("en", "2")).to include("2nd edition")
     end
 
     it "preserves capitalization of nouns in German edition labels" do
@@ -151,18 +149,22 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
         .to include("Second Edition")
     end
 
-    it "renders committee reference from ext model" do
+    it "renders the committee chain from the committee contributor" do
       xml = minimal_iso_xml(<<~INNER)
         <bibdata type="standard">
           <title language="en" type="title-main">Test</title>
           <docidentifier type="ISO">ISO 1234</docidentifier>
-          <ext>
-            <editorial-group>
-              <technical-committee type="full">TC 34</technical-committee>
-              <subcommittee type="full">SC 4</subcommittee>
-              <workgroup type="full">WG 3</workgroup>
-            </editorial-group>
-          </ext>
+          <status><stage>60</stage></status>
+          <contributor>
+            <role type="author"><description>committee</description></role>
+            <organization>
+              <name>ISO</name>
+              <subdivision type="technical-committee" subtype="TC">
+                <name>TC 34</name>
+                <identifier type="full">TC 34/SC 4/WG 3</identifier>
+              </subdivision>
+            </organization>
+          </contributor>
           <copyright><from>2024</from><owner><organization>
             <name>ISO</name>
           </organization></owner></copyright>
@@ -229,18 +231,20 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
             <docidentifier type="iso-tc">17301</docidentifier>
             <docnumber>17301</docnumber>
             <date type="updated"><on>2016-05-01</on></date>
-            <edition language="">2</edition>
-            <edition language="en">second edition</edition>
+            <edition>second edition</edition>
             <version>2016-05-01</version>
             <language>#{language}</language>
             <status><stage>#{stage}</stage></status>
-            <ext>
-              <editorial-group>
-                <technical-committee type="full">TC 34</technical-committee>
-                <subcommittee type="full">SC 4</subcommittee>
-                <workgroup type="full">WG 3</workgroup>
-              </editorial-group>
-            </ext>
+            <contributor>
+              <role type="author"><description>committee</description></role>
+              <organization>
+                <name>ISO</name>
+                <subdivision type="technical-committee" subtype="TC">
+                  <name>TC 34</name>
+                  <identifier type="full">TC 34/SC 4/WG 3</identifier>
+                </subdivision>
+              </organization>
+            </contributor>
           </bibdata>
           <sections/>
         INNER
@@ -351,7 +355,7 @@ RSpec.describe IsoDoc::Iso::Docx::CoverRenderer do
                                   "<revision-date>2011-12</revision-date></version>")
         texts = render_cover_texts(bibdata)
         expect(texts)
-          .to include("Reference number of project: ISO/FDTR 29166 (draft 2)")
+          .to include("Reference number of project: ISO/FDTR 29166 (draft 2 (2011-12))")
       end
 
       it "renders the committee identification from the approval group" do

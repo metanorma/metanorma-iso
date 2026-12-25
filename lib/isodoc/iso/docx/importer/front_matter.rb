@@ -7,17 +7,16 @@ module IsoDoc
         # Maps the OSD cover, titles and foreword onto the ISO document model.
         class FrontMatter
           Document = Metanorma::Iso::Document
-          Metadata = Document::Metadata
-          Relaton = Metanorma::Document::Relaton
+          Relaton = ::Relaton::Bib
           Inline = Metanorma::Document::Components::Inline
           Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
 
-          TITLE_TYPES = [
-            ["intro", "title-intro", Metadata::TitleIntro, :title_intro],
-            ["main", "title-main", Metadata::TitleMain, :title_main],
-            ["compl", "title-part", Metadata::TitlePart, :title_part],
-            ["full", "main", Metadata::TitleFull, :title_full],
-          ].freeze
+TITLE_TYPES = [
+  ["intro", "title-intro"],
+  ["main", "title-main"],
+  ["compl", "title-part"],
+  ["full", "main"],
+].freeze
 
           LANGUAGE_SUFFIX = /\(([a-z]{2,3}|[efr])\)\z/i
           LEGACY_LANGUAGES = { "e" => "en", "f" => "fr", "r" => "ru" }.freeze
@@ -49,19 +48,22 @@ module IsoDoc
           private
 
           def bibliography
-            Metadata::IsoBibliographicItem.new(
-              type: "standard", doc_identifier: identifiers,
-              language: [Metadata::LanguageElement.new(value: language)],
-              edition: editions, date: dates, version: version
-            ).tap { |bibdata| assign_titles(bibdata) }
+            ::Relaton::Iso::ItemData.new(
+              type: "standard", docidentifier: identifiers,
+              language: [language], script: [script],
+              edition: editions, date: dates, version: version, title: titles,
+            )
+          end
+
+          def script
+            Metanorma::Utils.default_script(language)
           end
 
           def identifiers
             reference = cover_reference&.sub(LANGUAGE_SUFFIX, "")&.rstrip
             return [] if reference.to_s.empty?
 
-            [Metadata::DocIdentifier.new(type: "ISO", primary: true,
-                                         value: reference)]
+            [::Relaton::Iso::Docidentifier.new(type: "ISO", primary: true, content: reference)]
           end
 
           def cover_reference
@@ -75,13 +77,11 @@ module IsoDoc
 
           def editions
             text = @paragraphs[:cover_meta].find { |line| /\b[ée]dition\b/i.match?(line) }
-            return [] unless text
+            return nil unless text
 
             number = edition_number(text)
-            localized = Relaton::Edition.new(content: text, language: language)
-            return [localized] unless number
-
-            [Relaton::Edition.new(content: number.to_s), localized]
+            number ? Relaton::Edition.new(number: number.to_s, content: text) :
+              Relaton::Edition.new(content: text)
           end
 
           def edition_number(text)
@@ -108,29 +108,21 @@ module IsoDoc
           def date(type, value)
             return if value.to_s.empty?
 
-            Relaton::BibliographicDate.new(type: type, on: Relaton::DateTime.new(content: value.to_s))
+            Relaton::Date.new(type: type, at: value.to_s)
           end
 
           def version
             revision = @paragraphs[:cover_meta].filter_map { |line| line[/\ADate:\s*(\d{4}-\d{2}-\d{2})\z/i, 1] }.first
-            Relaton::VersionInfo.new(revision_date: revision) if revision
+            Relaton::Version.new(revision_date: revision) if revision
           end
 
-          def assign_titles(bibdata)
-            localized = Metadata::IsoLocalizedTitle.new(language: language)
-            items = TITLE_TYPES.zip(cover_titles).filter_map do |(name, type, klass, slot), fallback|
-              title = build_title(name, type, klass, fallback)
-              localized.public_send("#{slot}=", title) if title
-              title
+          def titles
+            TITLE_TYPES.zip(cover_titles).filter_map do |(name, type), fallback|
+              text = @reader.custom_title(name)
+              text = fallback.to_s if text.empty?
+              Relaton::Title.new(type: type, content: text, language: language,
+                                 script: script) unless text.empty?
             end
-            bibdata.titles = items
-            bibdata.titles.per_language = [localized] unless items.empty?
-          end
-
-          def build_title(name, type, klass, fallback)
-            text = @reader.custom_title(name)
-            text = fallback.to_s if text.empty?
-            klass.new(_type: type, language: language, value: text) unless text.empty?
           end
 
           def cover_titles

@@ -41,19 +41,14 @@ module IsoDoc
         private
 
         def dc_title
-          return nil unless bib_has?(:titles)
-
-          titles = @bib.titles
-          # a bibdata with no <title> parses the collection attribute
-          # as a plain (empty) Array — same guard as document_title
-          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-          localized = titles.for_language("en") ||
-                      titles.for_language(nil)
-          return nil unless localized
-
-          value = localized.to_s
-          value.empty? ? nil : value
+          language = Array(@bib&.language).first || "en"
+          titles = Array(@bib&.title)
+          own = titles.select { |title| title.language == language }
+          titles = own unless own.empty?
+          parts = [title_content(titles, "title-intro"),
+                   title_content(titles, "title-main") || title_content(titles, "main"),
+                   title_content(titles, "title-part")].compact
+          parts.empty? ? nil : parts.join(" — ")
         end
 
         def dc_creator
@@ -67,10 +62,7 @@ module IsoDoc
         # positive integer ("unreadable content"), so a revision-date or
         # a dotted draft such as "2.1" falls back to the default.
         def revision
-          return DEFAULT_REVISION unless bib_has?(:version)
-          return DEFAULT_REVISION unless @bib.version
-
-          value = version_string(@bib.version).to_s
+          value = Array(@bib&.version).first&.content.to_s
           /\A0*[1-9]\d*\z/.match?(value) ? value.sub(/\A0+/, "") : DEFAULT_REVISION
         end
 
@@ -78,7 +70,7 @@ module IsoDoc
           date = bibdate_of_type("created") ||
                  bibdate_of_type("published") ||
                  bibdate_of_type("issued") ||
-                 bibdate_first
+                 Array(@bib&.date).first
           build_date_property(date_value(date), Uniword::Ooxml::Types::DctermsCreatedType)
         end
 
@@ -87,88 +79,34 @@ module IsoDoc
         end
 
         def copyright_owner_organization
-          return nil unless bib_has?(:copyright)
-
-          copyrights = Array(@bib.copyright)
-          return nil if copyrights.empty?
-
-          first = copyrights.first
-          return nil unless first.class.attributes.key?(:owner)
-
-          owners = Array(first.owner)
-          owner = owners.first
-          return nil unless owner
-          return nil unless owner.class.attributes.key?(:organization)
-
-          owner.organization
+          Array(@bib&.copyright).first&.owner&.first&.organization
         end
 
         def contributor_organization_with_role(role_type)
-          return nil unless bib_has?(:contributor)
-
-          match = Array(@bib.contributor).find do |c|
-            next false unless c.class.attributes.key?(:role)
-
-            Array(c.role).any? { |r| role_type_match?(r, role_type) }
-          end
-          return nil unless match
-          return nil unless match.class.attributes.key?(:organization)
-
-          match.organization
-        end
-
-        def role_type_match?(role, expected)
-          return false unless role
-          return role.type.to_s == expected if role.class.attributes.key?(:type)
-
-          role.to_s == expected
+          Array(@bib&.contributor).find do |contributor|
+            Array(contributor.role).any? { |role| role.type.to_s == role_type }
+          end&.organization
         end
 
         def org_label(org, attribute)
-          return nil unless org && org.class.attributes.key?(attribute)
+          return nil unless org
 
-          value = extract_string(Array(org.public_send(attribute)).first)
-          value unless value.to_s.strip.empty?
+          value = Array(org.public_send(attribute)).first
+          value = value.content if value.is_a?(Relaton::Bib::LocalizedString)
+          value.to_s.strip.empty? ? nil : value.to_s
+        end
+
+        def title_content(titles, type)
+          titles.find { |title| title.type == type }&.content
         end
 
         def bibdate_of_type(type_name)
-          return nil unless bib_has?(:date)
-
-          Array(@bib.date).find do |d|
-            d.class.attributes.key?(:type) && d.type.to_s == type_name
-          end
-        end
-
-        def bibdate_first
-          return nil unless bib_has?(:date)
-
-          Array(@bib.date).first
+          Array(@bib&.date).find { |date| date.type.to_s == type_name }
         end
 
         def date_value(date)
-          return nil unless date
-
-          %i[on from].each do |attr|
-            next unless date.class.attributes.key?(attr)
-
-            val = date.public_send(attr)
-            return extract_string(val) if val
-          end
-          nil
-        end
-
-        def version_string(version)
-          return version.to_s if version.is_a?(String)
-          return nil unless version.is_a?(Lutaml::Model::Serializable)
-
-          %i[draft].each do |attr|
-            next unless version.class.attributes.key?(attr)
-
-            val = version.public_send(attr)
-            return val.to_s if val.is_a?(String) && !val.empty?
-          end
-
-          nil
+          value = date && (date.at || date.from)
+          value.to_s
         end
 
         def build_date_property(value, type_class)
@@ -187,26 +125,6 @@ module IsoDoc
           Date.parse(value.to_s).strftime("%Y-%m-%dT00:00:00Z")
         rescue ArgumentError
           value.to_s
-        end
-
-        def extract_string(node)
-          return nil unless node
-          return node if node.is_a?(String)
-          return node.to_s unless node.is_a?(Lutaml::Model::Serializable)
-
-          %i[value content text].each do |attr|
-            next unless node.class.attributes.key?(attr)
-
-            val = node.public_send(attr)
-            return val.to_s if val.is_a?(String) && !val.empty?
-            return Array(val).first.to_s if val.is_a?(Array) && !val.empty?
-          end
-
-          node.to_s
-        end
-
-        def bib_has?(attr_name)
-          @bib && @bib.class.attributes.key?(attr_name)
         end
       end
     end

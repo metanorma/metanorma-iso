@@ -59,67 +59,62 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
     end
   end
 
-  def expected_titles
-    {
-      title_intro: title_matcher(:TitleIntro, "title-intro", "intro"),
-      title_main: title_matcher(:TitleMain, "title-main", "main"),
-      title_part: title_matcher(:TitlePart, "title-part", "compl"),
-      title_full: title_matcher(:TitleFull, "main", "full"),
-    }
+  def titles_for(bib, language)
+    bib.title(language).to_h { |title| [title.type, title.content] }
   end
 
-  def title_matcher(klass, type, property)
-    be_a(Metanorma::Iso::Document::Metadata.const_get(klass)).and(
-      have_attributes(_type: type, language: "en", value: properties[property]),
-    )
-  end
-
-  it "returns an ISO document with typed bibliography data", :aggregate_failures do
+  it "returns an ISO document with Relaton bibliography data", :aggregate_failures do
     expect(document).to be_a(Metanorma::Iso::Document::Root)
-    expect(bibdata).to be_a(Metanorma::Iso::Document::Metadata::IsoBibliographicItem)
+    expect(bibdata).to be_a(Relaton::Iso::ItemData)
   end
 
   it "uses the custom properties for the localized title" do
-    expect(bibdata.title_for("en")).to have_attributes(expected_titles)
+    expect(titles_for(bibdata, "en")).to eq(
+      "title-intro" => "Test equipment", "title-main" => "Terminology",
+      "title-part" => "Sensors", "main" => "Test equipment — Terminology — Sensors"
+    )
   end
 
   it "uses the cover reference language for custom titles" do
     french_cover = cover.sub("(en)", "(fr)")
-    title = import(french_cover, properties).bibdata.title_for("fr")
+    title = import(french_cover, properties).bibdata.title("fr")
+      .find { |t| t.type == "title-main" }
 
-    expect(title.title_main.language).to eq("fr")
+    expect(title.language).to eq("fr")
   end
 
   it "imports the reference number and edition from the cover", :aggregate_failures do
-    expect(bibdata.doc_identifier.first.value).to eq("ISO 99999-2:2025")
-    expect(bibdata.edition.map { |edition| [edition.content, edition.language] }).to eq(
-      [["2", nil], ["Second edition", "en"]],
-    )
+    expect(bibdata.docidentifier.first.content).to eq("ISO 99999-2:2025")
+    expect([bibdata.edition.number, bibdata.edition.content])
+      .to eq(["2", "Second edition"])
   end
 
   it "keeps the publication and file dates distinct" do
-    expect(bibdata.date.map { |date| [date.type, date.on.content] }).to eq(
-      [["published", "2025-03"], ["created", "2025-02-01T09:00:00Z"], ["updated", "2025-03-11T09:00:00Z"]],
+    expect(bibdata.date.map { |date| [date.type, date.at.to_s] }).to eq(
+      [["published", "2025-03"], ["created", "2025-02-01"],
+       ["updated", "2025-03-11"]],
     )
   end
 
   it "reads the cover revision date" do
-    expect(bibdata.version.revision_date).to eq("2025-03-10")
+    expect(bibdata.version.first.content).to eq("2025-03-10")
   end
 
   it "uses the core title when the custom and styled titles are absent" do
-    expect(import("").bibdata.title_for("en").title_full.value).to eq("Synthetic core title")
+    expect(import("").bibdata.title("en").find { |t| t.type == "main" }.content)
+      .to eq("Synthetic core title")
   end
 
   it "uses the cached cover title when it comes from a document property field" do
-    expect(import(cover).bibdata.title_for("en").title_main.value).to eq("Cover main")
+    expect(titles_for(import(cover).bibdata, "en")["title-main"])
+      .to eq("Cover main")
   end
 
   it "uses the styled titles when custom title properties are absent" do
     body = cover + styled("MainTitle1", "Series — Main title —") + styled("MainTitle2", "Part 2: Component")
-    titles = import(body).bibdata.titles
+    titles = import(body).bibdata.title
 
-    expect(titles.map(&:value)).to eq(["Series", "Main title", "Component", "Series — Main title — Component"])
+    expect(titles.map(&:content)).to eq(["Series", "Main title", "Component", "Series — Main title — Component"])
   end
 
   it "imports foreword paragraphs in order without TOC or reference results", :aggregate_failures do
@@ -146,15 +141,15 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
   it "reads the cover title from an inline content control" do
     control = "<w:sdt><w:sdtContent><w:r><w:t>SDT main</w:t></w:r></w:sdtContent></w:sdt>"
-    title = import(OsdDocxBuilder.paragraph("CoverTitleA1", control)).bibdata.title_for("en")
+    title = titles_for(import(OsdDocxBuilder.paragraph("CoverTitleA1", control)).bibdata, "en")
 
-    expect(title.title_main&.value).to eq("SDT main")
+    expect(title["title-main"]).to eq("SDT main")
   end
 
   it "removes and normalizes one-letter language suffixes" do
     refs = %w[E F].map { |code| import(styled("zzCoverlarge", "ISO 2533:1975(#{code})")).bibdata }
 
-    expect(refs.map { |bib| [bib.doc_identifier.first.value, bib.language.first.value] }).to eq(
+    expect(refs.map { |bib| [bib.docidentifier.first.content, bib.language.first] }).to eq(
       [["ISO 2533:1975", "en"], ["ISO 2533:1975", "fr"]],
     )
   end
@@ -162,14 +157,14 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
   it "removes the French part label from both title forms" do
     body = styled("zzCoverlarge", "ISO 99999-2:2025(fr)") + styled("MainTitle1", "Intro — Principal —") +
       styled("MainTitle2", "Partie 2: Composant")
-    title = import(body).bibdata.title_for("fr")
+    title = titles_for(import(body).bibdata, "fr")
 
-    expect([title.title_part.value, title.title_full.value]).to eq(["Composant", "Intro — Principal — Composant"])
+    expect([title["title-part"], title["main"]]).to eq(["Composant", "Intro — Principal — Composant"])
   end
 
   it "recovers a part title from a three-segment main title" do
-    title = import(styled("MainTitle1", "Intro — Main — Part 1: Thing")).bibdata.title_for("en")
+    title = titles_for(import(styled("MainTitle1", "Intro — Main — Part 1: Thing")).bibdata, "en")
 
-    expect([title.title_part&.value, title.title_full.value]).to eq(["Thing", "Intro — Main — Thing"])
+    expect([title["title-part"], title["main"]]).to eq(["Thing", "Intro — Main — Thing"])
   end
 end

@@ -16,26 +16,14 @@ module IsoDoc
         # no-break space ("101 325", "−9,806 65").
         NUMBER_PATTERN = /\A[+\-−]?(?:\d{1,3}(?:[   ]\d{3})+|\d+)
                           (?:[.,]\d+(?:[   ]\d+)*)?(?:[eE][+-]?\d+)?\z/x
-        # Parse +xml+ into +model_class+ under an adapter that populates
-        # lutaml's mixed-content metadata (element_order and
-        # map_all_content targets). The conversion pipeline depends on
-        # both: element_order drives ordered walking (inline spans,
-        # sourcecode, titles) and map_all_content carries raw text
-        # (RawParagraph, SourcecodeBody). The leptris XML adapter in
-        # lutaml-model 0.8.x populates neither, silently dropping spans
-        # and raw bodies; nokogiri populates both. Scoped per parse via
-        # AdapterScope — no process-wide default is touched. The scope
-        # becomes inert once lutaml's leptris adapter gains these
-        # (lutaml-model#TBD).
-        def parse_model_with_ordering(model_class, xml)
-          if defined?(Lutaml::Model::AdapterScope)
-            Lutaml::Model::AdapterScope.with(xml: :nokogiri) do
-              model_class.from_xml(xml)
-            end
-          else
-            model_class.from_xml(xml)
-          end
-        end
+# Parse +xml+ into +model_class+. The mixed-content metadata the
+# conversion pipeline depends on (element_order for ordered walking,
+# map_all_content for raw text) is populated by the default XML
+# adapter; the nokogiri-scoped parse is not used because it cannot
+# carry the Relaton bibliographic record nested in the document.
+def parse_model_with_ordering(model_class, xml)
+  model_class.from_xml(xml)
+end
 
         # Whether a model node carries element_order information
         # (i.e., uses lutaml-model's ordered mapping mode).
