@@ -74,14 +74,7 @@ module Metanorma
         case format
         when :html
           output_html(isodoc_node, inname, outname, options)
-        when :doc
-          # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
-          # isodoc WordConvert (MHTML) chain through the transition; the
-          # uniword adapter owns DOC only in the end state, after the
-          # DOCX path passes round-trip acceptance.
-          IsoDoc::Iso::WordConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
-        when :docx
+        when :doc, :docx
           output_word(isodoc_node, inname, outname, options)
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
@@ -129,8 +122,16 @@ module Metanorma
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
         template = resolve_docx_template(xml_input, options)
-        IsoDoc::Iso::Docx::Adapter.new(template: template)
-          .convert(xml_input, outname)
+        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
+        # The adapter picks MHTML for a .doc/.mht extension; :doc must be a
+        # DOCX package, so render under a .docx name and move it into place.
+        unless %w[.doc .mht .mhtml].include?(File.extname(outname).downcase)
+          return adapter.convert(xml_input, outname)
+        end
+
+        tmp = "#{outname}.tmp.docx"
+        adapter.convert(xml_input, tmp)
+        FileUtils.mv(tmp, outname)
       end
 
       def output_sts_html(isodoc_node, inname, outname)
