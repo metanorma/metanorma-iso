@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "tmpdir"
-require "isodoc/iso/docx"
+require "metanorma/iso/docx"
 require File.expand_path("../../support/osd_docx_builder", __dir__)
 
 # The card groups the importer integration specs by feature.
-RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePathFormat
   subject(:importer) { described_class.new }
 
   let(:document) { import(cover, properties) }
@@ -126,7 +126,7 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
   end
 
   it "exports the imported edition as a number" do
-    properties = IsoDoc::Iso::Docx::DocumentProperties.new(document).build
+    properties = Metanorma::Iso::Docx::DocumentProperties.new(document).build
     edition = properties.properties.find { |property| property.name == "ident-edition" }
 
     expect(edition.value).to eq("2")

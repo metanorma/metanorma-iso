@@ -8,7 +8,7 @@ RSpec.describe "Word template paragraph spacing" do # rubocop:disable RSpec/Desc
   %w[simple dis].each do |template|
     context "when using the #{template} template" do
       let(:template_state) do
-        template_path = IsoDoc::Iso::DocxTemplates.template_path(template.to_sym)
+        template_path = Metanorma::Iso::DocxTemplates.template_path(template.to_sym)
         styles = Zip::File.open(template_path) do |zip|
           Nokogiri::XML(zip.find_entry("word/styles.xml").get_input_stream.read)
         end
@@ -66,7 +66,7 @@ RSpec.describe "Word template paragraph spacing" do # rubocop:disable RSpec/Desc
   end
 
   def simple_toc2_children
-    template_path = IsoDoc::Iso::DocxTemplates.template_path(:simple)
+    template_path = Metanorma::Iso::DocxTemplates.template_path(:simple)
     styles = Zip::File.open(template_path) do |zip|
       Nokogiri::XML(zip.find_entry("word/styles.xml").get_input_stream.read)
     end
