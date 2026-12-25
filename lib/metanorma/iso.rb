@@ -5,6 +5,7 @@ module Metanorma
   module Iso
     autoload :Validation, "metanorma/iso/validation"
     autoload :API, "metanorma/iso/api"
+    autoload :Ceradoc, "metanorma/iso/ceradoc"
 
     def self.validate(xml, **opts)
       API.validate(xml, **opts)
