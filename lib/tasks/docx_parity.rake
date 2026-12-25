@@ -30,15 +30,12 @@ task "docx:parity" do
         format = entry.fetch("format", "docx")
         raise ArgumentError, "format must be doc or docx" unless formats.include?(format)
 
-        output = File.join(dir, "output.#{format}")
-        xml = Moxml.new.parse(File.read(source), strict: true)
+        # doc is another name for docx: both write a .docx package.
+        output = File.join(dir, "output.docx")
+        xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
         # Use the normal processor's template selection and Uniword adapter.
-        # The DOC route runs the isodoc WordConvert chain, which reads the
-        # presentation XML from disk; only the DOCX Uniword adapter accepts
-        # a parsed node.
-        node, inname = format == "doc" ? [nil, source] : [xml, source]
-        Metanorma::Iso::Processor.new.output(node, inname, output, format.to_sym, options)
+        Metanorma::Iso::Processor.new.output(xml, source, output, format.to_sym, options)
         puts "Source: #{source}"
       end
       puts IsoDoc::Iso::Docx::MhtmlParity.new(submitted, output).report

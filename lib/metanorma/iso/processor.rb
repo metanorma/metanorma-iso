@@ -1,10 +1,21 @@
 require "metanorma/processor"
-require "moxml"
-require_relative "../../isodoc/iso/word_convert"
 
 module Metanorma
   module Iso
     class Processor < Metanorma::Processor
+      @word_locks_guard = Mutex.new
+      @word_locks = {}
+
+      class << self
+        # One mutex per Word target path, shared by every processor
+        # instance (compile may build more than one).
+        def word_output_lock(target)
+          @word_locks_guard.synchronize do
+            @word_locks[File.expand_path(target)] ||= Mutex.new
+          end
+        end
+      end
+
       def initialize # rubocop:disable Lint/MissingSuper
         @short = :iso
         @input_format = :asciidoc
@@ -14,7 +25,7 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          doc: "doc",
+          doc: "docx",
           docx: "docx",
           pdf: "pdf",
           sts: "sts.xml",
@@ -74,14 +85,7 @@ module Metanorma
         case format
         when :html
           output_html(isodoc_node, inname, outname, options)
-        when :doc
-          # Rollout ladder (metanorma-iso#1728): DOC stays on the proven
-          # isodoc WordConvert (MHTML) chain through the transition; the
-          # uniword adapter owns DOC only in the end state, after the
-          # DOCX path passes round-trip acceptance.
-          IsoDoc::Iso::WordConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
-        when :docx
+        when :doc, :docx
           output_word(isodoc_node, inname, outname, options)
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
@@ -124,13 +128,39 @@ module Metanorma
         ).convert(inname, isodoc_node, nil, outname)
       end
 
+      # Compile can run :doc and :docx on different workers. Share the
+      # target lock across ISO processor instances and subclasses.
       def output_word(isodoc_node, inname, outname, options)
-        # When use_presentation_xml returns true, isodoc_node is nil
-        # and inname is the presentation XML file path.
-        xml_input = isodoc_node ? isodoc_node.to_xml : inname
+        target = docx_outname(outname)
+        Metanorma::Iso::Processor.word_output_lock(target).synchronize do
+          convert_word(isodoc_node, inname, target, options)
+        end
+      end
+
+      def convert_word(isodoc_node, inname, target, options)
+        xml_input = case isodoc_node
+                    when String then isodoc_node
+                    when nil then inname
+                    else isodoc_node.to_xml
+                    end
         template = resolve_docx_template(xml_input, options)
-        IsoDoc::Iso::Docx::Adapter.new(template: template)
-          .convert(xml_input, outname)
+        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
+        if options[:collection_doc]
+          adapter.convert_collection(xml_input, options[:collection_doc], target)
+        else
+          adapter.convert(xml_input, target)
+        end
+      end
+
+      # :doc is another name for :docx: the file is always a DOCX package
+      # with a .docx name, never DOCX content under .doc (or .mht/.mhtml,
+      # which the adapter would also render as MHTML).
+      def docx_outname(outname)
+        ext = File.extname(outname)
+        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+          .include?(ext.downcase)
+
+        "#{outname.delete_suffix(ext)}.docx"
       end
 
       def output_sts_html(isodoc_node, inname, outname)

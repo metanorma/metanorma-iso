@@ -118,20 +118,25 @@ module IsoDoc
 
         # Convert an XML string or file path to DOCX (.docx) or MHTML (.doc).
         def convert(xml_input, output_path)
-          doc_model = parse_xml(xml_input)
-          doc = create_document
-          reset_state(doc)
-          visit_root(doc_model, doc)
-          apply_custom_properties(doc_model, doc)
-          apply_core_properties(doc_model, doc)
-          apply_custom_xml(doc) unless mhtml_output?(output_path)
-          save_document(doc.model, output_path)
+          convert_model(parse_xml(xml_input), output_path)
+        end
+
+        # Core interleaves the member roots with HTML section breaks. The
+        # adapter inserts native Word page breaks between the same members.
+        def convert_collection(wrapper, fragments, output_path)
+          body = Nokogiri::XML("<body>#{fragments}</body>") { |cfg| cfg.strict.huge.nonet }
+          roots = %w[metanorma iso-standard]
+          members = body.root.element_children.select { |node| roots.include?(node.name) }
+          raise ArgumentError, "No ISO collection members" if members.empty?
+
+          convert_model(parse_xml(wrapper), output_path, members: members)
         end
 
         # Convert an already-parsed model to DOCX or MHTML.
-        def convert_model(model, output_path)
+        def convert_model(model, output_path, members: nil)
           doc = create_document
           reset_state(doc)
+          @collection_members = members
           visit_root(model, doc)
           apply_custom_properties(model, doc)
           apply_core_properties(model, doc)
@@ -725,26 +730,29 @@ module IsoDoc
         #   Index
         #   [SECTPR — body section, arabic page numbers]
 
-        def start_front_matter(doc)
+        def start_front_matter(doc, running_text)
           @section_manager.template_margins = @template_margins || {}
           @section_manager.template_references = @template_references || {}
+          @section_manager.cover_text = running_text
           @section_manager.insert_cover_section(doc)
           @context.text_width = @section_manager.text_width(:front)
         end
 
+        # Flavors override this with the same two arguments, so collection
+        # members travel in @collection_members.
         def visit_root(model, doc)
+          members = @collection_members
           @context.in_amendment = AmendmentDoctype.amendment?(model)
 
           # ── Render annotations (comments) before body traversal ──
-          if model.annotation_container
-            @comment_renderer.render(model.annotation_container, 
-                                     doc)
-          end
+          @comment_renderer.render(model.annotation_container, doc) unless members
 
           # ── Section 1: Cover page ──
           @cover_renderer.render(model.bibdata, doc)
           @boilerplate_renderer.render_license(model.boilerplate, doc)
-          start_front_matter(doc)
+          bib_text = BibDataText.new(model)
+          running_text = { header_text: bib_text.header, copyright_text: bib_text.copyright }
+          start_front_matter(doc, running_text)
 
           # ── Copyright page (still cover section's next page) ──
           @boilerplate_renderer.render_copyright(model.boilerplate, doc)
@@ -759,12 +767,7 @@ module IsoDoc
 
           @preface_renderer.render(model.preface, doc) if model.preface
 
-          bib_text = BibDataText.new(model)
-          header_text = bib_text.header
-          copyright_text = bib_text.copyright
-          @section_manager.insert_front_matter_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
+          @section_manager.insert_front_matter_section(doc, **running_text)
 
           # ── Section 3: Body (arabic page numbers) ──
           # The reference DOCX layout places the document title on a
@@ -773,15 +776,34 @@ module IsoDoc
           # styles. Delegated to MiddleTitleRenderer.
           @context.text_width = @section_manager.text_width(:body)
           @middle_title_renderer.render(model, doc)
+          if members
+            members.each_with_index do |member, index|
+              doc.page_break unless index.zero?
+              visit_member(parse_xml(member.to_xml), doc)
+            end
+          elsif model.sections
+            visit_sections(model.sections, doc)
+          end
+          visit_back_matter(model, doc)
+          @section_manager.apply_body_section(doc, **running_text)
+          lines = bib_text.colophon
+          @section_manager.apply_colophon_section(doc, running_text[:copyright_text], **lines) if lines
+        end
+
+        def visit_member(model, doc)
+          @context.in_amendment = AmendmentDoctype.amendment?(model)
+          @comment_renderer.render(model.annotation_container, doc)
+          @middle_title_renderer.render(model, doc)
+          @preface_renderer.render(model.preface, doc) if model.preface
           visit_sections(model.sections, doc) if model.sections
+          visit_back_matter(model, doc)
+        end
+
+        def visit_back_matter(model, doc)
           model.annex&.each { |a| dispatch(a, doc) }
           visit_bibliography(model.bibliography, doc) if model.bibliography
           @colophon_renderer.render(model.colophon, doc) if model.colophon
           @indexsect_renderer.render(model.indexsect, doc) if model.indexsect
-
-          @section_manager.apply_body_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
         end
 
         def visit_sections(sections, doc)

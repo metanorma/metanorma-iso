@@ -28,13 +28,12 @@ module Metanorma
         )
       end
 
-      def doc_converter(node)
-        IsoDoc::Iso::WordConvert.new(doc_extract_attributes(node))
+      def doc_extract_attributes(node)
+        super.merge(isowordtemplate: node.attr("iso-word-template"))
       end
 
-      def doc_extract_attributes(node)
-        super.merge(isowordtemplate: node.attr("iso-word-template"),
-                    isowordbgstripcolor: node.attr("iso-word-bg-strip-color"))
+      def doc_converter(node)
+        IsoDoc::Iso::Docx::Converter.new(doc_extract_attributes(node))
       end
 
       def pdf_converter(node)
@@ -100,8 +99,8 @@ module Metanorma
         presentation_xml_converter(node).convert("#{@filename}.xml")
         html_converter(node).convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.html")
-        doc_converter(node).convert("#{@filename}.presentation.xml",
-                                    nil, false, "#{@filename}.doc")
+        doc_converter(node)&.convert("#{@filename}.presentation.xml",
+                                     nil, false, "#{@filename}.doc")
         pdf_converter(node)&.convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.pdf")
         # sts_converter(node)&.convert(@filename + ".xml")

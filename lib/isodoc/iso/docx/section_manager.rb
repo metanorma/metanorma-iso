@@ -3,7 +3,7 @@
 module IsoDoc
   module Iso
     module Docx
-      # Manages the three-section DOCX layout and header/footer lifecycle.
+      # Manages the DOCX sections and header/footer lifecycle.
       #
       # ISO DIS documents have three distinct sections:
       #   1. Cover page — blank header/footer parts, no page numbering
@@ -60,7 +60,7 @@ module IsoDoc
         }.freeze
 
         # Captured by the adapter before it clears the template's body.
-        attr_writer :template_margins, :template_references
+        attr_writer :template_margins, :template_references, :cover_text
 
         MARGIN_NAMES = %i[top right bottom left header footer gutter].freeze
 
@@ -69,6 +69,7 @@ module IsoDoc
           @hf_renderer = header_footer_renderer
           @template_margins = {}
           @template_references = {}
+          @cover_text = { header_text: "", copyright_text: "" }
         end
 
         # The page margins of the template's front matter and body
@@ -102,7 +103,8 @@ module IsoDoc
           return {} unless sections[1]
 
           front = references_of(sections[1])
-          { front: front, body: front.merge(references_of(sections[2])) }
+          { cover: references_of(sections.first), front: front,
+            body: front.merge(references_of(sections[2])) }
         end
 
         def self.references_of(section)
@@ -135,17 +137,19 @@ module IsoDoc
           PageScheme.arabic
         end
 
-        # Insert a section break ending the cover page.
+        # Simple has a copyright-only first footer and a numbered even
+        # footer. DIS has no cover references and needs explicit blank parts.
         def insert_cover_section(doc)
+          settings = doc.model.settings ||= Uniword::Wordprocessingml::Settings.new
+          settings.even_and_odd_headers ||= Uniword::Wordprocessingml::EvenAndOddHeaders.new
           sec = build_section(margins: COVER_MARGINS)
-          sec.header_references << Uniword::Wordprocessingml::HeaderReference.new(
-            type: "even", r_id: blank_cover_part(doc, :header, 0).r_id,
-          )
-          %w[even default].each_with_index do |type, index|
-            sec.footer_references << Uniword::Wordprocessingml::FooterReference.new(
-              type: type, r_id: blank_cover_part(doc, :footer, index).r_id,
-            )
+          refs = @template_references.fetch(:cover, {})
+          if refs.empty?
+            refs = blank_cover_references(doc)
+          else
+            write_header_footer_parts(doc, refs, @cover_text[:header_text], @cover_text[:copyright_text], body_scheme)
           end
+          add_header_footer_refs(sec, refs)
           append_section_paragraph(doc, sec)
         end
 
@@ -180,6 +184,20 @@ module IsoDoc
 
           body = doc.model&.body
           body.section_properties = sec if body
+        end
+
+        # End the body on its usual numbered footer. Both parities of the
+        # final page inherit the body headers and use the same pricing footer.
+        def apply_colophon_section(doc, copyright_text, **lines)
+          body = doc.model.body
+          append_section_paragraph(doc, body.section_properties)
+          index = @template_references.fetch(:cover, {}).empty? ? 2 : 0
+          part = generated_part(doc, :footer, index)
+          @hf_renderer.render_colophon(part.content, copyright_text, **lines)
+          section = build_section(margins: @template_margins.fetch(:body, BODY_MARGINS))
+          add_header_footer_refs(section, footer_even: part.r_id, footer_default: part.r_id)
+          body.section_properties = section
+          doc << Uniword::Wordprocessingml::Paragraph.new
         end
 
         private
@@ -224,7 +242,13 @@ module IsoDoc
           end
         end
 
-        def blank_cover_part(doc, kind, index)
+        def blank_cover_references(doc)
+          { header_even: generated_part(doc, :header, 0).r_id,
+            footer_even: generated_part(doc, :footer, 0).r_id,
+            footer_default: generated_part(doc, :footer, 1).r_id }
+        end
+
+        def generated_part(doc, kind, index)
           parts = doc.model.header_footer_parts
           # The adapter reuses the template model across conversions. These
           # parts have no store-level type so Uniword leaves the body refs alone.

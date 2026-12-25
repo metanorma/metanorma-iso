@@ -537,141 +537,11 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    word = <<~OUTPUT
-        <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br class="section" clear="all"/>
-          </p>
-          <div class="WordSection2">
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-                <div class="TOC" id="_">
-        <p class="zzContents">Contents</p>
-      </div>
-      <p class="page-break">
-        <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-      </p>
-            <div id="_">
-              <h1 class="ForewordTitle">Foreword</h1>
-              <p id="A" class='ForewordText'>This is a preamble</p>
-            </div>
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-            <div class="Section3" id="B">
-              <h1 class="IntroTitle">Introduction</h1>
-              <div id="C">
-                <h2>0.1<span style="mso-tab-count:1">&#160; </span>Introduction Subsection</h2></div>
-              <p>This is patent boilerplate</p>
-            </div>
-            <p>&#160;</p>
-          </div>
-          <p class="section-break">
-            <br class="section" clear="all"/>
-          </p>
-          <div class="WordSection3">
-            <div id="D">
-              <h1>1<span style="mso-tab-count:1">&#160; </span>Scope</h1>
-              <p id="E">Text</p>
-            </div>
-            <div>
-              <h1>2<span style="mso-tab-count:1">&#160; </span>Normative References</h1>
-            </div>
-            <div id="H">
-              <h1>3<span style="mso-tab-count:1">&#160; </span>Terms, Definitions, Symbols and Abbreviated Terms</h1>
-              <div id="I">
-                <h2>3.1<span style="mso-tab-count:1">&#160; </span>Normal Terms</h2>
-                <p class="TermNum" id="J">3.1.1</p>
-                <p class="Terms" style="text-align:left;"><b>Term2</b></p>
-              </div>
-              <div id="K">
-              <h2>3.2<span style="mso-tab-count:1">  </span>Symbols</h2>
-              <div align="left">
-                <table class="dl">
-                  <tr>
-                    <td align="left" valign="top">
-                      <p align="left" style="margin-left:0pt;text-align:left;">Symbol</p>
-                    </td>
-                    <td valign="top">Definition</td>
-                  </tr>
-                </table>
-                </div>
-              </div>
-            </div>
-            <div class="Symbols" id="L">
-            <h1>4<span style="mso-tab-count:1">  </span>Symbols</h1>
-            <div align="left">
-              <table class="dl">
-                <tr>
-                  <td align="left" valign="top">
-                    <p align="left" style="margin-left:0pt;text-align:left;">Symbol</p>
-                  </td>
-                  <td valign="top">Definition</td>
-                </tr>
-              </table>
-              </div>
-            </div>
-            <div id="M">
-              <h1>5<span style="mso-tab-count:1">&#160; </span>Clause 4</h1>
-              <div id="N">
-                <h2>5.1<span style="mso-tab-count:1">&#160; </span>Introduction</h2>
-              </div>
-              <div id="O">
-                <h2>5.2<span style="mso-tab-count:1">&#160; </span>Clause 4.2</h2>
-              </div>
-            </div>
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-            <div class="Section3" id="P">
-              <h1 class="Annex"><br/><span style='font-weight:normal;'>(normative)</span><br/><br/><b>Annex</b></h1>
-              <p style="display:none;" class="variant-title-toc">Annex A<span style="mso-tab-count:1">  </span>Annex</p>
-              <div id="Q">
-                <h2>A.1<span style="mso-tab-count:1">&#160; </span>Annex A.1</h2>
-                <div id="Q1">
-                  <h3>A.1.1<span style="mso-tab-count:1">&#160; </span>Annex A.1a</h3>
-                </div>
-              </div>
-              <div id="Q2">
-                <h2>Appendix 1<span style="mso-tab-count:1">&#160; </span>An Appendix</h2>
-                <div id="Q2a">
-                  <h3>Appendix 1.1<span style="mso-tab-count:1">&#160; </span>Appendix subclause</h3>
-                                   <div id="Q2b">
-                  <h4>Appendix 1.1.1<span style="mso-tab-count:1">  </span>Appendix subsubclause</h4>
-               </div>
-                </div>
-              </div>
-              <div>
-                <h2 class="BiblioTitle">A.2<span style="mso-tab-count:1">&#160; </span>Annex Bibliography</h2>
-              </div>
-            </div>
-            <p class="page-break">
-              <br clear="all" style="mso-special-character:line-break;page-break-before:always"/>
-            </p>
-            <div>
-              <h1 class="BiblioTitle">Bibliography</h1>
-              <div>
-                <h2 class="BiblioTitle">Bibliography Subsection</h2>
-              </div>
-            </div>
-          </div>
-          <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-          <div class="colophon"/>
-        </body>
-    OUTPUT
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
       .to be_xml_equivalent_to presxml
-    expect(strip_guid(IsoDoc::Iso::WordConvert.new({})
-      .convert("test", pres_output, true)
-      .sub(/^.*<body /m, "<body ").sub(%r{</body>.*$}m, "</body>")))
-      .to be_xml_equivalent_to word
   end
 
   it "processes section titles" do
@@ -1004,66 +874,6 @@ RSpec.describe IsoDoc do
     xml.at("//xmlns:metanorma-extension")&.remove
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to presxml
-  end
-
-  it "adds colophon to published standard (Word)" do
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", <<~INPUT, true)
-      <iso-standard xmlns="http://riboseinc.com/isoxml">
-        <bibdata>
-          <status>
-            <stage>60</stage>
-          </status>
-        </bibdata>
-        <sections/>
-      </iso-standard>
-    INPUT
-    expect(output.sub(/^.*<body /m, "<body ")
-      .sub(%r{</body>.*$}m, "</body>"))
-      .to be_xml_equivalent_to <<~OUTPUT
-        <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break"><br clear="all" class="section"/></p>
-          <div class="WordSection2">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break"><br clear="all" class="section"/></p>
-          <div class="WordSection3">
-          </div>
-          <br clear="all" style="page-break-before:left;mso-break-type:section-break"/>
-          <div class="colophon"/>
-        </body>
-      OUTPUT
-  end
-
-  it "does not add colophon to draft standard (Word)" do
-    output = IsoDoc::Iso::WordConvert.new({}).convert("test", <<~INPUT, true)
-      <iso-standard xmlns="http://riboseinc.com/isoxml">
-        <bibdata>
-          <status>
-            <stage>30</stage>
-          </status>
-        </bibdata>
-        <sections/>
-      </iso-standard>
-    INPUT
-    expect(output.sub(/^.*<body /m, "<body ")
-      .sub(%r{</body>.*$}m, "</body>"))
-      .to be_xml_equivalent_to <<~OUTPUT
-        <body lang="EN-US" link="blue" vlink="#954F72">
-          <div class="WordSection1">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break"><br clear="all" class="section"/></p>
-          <div class="WordSection2">
-            <p>&#160;</p>
-          </div>
-          <p class="section-break"><br clear="all" class="section"/></p>
-          <div class="WordSection3">
-          </div>
-        </body>
-      OUTPUT
   end
 
   it "processes middle title, intro + part" do
@@ -1420,38 +1230,11 @@ RSpec.describe IsoDoc do
          </indexsect>
       </iso-standard>
     OUTPUT
-    doc = <<~DOC
-        <div class="index">
-              <div class="ul_wrap">
-                <p style="margin-bottom:0px;;mso-list:l3 level1 lfo1;" class="MsoListParagraphCxSpFirst"><a name="_" id="_"></a><i>Dasein</i>, see <i>Eman</i>cipation, être</p>
-                <p style="margin-bottom:0px;;mso-list:l3 level1 lfo1;" class="MsoListParagraphCxSpMiddle"><a name="_" id="_"></a>élongé,  <a href="#_">Clause 1</a></p>
-                <p style="margin-bottom:0px;;mso-list:l3 level1 lfo1;" class="MsoListParagraphCxSpMiddle"><a name="_" id="_"></a><i>Eman</i>cipation,  <a href="#_">Clause 1</a>, <a href="#_">1.1</a></p>
-                <div class="ul_wrap">
-                  <p style="margin-bottom:0px;;mso-list:l3 level2 lfo1;" class="MsoListParagraphCxSpFirst"><a name="_" id="_"></a>dans la France,  <a href="#_">Clause 1</a></p>
-                 <div class="ul_wrap">
-                    <p style="margin-bottom:0px;;mso-list:l3 level3 lfo1;" class="MsoListParagraphCxSpFirst"><a name="_" id="_"></a>à Paris,  <a href="#_">1.1</a></p>
-                    <p style="margin-bottom:0px;;mso-list:l3 level3 lfo1;" class="MsoListParagraphCxSpLast"><a name="_" id="_"></a>en Bretagne,  <a href="#_">Clause 1</a></p></div>
-                    <p style="margin-bottom:0px;;mso-list:l3 level2 lfo1;" class="MsoListParagraphCxSpLast"><a name="_" id="_"></a>dans les États-Unis,  <a href="#_">1.1</a></p></div>
-                <p style="margin-bottom:0px;;mso-list:l3 level1 lfo1;" class="MsoListParagraphCxSpMiddle"><a name="_" id="_"></a>être</p><div class="ul_wrap"><p style="margin-bottom:0px;;mso-list:l3 level2 lfo1;" class="MsoListParagraphCxSpFirst"><a name="_" id="_"></a>Husserl, see zebra, see also <i>Eman</i>cipation, zebra</p>
-                <div class="ul_wrap"><p style="margin-bottom:0px;;mso-list:l3 level3 lfo1;" class="MsoListParagraphCxSpFirst"><a name="_" id="_"></a>en allemand,  <a href="#_">Clause 1</a></p></div></div>
-                <p style="margin-bottom:0px;;mso-list:l3 level1 lfo1;" class="MsoListParagraphCxSpLast"><a name="_" id="_"></a>zebra,  <a href="#_">1.1</a></p>
-              </div>
-            </div>
-  DOC
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
       .gsub(%r{<localized-strings>.*</localized-strings>}m, "")))
       .to be_xml_equivalent_to presxml
-    FileUtils.rm_f("test.doc")
-    IsoDoc::Iso::WordConvert.new({}).convert("test", pres_output, false)
-    expect(File.exist?("test.doc")).to be true
-    word = File.read("test.doc", encoding: "UTF-8")
-      .sub(/^.*<body /m, "<body ").sub(%r{</body>.*$}m, "</body>")
-    wordxml = Nokogiri::HTML(word)
-    wordxml = wordxml.at("//div[@class='index']")
-    expect(strip_guid(wordxml.to_xhtml))
-      .to be_html4_equivalent_to doc
   end
 end
