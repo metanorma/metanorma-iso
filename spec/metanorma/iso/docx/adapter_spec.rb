@@ -1137,7 +1137,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
     end
 
     def dis_cover_fixture
-      File.expand_path("../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
+      File.expand_path("../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
     end
 
     def expect_dis_cover_without_template_identity(path)

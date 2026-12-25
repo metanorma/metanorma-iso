@@ -6,7 +6,7 @@ require "metanorma-iso"
 RSpec.describe "DOCX preface page breaks", type: :feature do
   let(:ns) { { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" } }
   let(:fixture) do
-    File.expand_path("../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
+    File.expand_path("../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
   end
   let(:boundaries) do
     Dir.mktmpdir("preface-breaks-") do |dir|

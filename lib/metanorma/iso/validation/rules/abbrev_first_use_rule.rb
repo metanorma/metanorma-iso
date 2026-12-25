@@ -165,7 +165,7 @@ module Metanorma
                 next unless use_before_expansion?(title, abbr)
 
                 flagged[abbr] = true
-                issues << build_issue(location: "bibdata",
+                issues << build_issue(location: "IsoBibliographicItem",
                                       params: [abbr, "Title"])
               end
             end

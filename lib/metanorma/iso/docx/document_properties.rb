@@ -290,13 +290,12 @@ module Metanorma
         end
 
         def extract_stage
-          stage = @bib&.status&.stage&.content.to_s.strip
+          stage = ::Metanorma::Iso::Document::Stage.of(@bib)&.content.to_s.strip
           stage.empty? ? nil : stage.to_i
         end
 
         def extract_doctype
-          doctype = @bib&.ext&.doctype&.content.to_s.strip
-          doctype.empty? ? nil : doctype
+          ::Metanorma::Iso::Document::Doctype.code(@bib)
         end
       end
     end

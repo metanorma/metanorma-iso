@@ -215,9 +215,9 @@ RSpec.describe Metanorma::Iso::DocxTemplates do
   end
 end
 
-RSpec.describe IsoDoc::Iso, ".default_docx_template" do
+RSpec.describe Metanorma::Iso, ".default_docx_template" do
   it "returns a path to the bundled DIS template" do
-    path = IsoDoc::Iso.default_docx_template
+    path = Metanorma::Iso.default_docx_template
     expect(path).to end_with("data/iso-dis/template.docx")
     expect(File.exist?(path)).to be(true)
   end

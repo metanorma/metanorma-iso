@@ -16,7 +16,7 @@ require "tmpdir"
 #   3. Reference  — paragraph count comparable to reference DOCX (documents with reference DOCX)
 #   4. Structural detail — styles, tables, specific formatting (select documents)
 RSpec.describe "DOCX sample validation" do
-  FIXTURES = File.expand_path("../../fixtures/samples", __dir__)
+  FIXTURES = File.expand_path("../../../fixtures/samples", __dir__)
 
   # Word generates the DIS "Annex A" label from the ANNEX style's numbering.
   def annex_label_numbering(path)

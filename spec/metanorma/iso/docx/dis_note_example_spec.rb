@@ -7,7 +7,7 @@ require "metanorma-iso"
 RSpec.describe Metanorma::Iso::Processor, "#output" do # rubocop:disable RSpec/SpecFilePathFormat
   let(:fixture) do
     File.expand_path(
-      "../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
+      "../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
     )
   end
   let(:source) { Nokogiri::XML(File.read(fixture)).remove_namespaces! }

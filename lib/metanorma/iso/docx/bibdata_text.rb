@@ -64,9 +64,10 @@ module Metanorma
         # Flavors built on this adapter, such as IEC, have no such page.
         def colophon
           bib = bibdata
+          return unless bib
           return unless iso_flavor?
 
-          stage = bib.status&.stage
+          stage = ::Metanorma::Iso::Document::Stage.of(bib)
           return unless stage && stage.content.to_i >= 60
 
           keywords = Array(bib.keyword).filter_map do |keyword|
@@ -84,7 +85,7 @@ module Metanorma
         private
 
         def labels(bib)
-          script = extract_prop(Array(bib.script).first) if bib.respond_to?(:script)
+          script = extract_prop(Array(bib.script).first)
           Metanorma::Iso::I18n.new(language_code(bib), script).get
         end
 
@@ -155,8 +156,6 @@ module Metanorma
 
         # The legacy agency line lists all publishers, with ISO first.
         def publisher_names(bib)
-          return unless bib.respond_to?(:contributor)
-
           names = Array(bib.contributor).filter_map do |entry|
             next unless Array(entry.role).any? { |role| role.type == "publisher" }
 
@@ -214,19 +213,8 @@ module Metanorma
         end
 
         def language_code(bib)
-          return DEFAULT_LANGUAGE unless attribute?(bib, :language)
-
-          langs = Array(bib.language)
-          lang = langs.find { |l| l.respond_to?(:current) && l.current.to_s == "true" } || langs.first
-          return DEFAULT_LANGUAGE unless lang
-
-          if lang.is_a?(String)
-            lang
-          elsif lang.is_a?(Lutaml::Model::Serializable)
-            extract_prop(lang) || DEFAULT_LANGUAGE
-          else
-            DEFAULT_LANGUAGE
-          end
+          code = Array(bib.language).first.to_s
+          code.empty? ? DEFAULT_LANGUAGE : code
         end
 
         def extract_prop(node, attr = nil)

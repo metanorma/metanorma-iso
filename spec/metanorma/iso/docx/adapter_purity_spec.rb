@@ -15,7 +15,7 @@ require_relative "spec_helper"
 # 8. Adapter dispatch must flow through Renderers::Registry (no parallel
 #    @simple_renderers hash duplicating Registry's lookup logic).
 RSpec.describe "Adapter purity" do
-  SOURCE_DIR = Pathname.new("lib/metanorma/iso/docx").expand_path(__dir__ + "/../../..")
+  SOURCE_DIR = Pathname.new(File.expand_path("../../../../lib/metanorma/iso/docx", __dir__))
 
   # Files that legitimately handle styleIds as data (YAML loader, library,
   # validator, extractor, resolver alias map). Adding a file here requires

@@ -20,10 +20,13 @@ module Metanorma
     autoload :Boilerplate, "#{__dir__}/boilerplate"
     autoload :DefinitionSection, "#{__dir__}/definition_section"
     autoload :DdElement, "#{__dir__}/dd_element"
+    autoload :Doctype, "#{__dir__}/doctype"
+    autoload :Edition, "#{__dir__}/edition"
     autoload :LiteralBlock, "#{__dir__}/literal_block"
     autoload :ParagraphBlock, "#{__dir__}/paragraph_block"
     autoload :Root, "#{__dir__}/root"
     autoload :Sections, "#{__dir__}/sections"
+    autoload :Stage, "#{__dir__}/stage"
     autoload :Terms, "#{__dir__}/terms"
   end
 end

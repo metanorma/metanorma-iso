@@ -98,7 +98,7 @@ RSpec.describe Metanorma::Iso::Docx::CoverRenderer do
         "part title should not appear in main title once it has a subtitle"
     end
 
-    it "renders edition text with ordinal suffix" do
+    it "renders a numeric edition as its ordinal word" do
       xml = minimal_iso_xml(<<~INNER)
         <bibdata type="standard">
           <title language="en" type="title-main">Test</title>
@@ -117,7 +117,7 @@ RSpec.describe Metanorma::Iso::Docx::CoverRenderer do
       renderer.render(model.bibdata, doc)
 
       texts = doc.model.body.paragraphs.map { |p| p.runs.map { |r| r.text || "" }.join }
-      expect(texts).to include("2nd edition")
+      expect(texts).to include("Second edition")
     end
 
     def localized_edition_cover(language, edition)
@@ -135,8 +135,8 @@ RSpec.describe Metanorma::Iso::Docx::CoverRenderer do
       end
     end
 
-    it "formats a numeric English edition as an ordinal" do
-      expect(localized_edition_cover("en", "2")).to include("2nd edition")
+    it "formats a numeric English edition as an ordinal word" do
+      expect(localized_edition_cover("en", "2")).to include("Second edition")
     end
 
     it "preserves capitalization of nouns in German edition labels" do

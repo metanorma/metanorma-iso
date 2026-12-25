@@ -109,30 +109,37 @@ def docidentifier_content(bibdata, type)
 end
 
 def title_in(bibdata, language, type)
+  return nil unless bibdata
+
   Array(bibdata.title).find do |title|
     title.type == type && title.language == language
   end&.content
 end
 
 # A language's display title: its full ("main") title, else its
-# components joined as the titlepage reads them.
+# components joined as the titlepage reads them; nil when the document
+# has no title in that language.
 def display_title_in(bibdata, language)
-  title_in(bibdata, language, "main") ||
-    [title_in(bibdata, language, "title-intro"),
-     title_in(bibdata, language, "title-main"),
-     title_in(bibdata, language, "title-part")].compact.join(" — ")
+  main = title_in(bibdata, language, "main")
+  return main if main && !main.empty?
+
+  parts = [title_in(bibdata, language, "title-intro"),
+           title_in(bibdata, language, "title-main"),
+           title_in(bibdata, language, "title-part")].compact
+  parts.empty? ? nil : parts.join(" — ")
 end
 
+# The title the page shows: in the document's language, else English,
+# else the document's full title in any language.
 def extract_display_title(bibdata)
   own_language = @document ? language : "en"
-  title = display_title_in(bibdata, own_language)
-  return title unless title.nil? || title.empty?
-
-  Array(bibdata.title).find { |t| t.type == "main" }&.content
+  display_title_in(bibdata, own_language) ||
+    display_title_in(bibdata, "en") ||
+    Array(bibdata&.title).find { |t| t.type == "main" }&.content
 end
 
 def extract_stage(bibdata)
-  stage = bibdata.status&.stage&.content.to_s.strip
+  stage = Metanorma::Iso::Document::Stage.of(bibdata)&.content.to_s.strip
   stage.empty? ? nil : stage
 end
 
@@ -142,12 +149,11 @@ def cover_draft_stage?(bibdata)
 end
 
 def stage_abbreviation(bibdata)
-  bibdata.status&.stage&.abbreviation.to_s
+  Metanorma::Iso::Document::Stage.of(bibdata)&.abbreviation.to_s
 end
 
 def extract_doctype(bibdata)
-  doctype = bibdata.ext&.doctype&.content.to_s.strip
-  doctype.empty? ? nil : doctype
+  Metanorma::Iso::Document::Doctype.code(bibdata)
 end
 
 # --- Top-level document rendering ---
@@ -187,9 +193,12 @@ def render_coverpage(doc)
 
   logos = publisher_logos_html(doc) || []
   doctype = extract_doctype(bibdata)
-  title_text = display_title_in(bibdata, "en")
+  # The cover looks titles up by language ("en", "fr"). A document whose
+  # only title is in another language must still show its title.
+  title_text = display_title_in(bibdata, "en") ||
+               display_title_in(bibdata, Array(bibdata.language).first) ||
+               Array(bibdata.title).find { |t| t.type == "main" }&.content
   title_fr = display_title_in(bibdata, "fr")
-  title_text ||= Array(bibdata.title).find { |t| t.type == "main" }&.content unless title_fr
   # Amendments carry their own title line ("AMENDMENT 1: …") under
   # each language's title on the isodoc titlepage.
   title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
@@ -270,23 +279,7 @@ end
 # isodoc renders edition verbatim when spelled out; falls back to an
 # ordinal for numeric-only editions.
 def edition_display(bibdata)
-  edition = bibdata.edition
-  return nil unless edition
-
-  content = edition.content.to_s
-  return content.capitalize unless content.empty?
-
-  number = edition.number.to_s
-  return nil if number.empty?
-
-  "#{ordinal(number.to_i)} edition".capitalize
-end
-
-ORDINALS = %w[first second third fourth fifth sixth seventh eighth
-              ninth tenth].freeze
-
-def ordinal(number)
-  ORDINALS[number - 1] || "#{number}th"
+  Metanorma::Iso::Document::Edition.display(bibdata)
 end
 
 # The committee chain ("TC 34/SC 4/WG 4") of the committee

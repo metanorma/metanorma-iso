@@ -19,6 +19,18 @@ module Metanorma
         # The DIS Word stylesheet sets zzSTDTitle to blue.
         DIS_COLOR = "0000FF"
 
+        # Title roles by the type spellings a serialized document carries
+        # (the semantic types and their short forms).
+        TITLE_TYPES = {
+          "intro" => %w[title-intro intro],
+          "main" => %w[title-main main],
+          "part" => %w[title-part],
+          "part-prefix" => %w[title-part-prefix],
+          "amendment-prefix" => %w[title-amendment-prefix],
+          "amd" => %w[title-amd],
+        }.freeze
+        private_constant :TITLE_TYPES
+
         def initialize(resolver:, inline_renderer:, color: nil)
           @resolver = resolver
           @inline_renderer = inline_renderer
@@ -40,7 +52,7 @@ module Metanorma
         private
 
         def document_language(bib)
-          code = Array(bib.language).first.to_s.split(/[-_]/).first
+          code = Array(bib.language).first.to_s.split(/[-_]/).first.to_s
           code.empty? ? "en" : code
         end
 
@@ -48,11 +60,17 @@ module Metanorma
         # it carries titles, else English, else any language titled.
         def title_language(bib)
           candidates = [document_language(bib), "en"] + Array(bib.title).map(&:language)
-          candidates.find { |language| title_in(bib, language, "main") || title_in(bib, language, "title-main") }
+          candidates.find { |language| titled?(bib, language) }
         end
 
-        def title_in(bib, language, type)
-          Array(bib.title).find { |t| t.language == language && t.type == type }&.content
+        def titled?(bib, language)
+          [title_in(bib, language, "intro"), title_in(bib, language, "main")]
+            .any? { |text| text && !text.strip.empty? }
+        end
+
+        def title_in(bib, language, role)
+          types = TITLE_TYPES.fetch(role)
+          Array(bib.title).find { |t| t.language == language && types.include?(t.type) }&.content
         end
 
         def render_main(bib, language, doc)
@@ -84,8 +102,8 @@ module Metanorma
         # title family formatting — neither vendored template defines a
         # zzSTDTitle2 style (metanorma-iso#1728).
         def render_amd(bib, language, doc)
-          label = title_in(bib, language, "title-amendment-prefix").to_s.strip
-          description = title_in(bib, language, "title-amd").to_s.strip
+          label = title_in(bib, language, "amendment-prefix").to_s.strip
+          description = title_in(bib, language, "amd").to_s.strip
           return if label.empty? && description.empty?
 
           text = [label, description].reject(&:empty?).join(": ")
@@ -94,17 +112,16 @@ module Metanorma
 
         def main_text(bib, language)
           parts = []
-          parts << title_in(bib, language, "title-intro")
-          parts << title_in(bib, language, "title-main")
-          parts << title_in(bib, language, "main") unless title_in(bib, language, "title-main")
+          parts << title_in(bib, language, "intro")
+          parts << title_in(bib, language, "main")
           parts.compact.reject { |text| text.strip.empty? }.join(TITLE_SEPARATOR)
         end
 
         def part_text(bib, language)
-          part_val = title_in(bib, language, "title-part")
+          part_val = title_in(bib, language, "part")
           return nil if part_val.nil? || part_val.strip.empty?
 
-          prefix = title_in(bib, language, "title-part-prefix").to_s.strip
+          prefix = title_in(bib, language, "part-prefix").to_s.strip
           return part_val if prefix.empty?
 
           sep = prefix.end_with?(":") ? " " : ": "

@@ -16,7 +16,7 @@ RSpec.describe "Metanorma::Iso::Docx::MhtmlParity" do
   let(:work_dir) { Dir.mktmpdir("parity-spec-") }
 
   def fixtures
-    File.expand_path("../../fixtures/docx_parity", __dir__)
+    File.expand_path("../../../fixtures/docx_parity", __dir__)
   end
 
   def matching_html
@@ -274,7 +274,7 @@ RSpec.describe "Metanorma::Iso::Docx::MhtmlParity" do
     around do |example|
       previous = Rake.application
       Rake.application = Rake::Application.new
-      load File.expand_path("../../../lib/tasks/docx_parity.rake", __dir__)
+      load File.expand_path("../../../../lib/tasks/docx_parity.rake", __dir__)
       example.run
     ensure
       Rake.application = previous

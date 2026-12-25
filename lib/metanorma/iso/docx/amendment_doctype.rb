@@ -13,15 +13,8 @@ module Metanorma
         module_function
 
         def amendment?(model)
-          ext = extension(model)
-          return false unless attribute?(ext, :doctype)
-
-          DOCTYPES.include?(ext.doctype.content.to_s.strip.downcase)
-        end
-
-        def extension(model)
-          bib = model.bibdata if attribute?(model, :bibdata)
-          bib.ext if attribute?(bib, :ext)
+          bib = attribute?(model, :bibdata) ? model.bibdata : nil
+          DOCTYPES.include?(::Metanorma::Iso::Document::Doctype.code(bib).to_s.downcase)
         end
 
         def attribute?(object, name)

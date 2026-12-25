@@ -32,9 +32,9 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
   end
 
   it "keeps math written in a title" do
-    template = Gem.loaded_specs.fetch("metanorma-document").full_gem_path +
+    template = Gem.loaded_specs.fetch("metanorma").full_gem_path +
       "/lib/metanorma/html/templates/_standard_doc_title.html.liquid"
-    skip "needs metanorma-document with title_html" unless File.read(template).include?("title_html")
+    skip "needs the metanorma HTML engine with title_html" unless File.read(template).include?("title_html")
 
     math = '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>NOX</mi></math>'
     titled = xml.sub("Céréales</title>",

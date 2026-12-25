@@ -35,6 +35,45 @@ Rules in force:
       `spec/metanorma/iso/docx/`; the ISO i18n pack lives in
       `lib/metanorma/iso/i18n/` behind `Metanorma::Iso::I18n`.
 
+## Done (2026-12-26)
+- [x] Relaton readers for the serialized multi-entry bibliographic shapes
+      (the machine value plus a localized display form): `Document::Doctype`
+      (`code`), `Document::Stage` (`of` — the numeric code),
+      `Document::Edition` (`display` — written edition or ordinal word);
+      HTML renderer, DOCX cover/properties/bibdata text, STS transformer and
+      validation state extractor read them. Spec:
+      `spec/metanorma/iso/document/bibdata_readers_spec.rb`.
+- [x] DOCX cover: committee identification takes a subdivision's "full"
+      identifier for the whole chain; edition shows the written form or the
+      ordinal word; middle title falls back past blank titles and blank
+      document language to English, and reads short title type spellings
+      (`intro`/`main` beside `title-intro`/`title-main`).
+- [x] DOCX specs: relative fixture paths fixed after the move
+      (`../../../fixtures`, `../../../examples`, `../../../../data`,
+      `../../../../../TODO.docx`), `Metanorma::Iso.default_docx_template`,
+      `metanorma` gem template lookup.
+- [x] Validation rules: role description/code reads Relaton's `content`
+      (`TechnicalCommitteeTypeRule`, `SubcommitteeTypeRule`, `SubpartIecRule`,
+      `iec_publisher?`), `IsoBibliographicItem` location label kept.
+- [x] STS: `SourceDocument#docidentifier` reads Relaton's `docidentifier`
+      (was silently nil → front matter dropped).
+- [x] DOCX adapter parse scope pinned to the leptris adapter
+      (`ModelUtils#parse_model_with_ordering`), colophon nil-bibdata guard,
+      `respond_to?` removed from docx renderers.
+- [ ] Known failures remaining in the widened suite (2825 examples, 43
+      failures at the last full run, mostly engine-level/pre-existing):
+      DOCX inline-header vs core standard renderer inline merge (HTML spec
+      #2059), math in titles (Relaton `Title.content` is a flat string — no
+      mixed inline content), Unicode thin space in unit OMML, term inline
+      definitions render empty, Monospace/InlineCode style nil, legacy
+      `<language current="true">` marker not representable in Relaton
+      (`language` is a string list), moxml lenient parse repairs malformed
+      input, `wrapper document` type mismatch in `wrap_inline_cell_examples`,
+      flavor cover template (#2118 family).
+- [ ] Requires the lutaml guard fix (see the lutaml PR draft) to parse
+      namespaced documents with model-bound Relaton attributes on released
+      gems; the local devel Gemfile points at the fix worktree.
+
 ## Remaining
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
       (`Metanorma::Iso::Converter`, `base.rb`, `front*.rb`, `cleanup*.rb`,

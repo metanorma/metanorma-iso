@@ -77,8 +77,8 @@ module Metanorma
           end
 
           entries = []
-          Array(preface.respond_to?(:element_order) ? preface.element_order : nil).each do |el|
-            next unless el.respond_to?(:element?) && el.element?
+          Array(preface.element_order).each do |el|
+            next unless el.is_a?(Lutaml::Xml::Element) && el.element?
 
             attr = el.name.to_s.to_sym
             queue = queues[attr]

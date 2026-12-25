@@ -29,8 +29,6 @@ module Metanorma
           60 => "IS stage",
         }.freeze
 
-        ORDINAL_SUFFIXES = { 1 => "st", 2 => "nd", 3 => "rd" }.freeze
-
         def initialize(resolver, context)
           @resolver = resolver
           @context = context
@@ -279,8 +277,20 @@ module Metanorma
 
         # The document's committees: the committee contributors' subdivisions.
         def committee_subdivisions(bib)
+          subdivisions_of(bib) { |contributor| committee_contributor?(contributor) }
+        end
+
+        # The approval group: the authorizer committee contributors' subdivisions.
+        def approval_group_subdivisions(bib)
+          subdivisions_of(bib) do |contributor|
+            roles(contributor).any? { |role| role.type.to_s == "authorizer" } &&
+              committee_contributor?(contributor)
+          end
+        end
+
+        def subdivisions_of(bib)
           contributors(bib).filter_map do |contributor|
-            next unless committee_contributor?(contributor)
+            next unless yield contributor
 
             Array(contributor.organization&.subdivision)
           end.flatten
@@ -290,27 +300,28 @@ module Metanorma
           roles(contributor).any? { |role| role_descriptions(role).include?("committee") }
         end
 
-        def committee_identifier(subdivision)
-          identifiers = Array(subdivision.identifier)
-          (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
+        # A subdivision's "full" identifier stands for the whole committee
+        # chain (TC/SC/WG); without one, each subdivision's identifier is
+        # one part of the chain.
+        def committee_identifiers(subdivisions)
+          full = subdivisions.filter_map do |subdivision|
+            identifiers = Array(subdivision.identifier)
+            identifiers.find { |i| i.type.to_s == "full" }&.content
+          end
+          return full.uniq unless full.empty?
+
+          subdivisions.filter_map { |subdivision| Array(subdivision.identifier).first&.content }.uniq
         end
 
         def committee_reference(bib)
-          parts = committee_subdivisions(bib).filter_map { |sub| committee_identifier(sub) }
+          parts = committee_identifiers(committee_subdivisions(bib))
           parts.empty? ? nil : parts.join("/")
         end
 
         # "Committee identification: JTC 1/SC 34" — the full identifiers of
         # the approval group (authorizer committee subdivisions).
         def approval_group_identifiers(bib)
-          contributors(bib).filter_map do |contributor|
-            next unless roles(contributor).any? { |role| role.type.to_s == "authorizer" } &&
-                          committee_contributor?(contributor)
-
-            Array(contributor.organization&.subdivision).filter_map do |sub|
-              committee_identifier(sub)
-            end
-          end.flatten
+          committee_identifiers(approval_group_subdivisions(bib))
         end
 
         def secretariat_name(bib)
@@ -407,25 +418,14 @@ module Metanorma
         end
 
         def extract_stage_number(bib)
-          stage = bib.status&.stage&.content.to_s.strip
+          stage = ::Metanorma::Iso::Document::Stage.of(bib)&.content.to_s.strip
           stage.empty? ? nil : stage.to_i
         end
 
+        # The edition as the document names it ("Second edition"); a bare
+        # edition number becomes its ordinal.
         def edition_text(bib)
-          edition = bib.edition
-          return nil unless edition
-
-          text = edition.content.to_s.strip
-          unless text.empty? || text.match?(/\A[0-9]+\z/)
-            return text.sub(/\A[[:lower:]]/, &:upcase)
-          end
-
-          num = text.empty? ? edition.number.to_s.to_i : text.to_i
-          return nil if num.zero?
-
-          suffix = ORDINAL_SUFFIXES[num % 100] || ORDINAL_SUFFIXES[num % 10] || "th"
-          suffix = "th" if (11..13).cover?(num % 100)
-          "#{num}#{suffix} edition"
+          ::Metanorma::Iso::Document::Edition.display(bib)
         end
       end
     end

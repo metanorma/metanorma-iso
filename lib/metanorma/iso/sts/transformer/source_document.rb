@@ -40,22 +40,31 @@ module Metanorma
             val.strip.match?(/\A[a-z]{2}(-[A-Z]{2})?\z/) ? val.strip : "en"
           end
 
+          # The document identifier without a type, else the first one.
           def docidentifier
             return nil unless bibdata
-            ids = bibdata.doc_identifier rescue nil
-            return nil unless ids
-            Array(ids).each do |id_obj|
+
+            ids = Array(bibdata.docidentifier)
+            return nil if ids.empty?
+
+            ids.each do |id_obj|
               next if id_obj.type
+
               return text_of(id_obj)
             end
-            text_of(Array(ids).first)
+            text_of(ids.first)
           end
 
+          # The text of a bibliographic node — its Relaton +content+ — or a
+          # plain string.
           def text_of(obj)
             return obj.to_s if obj.is_a?(String)
             return "" unless obj
-            val = (obj.value rescue nil) || (obj.content rescue nil)
+            return obj.to_s unless obj.class.method_defined?(:content)
+
+            val = obj.content
             return "" unless val
+
             Array(val).map { |v| v.is_a?(String) ? v : text_of(v) }.join.strip
           end
 

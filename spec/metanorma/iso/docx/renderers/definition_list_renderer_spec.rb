@@ -101,7 +101,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::DefinitionListRenderer do
     end
 
     it "records the formula key work status in the rice TODO" do
-      todo = File.read(File.expand_path("../../../../TODO.docx/P3-005-e2e-rice-spec.md", __dir__))
+      todo = File.read(File.expand_path("../../../../../TODO.docx/P3-005-e2e-rice-spec.md", __dir__))
       metadata = todo[/\A---\n(.*?)^---$/m, 1]
       expect(metadata).to match(/^status: (?:done|partial)$/)
     end

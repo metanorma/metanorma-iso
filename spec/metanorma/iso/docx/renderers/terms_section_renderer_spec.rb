@@ -8,7 +8,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::TermsSectionRenderer do
   context "with the DIS terms introduction" do
     let(:intro) do
       fixture = File.expand_path(
-        "../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
+        "../../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
       )
       source = Nokogiri::XML(File.read(fixture))
       terms = source.at_xpath("//*[local-name()='sections']/*[local-name()='terms']")

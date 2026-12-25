@@ -5,7 +5,7 @@ require "metanorma/iso/docx/pre_parse_pruner"
 require "tmpdir"
 
 RSpec.describe Metanorma::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/SpecFilePathFormat
-  let(:rice) { File.expand_path("../../examples/rice.presentation.xml", __dir__) }
+  let(:rice) { File.expand_path("../../../examples/rice.presentation.xml", __dir__) }
 
   let(:document) do
     Nokogiri::XML(<<~XML)

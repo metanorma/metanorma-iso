@@ -78,7 +78,7 @@ module Metanorma
         # (prefixed with its list marker), in the annotation's order.
         def comment_texts(ann)
           body_nodes(ann).flat_map do |node|
-            node.respond_to?(:listitem) ? list_item_texts(node) : [node_text(node)]
+            node.class.attributes.key?(:listitem) ? list_item_texts(node) : [node_text(node)]
           end.reject { |t| t.nil? || t.strip.empty? }
         end
 
@@ -86,8 +86,8 @@ module Metanorma
         # attribute order when the model records none.
         def body_nodes(ann)
           attrs = BODY_ELEMENTS.select { |_, a| ann.class.attributes.key?(a) }
-          order = ann.respond_to?(:element_order) ? Array(ann.element_order) : []
-          names = order.map { |e| e.name if e.respond_to?(:name) }
+          order = ann.is_a?(Lutaml::Model::Serializable) ? Array(ann.element_order) : []
+          names = order.filter_map { |e| e.name if e.is_a?(Lutaml::Xml::Element) }
             .select { |n| attrs.key?(n) }
           if names.empty?
             return attrs.values.flat_map { |a| Array(ann.public_send(a)) }

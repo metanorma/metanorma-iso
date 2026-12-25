@@ -261,14 +261,14 @@ module Metanorma
         end
 
         def doctype_abbreviation(bibdata)
-          value = bibdata.ext&.doctype&.content.to_s.strip
-          return nil if value.empty?
+          value = ::Metanorma::Iso::Document::Doctype.code(bibdata)
+          return nil if value.nil?
 
           DOC_TYPE_MAP[value] || value
         end
 
         def release_version_for(bibdata)
-          stage = bibdata.status&.stage
+          stage = ::Metanorma::Iso::Document::Stage.of(bibdata)
           return nil unless stage
 
           stage_val = stage.content.to_s.strip

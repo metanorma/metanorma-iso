@@ -16,14 +16,21 @@ module Metanorma
         # no-break space ("101 325", "−9,806 65").
         NUMBER_PATTERN = /\A[+\-−]?(?:\d{1,3}(?:[   ]\d{3})+|\d+)
                           (?:[.,]\d+(?:[   ]\d+)*)?(?:[eE][+-]?\d+)?\z/x
-# Parse +xml+ into +model_class+. The mixed-content metadata the
-# conversion pipeline depends on (element_order for ordered walking,
-# map_all_content for raw text) is populated by the default XML
-# adapter; the nokogiri-scoped parse is not used because it cannot
-# carry the Relaton bibliographic record nested in the document.
-def parse_model_with_ordering(model_class, xml)
-  model_class.from_xml(xml)
-end
+        # Parse +xml+ into +model_class+. The mixed-content metadata the
+        # conversion pipeline depends on (element_order for ordered walking,
+        # map_all_content for raw text). The leptris adapter populates both
+        # and carries the Relaton bibliographic record nested in the
+        # document; the parse is scoped to it so a process-wide adapter
+        # switch (math conversion, another gem) cannot change the engine.
+        def parse_model_with_ordering(model_class, xml)
+          if defined?(Lutaml::Model::AdapterScope)
+            Lutaml::Model::AdapterScope.with(xml: :leptris) do
+              model_class.from_xml(xml)
+            end
+          else
+            model_class.from_xml(xml)
+          end
+        end
 
         # Whether a model node carries element_order information
         # (i.e., uses lutaml-model's ordered mapping mode).

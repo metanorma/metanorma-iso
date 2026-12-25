@@ -7,7 +7,7 @@ require_relative "spec_helper"
 #
 # See TODO.new-dis/004-document-template-era-in-yaml.md.
 RSpec.describe Metanorma::Iso::Docx::TemplateProvenance do
-  let(:data_dir) { File.expand_path("../../../data/iso-dis", __dir__) }
+  let(:data_dir) { File.expand_path("../../../../data/iso-dis", __dir__) }
   let(:styles_path)        { File.join(data_dir, "styles.yml") }
   let(:numbering_path)     { File.join(data_dir, "numbering.yml") }
   let(:doc_defaults_path)  { File.join(data_dir, "doc_defaults.yml") }

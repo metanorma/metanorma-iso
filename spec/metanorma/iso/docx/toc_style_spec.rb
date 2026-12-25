@@ -94,7 +94,7 @@ RSpec.describe "TOC styles in the DIS template" do
 
   describe "Simple-template generated output" do
     let(:generated_simple_toc_indents) do
-      fixture = File.expand_path("../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
+      fixture = File.expand_path("../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__)
       Dir.mktmpdir("toc-simple-") do |dir|
         output = File.join(dir, "output.docx")
         Metanorma::Iso::Docx::Adapter.new(template: :simple).convert(fixture, output)
