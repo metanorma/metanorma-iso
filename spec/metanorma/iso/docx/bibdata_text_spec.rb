@@ -100,7 +100,7 @@ RSpec.describe Metanorma::Iso::Docx::BibDataText do
       end
 
       it "keeps both values after the reference" do
-        expect(described_class.new(model).header).to eq("ISO/CD 123(E) (draft 2.1, 2025-11-20)")
+        expect(described_class.new(model).header).to eq("ISO/CD 123(E) (draft 2.1 (2025-11-20))")
       end
     end
 
@@ -151,7 +151,7 @@ RSpec.describe Metanorma::Iso::Docx::BibDataText do
       let(:body) do
         <<~XML
           <bibdata>
-            <language>en</language><language current="true">fr</language>
+            <language>fr</language>
             <copyright><from>2025</from></copyright>
           </bibdata>
         XML

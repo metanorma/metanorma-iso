@@ -33,8 +33,22 @@ module Metanorma
             identifier_of_type(bib, "iso-with-lang") || dated_identifier(bib)
           return "" unless reference
 
-          draft = bib.cover_draftinfo if bib.respond_to?(:cover_draftinfo)
+          draft = header_draft(bib)
           "#{reference}#{draft}"
+        end
+
+        # " (draft 2025-01-01)": the version draft value, the label in the
+        # document language.
+        def header_draft(bib)
+          version = Array(bib.version).first
+          return nil unless version
+
+          draft = version.draft
+          draft = version.content if draft.nil? || draft.to_s.empty?
+          draft = version.revision_date if draft.nil? || draft.to_s.empty?
+          return nil if draft.nil? || draft.to_s.empty?
+
+          " (#{labels(bib)["draft_label"] || "draft"} #{draft})"
         end
 
         def copyright
@@ -50,14 +64,21 @@ module Metanorma
         # Flavors built on this adapter, such as IEC, have no such page.
         def colophon
           bib = bibdata
-          return unless bib.respond_to?(:cover_ics) && iso_flavor?
+          return unless iso_flavor?
 
-          stage = Array(bib.status&.stage).first
-          return unless Array(stage&.value).first.to_i >= 60
+          stage = bib.status&.stage
+          return unless stage && stage.content.to_i >= 60
 
-          keywords = Array(bib.keyword).filter_map { |keyword| extract_prop(keyword) }
-          { ics: bib.cover_ics, keywords: keywords,
+          keywords = Array(bib.keyword).filter_map do |keyword|
+            Array(keyword.vocab).map(&:content).first || keyword.taxon&.first&.content
+          end
+          { ics: cover_ics(bib), keywords: keywords,
             price: labels(bib)["price_based_on"] || "Price based on % pages" }
+        end
+
+        def cover_ics(bib)
+          codes = Array(bib.ext&.ics).filter_map(&:code)
+          codes.empty? ? nil : codes.join(", ")
         end
 
         private

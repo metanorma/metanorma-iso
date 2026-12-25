@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "spec_helper"
-require_relative "../../support/header_footer_refs_helper"
+require_relative "../../../support/header_footer_refs_helper"
 
 RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec/DescribeClass
   include HeaderFooterRefsHelper
@@ -79,7 +79,7 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
           <language>en</language>
           <status><stage>60</stage></status>
           <copyright><from>2025</from></copyright>
-          <keyword>rice</keyword>
+          <keyword><vocab>rice</vocab></keyword>
           <ext><doctype>amendment</doctype><ics><code>67.060</code></ics></ext>
         </bibdata>
         <sections/>
@@ -107,7 +107,7 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
     end
 
     context "when another flavor uses the adapter" do
-      let(:input) { super().sub("<iso-standard ", '<iso-standard flavor="iec" ') }
+      let(:input) { super().sub("<metanorma ", '<metanorma flavor="iec" ') }
 
       it "has no ISO pricing page" do
         with_package(:dis) { |zip| expect(template_part_references(zip).size).to eq(3) }
