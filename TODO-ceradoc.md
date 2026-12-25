@@ -57,6 +57,13 @@ Rules in force:
 - [ ] Legacy presentation-XML round-trip specs (legacy `iso-standard`
       namespace) hit the lutaml `model`-bound attribute bug on
       out-of-namespace documents; on the deletion path with the legacy pipeline.
+- [ ] DOCX adapter input: `Metanorma::Iso::Docx::Adapter` still receives the
+      legacy presentation XML (iso-standard namespace) from the processor,
+      and parsing those documents now fails on the lutaml `model`-bound
+      attribute path (namespace tracking calls `mappings_for` on the Relaton
+      item). Fix in lutaml (guard the cast result) or feed the adapter the
+      in-namespace document model; the integration specs that parse legacy
+      presentation fixtures fail for this reason.
 - [ ] Title prefixes ("Part 1:" `title-part-prefix` titles) and other
       i18n-derived metadata are not yet built by the ISO bibdata builder;
       relation fetch; personal authors; organization logos/addresses;
