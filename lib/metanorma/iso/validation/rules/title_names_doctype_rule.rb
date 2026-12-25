@@ -47,23 +47,18 @@ module Metanorma
           private
 
           def title_items(bibdata)
-            titles = bibdata.titles if bibdata.class.method_defined?(:titles)
-            return [] unless titles
-
-            return Array(titles) unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-            Array(titles.items)
+            Array(bibdata.title)
           end
 
           def find_title(items, type, lang)
-            items.find { |it| it._type == type && it.language == lang }
+            items.find { |it| it.type == type && it.language == lang }
           end
 
           def names_doctype?(title)
             return false if title.nil?
-            return false unless title.class.method_defined?(:value)
+            return false unless title.class.method_defined?(:content)
 
-            DOCTYPE_WORDS_REGEX.match?(title.value.to_s)
+            DOCTYPE_WORDS_REGEX.match?(title.content.to_s)
           end
 
           def build_issue_explicit(code, title)

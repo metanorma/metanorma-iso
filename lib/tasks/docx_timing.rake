@@ -30,12 +30,12 @@ module DocxTiming
 
   def self.run(source, mode)
     require "nokogiri"
-    require "isodoc/iso/docx"
+    require "metanorma/iso/docx"
 
-    adapter = IsoDoc::Iso::Docx::Adapter.new
+    adapter = Metanorma::Iso::Docx::Adapter.new
     adapter.extend(Stages)
     if mode == "unpruned"
-      IsoDoc::Iso::Docx::PreParsePruner.singleton_class.prepend(WithoutPruning)
+      Metanorma::Iso::Docx::PreParsePruner.singleton_class.prepend(WithoutPruning)
     end
     elapsed = Dir.mktmpdir("docx-timing-") do |dir|
       Benchmark.realtime { adapter.convert(source, File.join(dir, "output.docx")) }

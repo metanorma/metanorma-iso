@@ -61,7 +61,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       FrontMatterFlavorRoot.class_eval do
         include Metanorma::Standoc::Document::RootAttributes
 
-        attribute :bibdata, Metanorma::Iso::Document::Metadata::IsoBibliographicItem
+        attribute :bibdata, ::Relaton::Iso::Bibdata
         attribute :preface, Metanorma::Iso::Document::Sections::IsoPreface
         attribute :sections, Metanorma::Iso::Document::Sections::IsoSections
         attribute :annex, Metanorma::Iso::Document::Sections::IsoAnnexSection,

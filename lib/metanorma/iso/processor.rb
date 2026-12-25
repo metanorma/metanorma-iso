@@ -128,7 +128,7 @@ module Metanorma
         # and inname is the presentation XML file path.
         xml_input = isodoc_node ? isodoc_node.to_xml : inname
         template = resolve_docx_template(xml_input, options)
-        IsoDoc::Iso::Docx::Adapter.new(template: template)
+        Metanorma::Iso::Docx::Adapter.new(template: template)
           .convert(xml_input, outname)
       end
 

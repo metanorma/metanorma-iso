@@ -54,14 +54,7 @@ module Metanorma
           private
 
           def title_items(bibdata)
-            titles = bibdata.titles if bibdata.class.method_defined?(:titles)
-            return [] unless titles
-
-            # TitleCollection wraps AbstractTitle items. Collection class
-            # exposes them via .items; bare AbstractTitle arrays pass through.
-            return Array(titles) unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-            Array(titles.items)
+            Array(bibdata.title)
           end
 
           # Builds a hash: { "title-intro" => Set["en", "fr"], ... }
@@ -69,7 +62,7 @@ module Metanorma
           def index_present(items)
             present = COMPONENTS.each_with_object({}) { |c, h| h[c] = [] }
             items.each do |item|
-              type = item._type.to_s
+              type = item.type.to_s
               lang = item.language.to_s
               next unless COMPONENTS.include?(type)
               next unless %w[en fr].include?(lang)

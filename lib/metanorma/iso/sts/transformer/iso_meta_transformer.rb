@@ -62,7 +62,7 @@ module Metanorma
             compl_text = title_text_for(bibdata, lang, "title-part")
 
             if intro_text.nil? && main_text.nil? && compl_text.nil?
-              main_text = title_text_for(bibdata, lang, nil)
+              main_text = title_text_for(bibdata, lang, "main")
             end
             next if intro_text.nil? && main_text.nil? && compl_text.nil?
 
@@ -84,16 +84,20 @@ module Metanorma
         end
 
         def title_text_for(bibdata, lang, type)
-          titles = Array(bibdata.titles)
-          titles = titles.items if titles.is_a?(Lutaml::Model::Collection)
-          title = titles.find do |t|
-            t_lang = t.language || t.lang
-            (lang.nil? || t_lang == lang) && (type.nil? || t._type == type)
+          title = Array(bibdata.title).find do |t|
+            (lang.nil? || t.language == lang) && title_type_matches?(t, type)
           end
           return nil unless title
 
-          text = title.value.to_s.strip
+          text = title.content.to_s.strip
           text.empty? ? nil : text
+        end
+
+        # An untyped title is the main title.
+        def title_type_matches?(title, type)
+          return title.type.nil? || title.type == "main" if type == "main"
+
+          title.type == type
         end
 
         # <proj-id> — the project number ("ISO 19135"), typed ProjId.
@@ -138,11 +142,7 @@ module Metanorma
         def std_refs_for(bibdata)
           refs = []
 
-          identifiers = doc_identifiers(bibdata)
-          primary_id = identifiers.first
-          return refs unless primary_id
-
-          ref_text = extract_text_value(primary_id)
+          ref_text = primary_identifier_text(bibdata)
           return refs unless ref_text && !ref_text.empty?
 
           refs << Transformer::ModelBuilder.standard_ref(type: "dated", value: ref_text)
@@ -159,10 +159,7 @@ module Metanorma
         # identifier with the language code, e.g. "ISO/FDIS 19135:2025(E)"
         # ("ISO/DIS 9512(E)"). Bare STRING on MetadataStd.
         def doc_ref_for(bibdata)
-          primary = doc_identifiers(bibdata).first
-          return nil unless primary
-
-          ref_text = extract_text_value(primary)
+          ref_text = primary_identifier_text(bibdata)
           return nil unless ref_text && !ref_text.empty?
 
           lang = primary_language(bibdata)
@@ -172,69 +169,61 @@ module Metanorma
         # <release-date> is typed on MetadataStd. One per released date.
         def release_dates_for(bibdata)
           dates = []
-          return dates unless bibdata.date
 
           Array(bibdata.date).each do |d|
             next unless d.type == "released"
 
-            date_val = d.on&.content || extract_text_value(d)
+            date_val = d.at&.to_s || d.text
             dates << Transformer::ModelBuilder.release_date(content: date_val.to_s) if date_val
           end
 
           dates
         end
 
-        # <comm-ref> is a bare STRING on MetadataIso.
+        # <comm-ref> is a bare STRING on MetadataIso: the committee chain.
         def comm_ref_for(bibdata)
-          eg = bibdata.ext&.editorial_group
-          return nil unless eg
-
-          tc = eg.technical_committee
-          return nil unless tc
-
-          if tc.is_a?(Hash)
-            "ISO/#{tc['type']} #{tc['number']}"
-          elsif tc.number
-            extract_text_value(tc)
+          parts = committee_subdivisions(bibdata).filter_map do |sub|
+            identifiers = Array(sub.identifier)
+            (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
           end
+          parts.empty? ? nil : parts.join("/")
         end
 
         # <secretariat> is a bare STRING on MetadataIso.
         def secretariat_for(bibdata)
-          eg = bibdata.ext&.editorial_group
-          return nil unless eg
+          Array(bibdata.contributor).each do |contributor|
+            next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("secretariat") }
 
-          sec = eg.secretariat
-          return nil unless sec
+            Array(contributor.organization&.subdivision).each do |sub|
+              next unless sub.type.to_s.casecmp("secretariat").zero?
 
-          sec.to_s
+              name = Array(sub.name).map(&:content).join
+              return name unless name.empty?
+            end
+          end
+          nil
+        end
+
+        def committee_subdivisions(bibdata)
+          Array(bibdata.contributor).filter_map do |contributor|
+            next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("committee") }
+
+            Array(contributor.organization&.subdivision)
+          end.flatten
         end
 
         def ics_codes_for(bibdata)
-          ics_list = bibdata.ext&.ics
-          return [] unless ics_list
-
-          # MetadataIso carries ics as a plain string collection; emitting
-          # typed models here serializes their #to_s (an object inspect)
-          # as the element content.
-          Array(ics_list).filter_map do |ics|
-            code = ics.code
-            next unless code
-
-            code.to_s
-          end
+          Array(bibdata.ext&.ics).filter_map(&:code)
         end
 
         def permissions_for(bibdata)
           perms = []
-          return perms unless bibdata.copyright
 
           Array(bibdata.copyright).each do |cr|
-            from = cr.from
-            year = from.is_a?(Metanorma::Document::Relaton::DateTime) ? from.content.to_s : from.to_s
+            year = cr.from.to_s
             holder = copyright_holder_for(cr)
             holder_text = holder.is_a?(Array) ? holder.first : holder
-            statement = year && holder_text ? "© #{year} #{holder_text}" : nil
+            statement = year.empty? || holder_text.nil? ? nil : "© #{year} #{holder_text}"
 
             perms << Transformer::ModelBuilder.permissions(
               copyright_statement: statement,
@@ -247,70 +236,42 @@ module Metanorma
         end
 
         def copyright_holder_for(copyright)
-          return nil unless copyright.owner
+          names = Array(copyright.owner).filter_map do |owner|
+            org = owner.organization
+            next unless org
 
-          owners = copyright.owner.is_a?(Array) ? copyright.owner : [copyright.owner]
-          names = owners.filter_map do |owner|
-            org = owner.organization || owner
-            org = Array(org).first if org.is_a?(Array)
-            # org.name is a collection of LocalizedName models in
-            # metanorma-document; extract each element's content.
-            text = localized_text(org.name) ||
-                   extract_text_value(org.abbreviation) ||
-                   extract_text_value(org)
+            text = localized_text(org.name) || org.abbreviation&.content
             text&.strip
           end
           names.empty? ? nil : names
         end
 
         def localized_text(name)
-          Array(name).filter_map { |n| extract_text_value(n) }.first
+          Array(name).filter_map(&:content).first
         end
 
         def publisher_for(bibdata)
-          return "ISO" unless bibdata.contributor
-
-          publisher = Array(bibdata.contributor).find do |c|
-            roles = c.role
-            roles = [roles] unless roles.is_a?(Array)
-            roles&.any? do |r|
-              rtype = r.type || r
-              rtype.to_s.include?("publisher")
-            end
+          publisher = Array(bibdata.contributor).find do |contributor|
+            Array(contributor.role).any? { |role| role.type.to_s.include?("publisher") }
           end
           return "ISO" unless publisher
 
-          org = publisher.organization || publisher
-          abbr = org.abbreviation
-          abbr_text = extract_text_value(abbr)
-          abbr_text&.empty? ? "ISO" : abbr_text || "ISO"
+          abbr_text = publisher.organization&.abbreviation&.content
+          abbr_text.nil? || abbr_text.empty? ? "ISO" : abbr_text
         end
 
         def doctype_abbreviation(bibdata)
-          dt = unlocalised(Array(bibdata.ext&.doctype_element))
-          return nil unless dt
-
-          value = dt.value.to_s.strip
+          value = bibdata.ext&.doctype&.content.to_s.strip
           return nil if value.empty?
 
           DOC_TYPE_MAP[value] || value
         end
 
-        # Metadata repeats an element per language: the unlocalised
-        # (language="") entry holds the machine value ("60",
-        # "international-standard"), the localised ones its display text.
-        def unlocalised(elements)
-          elements.find { |e| e.language.to_s.empty? } || elements.first
-        end
-
         def release_version_for(bibdata)
-          status = bibdata.status
-          return nil unless status
-
-          stage = unlocalised(Array(status.stage))
+          stage = bibdata.status&.stage
           return nil unless stage
 
-          stage_val = extract_text_value(stage)&.strip
+          stage_val = stage.content.to_s.strip
           abbrev = stage.abbreviation
 
           case stage_val
@@ -324,47 +285,29 @@ module Metanorma
         end
 
         def project_number_for(bibdata)
-          ext = bibdata.ext
-          return nil unless ext&.structuredidentifier
-
-          pn = ext.structuredidentifier.project_number
-          extract_text_value(pn)
+          bibdata.ext&.structuredidentifier&.project_number&.content
         end
 
         def part_number_from(bibdata)
-          ext = bibdata.ext
-          return nil unless ext&.structuredidentifier
-
-          si_struct = ext.structuredidentifier
-          return nil unless si_struct.is_a?(Metanorma::Iso::Document::Metadata::StructuredIdentifier)
-
-          pn = si_struct.project_number
-          return nil unless pn&.part
-
-          pn.part
+          part = bibdata.ext&.structuredidentifier&.project_number&.part
+          part&.to_s
         end
 
         def edition_text_for(bibdata)
-          return nil unless bibdata.edition && !bibdata.edition.empty?
+          edition = bibdata.edition
+          return nil unless edition
 
-          edition_val = bibdata.edition.is_a?(Array) ? bibdata.edition.first : bibdata.edition
-          extract_text_value(edition_val)
+          text = edition.content.to_s.strip
+          text.empty? ? edition.number.to_s : text
         end
 
         def version_text_for(bibdata)
-          return nil unless bibdata.version
-
-          ver = bibdata.version
-          ver.revision_date || "1"
+          text = Array(bibdata.version).first&.content.to_s.strip
+          text.nil? || text.empty? ? "1" : text
         end
 
         def languages_for(bibdata)
-          langs = []
-          if bibdata.language
-            Array(bibdata.language).each do |l|
-              langs << (l.is_a?(String) ? l : l.value)
-            end
-          end
+          langs = Array(bibdata.language).map(&:to_s)
           langs.empty? ? ["en"] : langs
         end
 
@@ -372,13 +315,12 @@ module Metanorma
           languages_for(bibdata).first
         end
 
-        def doc_identifiers(bibdata)
-          return [] unless bibdata.doc_identifier
-
-          Array(bibdata.doc_identifier).select do |di|
-            type = di.type
-            !type || type == "ISO" || type == "std" || type == "URN"
-          end
+        # The dated document identifier as rendered for its type.
+        def primary_identifier_text(bibdata)
+          identifiers = Array(bibdata.docidentifier)
+          primary = identifiers.find { |di| di.type == "ISO" || di.type.nil? || di.type == "std" } ||
+                    identifiers.first
+          primary&.content
         end
 
         def undated_ref(ref)

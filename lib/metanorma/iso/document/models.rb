@@ -21,7 +21,6 @@ module Metanorma
     autoload :DefinitionSection, "#{__dir__}/definition_section"
     autoload :DdElement, "#{__dir__}/dd_element"
     autoload :LiteralBlock, "#{__dir__}/literal_block"
-    autoload :Metadata, "#{__dir__}/metadata"
     autoload :ParagraphBlock, "#{__dir__}/paragraph_block"
     autoload :Root, "#{__dir__}/root"
     autoload :Sections, "#{__dir__}/sections"

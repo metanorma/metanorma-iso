@@ -25,7 +25,7 @@ module HeaderFooterRefsHelper
   end
 
   def template_effective_references(template)
-    Zip::File.open(IsoDoc::Iso::DocxTemplates.template_path(template)) do |zip|
+    Zip::File.open(Metanorma::Iso::DocxTemplates.template_path(template)) do |zip|
       _, front, body = template_part_references(zip)
       [front, front.merge(body)]
     end

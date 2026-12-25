@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "metanorma/iso/i18n"
 
 module Metanorma
   module Iso
@@ -244,7 +245,7 @@ end
 # The "draft" word is the document language's label.
 def draft_label(bibdata)
   lang = Array(bibdata.language).first || "en"
-  IsoDoc::Iso::I18n.new(lang, "Latn").get["draft_label"] || "draft"
+  Metanorma::Iso::I18n.new(lang, "Latn").get["draft_label"] || "draft"
 rescue StandardError
   "draft"
 end

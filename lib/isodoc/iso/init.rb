@@ -1,7 +1,7 @@
 require "isodoc"
 require_relative "metadata"
 require_relative "xref"
-require_relative "i18n"
+require "metanorma/iso/i18n"
 require_relative "../../metanorma/iso/citation_style"
 
 module IsoDoc

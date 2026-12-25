@@ -157,9 +157,9 @@ module Metanorma
           # document's bibdata. Returns nil when absent.
           def find_docidentifier(bibdata, type)
             return nil unless bibdata
-            return nil unless bibdata.class.method_defined?(:doc_identifier)
+            return nil unless bibdata.class.method_defined?(:docidentifier)
 
-            Array(bibdata.doc_identifier).find { |id| id.type == type }
+            Array(bibdata.docidentifier).find { |id| id.type == type }
           end
 
           # Yield every organization that has a "publisher" role on the

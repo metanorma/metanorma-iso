@@ -61,7 +61,7 @@ module Metanorma
 
           def title(type: nil)
             return nil unless bibdata
-            titles = bibdata.titles rescue nil
+            titles = bibdata.title rescue nil
             return nil unless titles
             titles = Array(titles)
             t = titles.find { |x| type.nil? || (x.type == type rescue false) } || titles.first
