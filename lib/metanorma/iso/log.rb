@@ -343,6 +343,7 @@ module Metanorma
         ISO_145: { category: "Symbols", error: "%s", severity: 2 },
         ISO_146: { category: "Quantities and units", error: "%s", severity: 2 },
       }.freeze
+      Ractor.make_shareable(ISO_LOG_MESSAGES)
       # rubocop:enable Naming/VariableNumber
 
       def log_messages
