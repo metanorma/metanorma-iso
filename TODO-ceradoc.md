@@ -145,9 +145,11 @@ Rules in force:
       flattens notes inside paragraphs into the text
       (`NOTENote4.1, Note…` instead of `<notes>`), and writes the real
       std-ident `<version>` (rice-amendment: `2023-02-01`, golden `1`).
-      Review the first and third (likely intended reader fixes → recapture),
-      fix the note flattening in the body/inline transformer, then recapture
-      with `rake sts:golden:capture`.
+      The note flattening is fixed (the inline walk skips NoteBlock /
+      ExampleBlock — the dispatcher emits them from the paragraph's
+      sibling slots) and `comm_ref_for` no longer duplicates the chain
+      (the deepest "full" identifier is the chain). Recapture the goldens
+      with `rake sts:golden:capture` once reviewed.
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
       (`Metanorma::Iso::Converter`, `base.rb`, `front*.rb`, `cleanup*.rb`,
       `section.rb`, `validate.rb`, `log.rb`, `publisher_identity.rb`) and the
@@ -182,42 +184,36 @@ Rules in force:
       `horizontal`/`fast-track` parity review.
 - [ ] No XML manipulation/creation anywhere in metanorma — remaining sites
       in the model-driven code:
-      - DOCX: `RawParagraphRenderer` (unreferenced file — its `RawParagraph`
-        model does not exist; delete once the owner confirms);
-        `MathConversion#stem_mathml` serializes the Mml model only for
+      - DOCX: `MathConversion#stem_mathml` serializes the Mml model only for
         `Plurimath::Mathml::Parser` (string-only API — transitional until
         the DOCX consumes the document model's stem source + notation via
         `Plurimath::Math.parse`, or Plurimath takes an Mml model,
         plurimath/plurimath#782); `RoundTripCheck` / `MhtmlParity` read the
         produced package with Moxml (artifact QA, not model transformation
         — re-baseline on model content).
-      - STS: `inject_namespaces` drops out once metanorma/sts-ruby#111
-        (Standard declares mml/xlink `declare: :always`) is released;
-        `inject_processing_meta` becomes a `Sts::NisoSts::ProcessingMeta`
-        model on the Standard once sts-ruby maps `processing-meta` before
-        `front` (the XSD sequence: processing-meta?, front, body, back*);
-        `inject_term_entry_type` becomes a model attribute once sts-ruby's
-        `Xref` carries `custom-type`; `NbspProcessor` applies regexes to
-        the XML string (→ typography in the text-building transformers);
-        `MathmlBuilder` wraps content in a `<math xmlns=…>` string and
-        re-parses (→ carry `Mml::V3::Math`); `Transformer::ProvisionIndex`/
-        `Context` take raw XML strings (`<fmt-provision>` regex,
-        `TableBlock.from_xml`) (→ typed provision/table content);
-        `OutputSanitizer` belongs to the mnconvert leg (goes with the
-        legacy pipeline); `Validator` runs XPath over the serialized
-        artifact (boundary check); `coerce_html_input` round-trips a model
-        through `to_xml`.
+      - STS: the namespace declarations, `<processing-meta>` (built on the
+        Standard via `ModelBuilder.processing_meta`), the term-entry xref
+        `custom-type` and `xml:lang` are now model-level — the string
+        passes are deleted (they need metanorma/sts-ruby#111's model
+        additions, which the local devel bundle carries until 0.6.23 is
+        released). Remaining string work: `NbspProcessor` applies regexes
+        to the XML string (→ typography in the text-building
+        transformers); `MathmlBuilder` wraps content in a `<math xmlns=…>`
+        string and re-parses (→ carry `Mml::V3::Math`);
+        `Transformer::ProvisionIndex`/`Context` take raw XML strings
+        (`<fmt-provision>` regex, `TableBlock.from_xml`) (→ typed
+        provision/table content); `OutputSanitizer` belongs to the
+        mnconvert leg (goes with the legacy pipeline); `Validator` runs
+        XPath over the serialized artifact (boundary check);
+        `coerce_html_input` round-trips a model through `to_xml`.
       - Validation: `Rules::StemMath` serializes math for Plurimath (same
         boundary as DOCX); `ModelValidator` receives XML strings from the
         legacy pipeline (→ take the model).
-      - Specs: `spec/sts/sts_schema_validation_spec.rb` still uses
-        `Nokogiri::XML::Schema` (its assertions depend on libxml2's literal
-        error messages; the leptris XSD engine is tier-1) — needs a fuller
-        XSD validator (leptris or lutaml-xsd).
-      - `metanorma.gemspec` still carries the `nokogiri` dependency until
-        the spec conversion (core + ISO) completes and the cores drop
-        `require "nokogiri"` (core `spec/spec_helper.rb`: the `XSL`
-        constant and `stub_fetch_ref`'s builder expectation).
+      - Nokogiri: gone from ISO lib and spec (the XSD validation spec now
+        validates through `Moxml::XSD::Schema#validate` — leptris XSD
+        resolves the NISO STS include/import tree); core dropped the
+        `nokogiri` dependency. `sts.gemspec` still declares nokogiri (its
+        comment cites Moxml's nokogiri fallback adapter) — owner decision.
 - [ ] Commit with explicit paths (no `git add -A`; exclude `Gemfile.devel*`,
       `coverage/`), push to PR branch `feat/ceradoc-metadata-front-end`
       (PR #2137); update the PR body via `--body-file`.
