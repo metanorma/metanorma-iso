@@ -76,7 +76,9 @@ module Metanorma
         end
 
         # The ordered block children of +node+: element_order elements
-        # mapped to block (not label, not inline) attributes.
+        # mapped to block (not label, not inline) attributes. A semx
+        # wrapper passes through so #block_children can unwrap the blocks
+        # it carries (a presentation definition or note wraps its body).
         def ordered_block_children(node)
           mapping = build_element_mapping(node) || {}
           indices = Hash.new(0)
@@ -86,7 +88,7 @@ module Metanorma
             attr = mapping[el.name]
             next unless attr
             next if LABEL_ATTRS.include?(attr.to_sym)
-            next if INLINE_ATTRS.include?(attr.to_sym)
+            next if INLINE_ATTRS.include?(attr.to_sym) && attr.to_sym != :semx
 
             coll = node.public_send(attr)
             if coll.is_a?(Array)

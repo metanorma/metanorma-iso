@@ -157,8 +157,8 @@ RSpec.describe Metanorma::Iso::Docx::ModelUtils do
 
   describe "#parse_model_with_ordering" do
     # lutaml-model 0.8.180 fixed title loss under leptris
-    # (lutaml/lutaml-model#1163). Without parse_model_with_ordering,
-    # leptris still leaves element_order empty on this presentation XML root.
+    # (lutaml/lutaml-model#1163); the scoped leptris parse stays the
+    # entry point so a process-wide adapter switch cannot change the engine.
     let(:xml) do
       <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="presentation" flavor="iso">
@@ -180,11 +180,14 @@ RSpec.describe Metanorma::Iso::Docx::ModelUtils do
       root.bibdata.title.find { |t| t.language == "en" && t.type == "title-main" }&.content
     end
 
-    it "keeps titles but leaves element_order empty with plain from_xml under leptris",
+    # lutaml 0.12.49 records element_order for every plan-hydrated model,
+    # so a plain from_xml under leptris is ordered too; the scoped parse
+    # stays the single entry point (the process-wide adapter may differ).
+    it "keeps titles and records element_order with plain from_xml under leptris",
        :aggregate_failures do
       root = under_leptris { root_class.from_xml(xml) }
 
-      expect(utilizer.ordered?(root)).to be(false)
+      expect(utilizer.ordered?(root)).to be(true)
       expect(english_main_title(root)).to eq("Main T")
     end
 
