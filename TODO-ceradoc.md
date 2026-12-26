@@ -217,14 +217,15 @@ Rules in force:
         additions, which the local devel bundle carries until 0.6.23 is
         released). Remaining string work: `NbspProcessor` applies regexes
         to the XML string (→ typography in the text-building
-        transformers); `MathmlBuilder` wraps content in a `<math xmlns=…>`
-        string and re-parses (→ carry `Mml::V3::Math`);
-        `Transformer::ProvisionIndex`/`Context` take raw XML strings
-        (`<fmt-provision>` regex, `TableBlock.from_xml`) (→ typed
-        provision/table content); `OutputSanitizer` belongs to the
+        transformers); `Transformer::ProvisionIndex`/`Context` take raw
+        XML strings (`<fmt-provision>` regex, `TableBlock.from_xml`) (→
+        typed provision/table content); `OutputSanitizer` belongs to the
         mnconvert leg (goes with the legacy pipeline); `Validator` runs
         XPath over the serialized artifact (boundary check);
         `coerce_html_input` round-trips a model through `to_xml`.
+        `MathmlBuilder` now passes the stem's `Mml::V3::Math` model
+        straight through — the `<math xmlns=…>` stringify-and-reparse
+        fallback is deleted.
       - Validation: `Rules::StemMath` serializes math for Plurimath (same
         boundary as DOCX); `ModelValidator` receives XML strings from the
         legacy pipeline (→ take the model).
