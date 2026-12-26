@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "stringio"
+require "metanorma/iso/i18n"
 
 module Metanorma
   module Iso
@@ -48,11 +49,21 @@ module Metanorma
 
           dir = self.class.theme_dir
           flavor = flavor_name
-          if dir && (flavor.nil? || flavor.to_s == File.basename(dir))
+          if dir && own_theme_dir?(dir, flavor)
             return Metanorma::Html::Theme.from_theme_dir(dir)
           end
 
           load_flavor_theme(flavor, dir)
+        end
+
+        # Whether the class's theme dir serves the document: ISO's own dir
+        # serves ISO documents (and documents of no resolvable flavor); a
+        # derived flavor's dir — declared on its renderer subclass — serves
+        # those same documents rendered through the subclass. A taste over
+        # ISO (dsa, icc, ...) resolves to its own theme instead.
+        def own_theme_dir?(dir, flavor)
+          flavor.nil? || flavor.to_s == File.basename(dir) ||
+            flavor.to_s == BASE_FLAVOR
         end
 
         def load_flavor_theme(flavor, fallback_dir)
@@ -101,203 +112,217 @@ module Metanorma
                         })
         end
 
-        def extract_display_title(bibdata)
-          titles = safe_attr(bibdata, :titles)
-          return nil unless titles
+# --- The bibliographic record: the Relaton ISO item ---
 
-          own_language = @document ? language : "en"
-          own_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-                        bibdata.title_for(own_language)
-                      end
-          result = own_title&.to_s
-          return result if result && !result.empty?
+def docidentifier_content(bibdata, type)
+  Array(bibdata.docidentifier).find { |d| d.type == type }&.content
+end
 
-          if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
-            raw = titles.items.find do |t|
-              t.language == own_language
-            end || titles.items.first
-            return raw.value.to_s if raw&.value
-          end
-          nil
-        end
+def title_in(bibdata, language, type)
+  return nil unless bibdata
 
-        def extract_stage(bibdata)
-          stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
-          return nil if stages.empty?
+  Array(bibdata.title).find do |title|
+    title.type == type && title.language == language
+  end&.content
+end
 
-          en_stage = stages.find do |s|
-            lang = safe_attr(s, :language)
-            lang == "en" if lang
-          end
-          return Array(en_stage.value).join.strip if en_stage&.value
+# A language's display title: its full ("main") title, else its
+# components joined as the titlepage reads them; nil when the document
+# has no title in that language.
+def display_title_in(bibdata, language)
+  main = title_in(bibdata, language, "main")
+  return main if main && !main.empty?
 
-          seen = Set.new
-          stage_text = stages.filter_map do |s|
-            val = Array(s.value).join.strip
-            down = val.downcase
-            next if seen.include?(down)
+  parts = [title_in(bibdata, language, "title-intro"),
+           title_in(bibdata, language, "title-main"),
+           title_in(bibdata, language, "title-part")].compact
+  parts.empty? ? nil : parts.join(" — ")
+end
 
-            seen << down
-            val.empty? ? nil : val
-          end.compact.join(" ")
-          stage_text.empty? ? nil : stage_text
-        end
+# The title the page shows: in the document's language, else English,
+# else the document's full title in any language.
+def extract_display_title(bibdata)
+  own_language = @document ? language : "en"
+  display_title_in(bibdata, own_language) ||
+    display_title_in(bibdata, "en") ||
+    Array(bibdata&.title).find { |t| t.type == "main" }&.content
+end
 
-        # ISO unpublished stages are 00-59 (front_id: /^[0-5]/); the first
-        # numeric stage element decides.
-        def cover_draft_stage?(bibdata)
-          stages = Array(safe_attr(safe_attr(bibdata, :status), :stage))
-          code = stages.filter_map { |s| Array(s.value).join.strip }
-            .find { |val| /\A\d/.match?(val) }
-          !code.nil? && /^[0-5]/.match?(code)
-        end
+def extract_stage(bibdata)
+  stage = Metanorma::Iso::Document::Stage.of(bibdata)&.content.to_s.strip
+  stage.empty? ? nil : stage
+end
 
-        def extract_doctype(bibdata)
-          return nil unless bibdata.is_a?(Metanorma::Iso::Document::Metadata::IsoBibliographicItem)
+# ISO unpublished stages are 00-59 (front_id: /^[0-5]/).
+def cover_draft_stage?(bibdata)
+  /^[0-5]/.match?(extract_stage(bibdata).to_s)
+end
 
-          ext = bibdata.ext
-          return nil unless ext
+def stage_abbreviation(bibdata)
+  Metanorma::Iso::Document::Stage.of(bibdata)&.abbreviation.to_s
+end
 
-          doctypes = ext.doctype_element
-          return nil unless doctypes && !doctypes.empty?
+def extract_doctype(bibdata)
+  Metanorma::Iso::Document::Doctype.code(bibdata)
+end
 
-          en_dt = doctypes.find do |d|
-            lang = safe_attr(d, :language)
-            lang == "en" if lang
-          end
-          return en_dt.value.to_s if en_dt&.value
+# --- Top-level document rendering ---
 
-          dt = doctypes.first
-          val = dt&.value.to_s
-          val.strip.empty? ? nil : val
-        end
+def render_document(doc, **_opts)
+  parts = []
+  # The engine's front matter slots (cover, titlepage, intro and the
+  # boilerplate placement), so a flavor theme's templates apply.
+  parts << render_front_matter(doc)
 
-        # --- Top-level document rendering ---
+  parts << (render(doc.preface) || "") if doc.preface
+  parts << (render_doc_title(doc) || "")
 
-        def render_document(doc, **_opts)
-          parts = []
-          # The engine's front matter slots (cover, titlepage, intro and the
-          # boilerplate placement), so a flavor theme's templates apply.
-          parts << render_front_matter(doc)
+  all_items = collect_document_children(doc)
+  all_items.each do |node|
+    next if node.is_a?(String)
+    next if is_title_element?(node, doc.sections)
 
-          parts << (render(doc.preface) || "") if doc.preface
-          parts << (render_doc_title(doc) || "")
+    parts << (render(node) || "")
+  end
 
-          all_items = collect_document_children(doc)
-          all_items.each do |node|
-            next if node.is_a?(String)
-            next if is_title_element?(node, doc.sections)
+  # The index follows the bibliography, as in the legacy HTML.
+  parts << (render(doc.indexsect) || "") if doc.indexsect
+  parts << (render(doc.colophon) || "") if doc.colophon
+  parts << (render_footnotes_section || "")
 
-            parts << (render(node) || "")
-          end
+  render_liquid("_main_content.html.liquid", {
+                  "content" => parts.join,
+                })
+end
 
-          # The index follows the bibliography, as in the legacy HTML.
-          parts << (render(doc.indexsect) || "") if doc.indexsect
-          parts << (render(doc.colophon) || "") if doc.colophon
-          parts << (render_footnotes_section || "")
+# --- Cover page ---
 
-          render_liquid("_main_content.html.liquid", {
-                          "content" => parts.join,
-                        })
-        end
+def render_coverpage(doc)
+  bibdata = doc.bibdata
+  return "" unless bibdata
 
-        # --- Cover page ---
+  logos = publisher_logos_html(doc) || []
+  doctype = extract_doctype(bibdata)
+  # The cover looks titles up by language ("en", "fr"). A document whose
+  # only title is in another language must still show its title.
+  title_text = display_title_in(bibdata, "en") ||
+               display_title_in(bibdata, Array(bibdata.language).first) ||
+               Array(bibdata.title).find { |t| t.type == "main" }&.content
+  title_fr = display_title_in(bibdata, "fr")
+  # Amendments carry their own title line ("AMENDMENT 1: …") under
+  # each language's title on the isodoc titlepage.
+  title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
+  title_fr = [title_fr, amendment_title_line(bibdata, "fr")].compact.join(" ")
 
-        def render_coverpage(doc)
-          bibdata = doc.bibdata
-          return "" unless bibdata
+  # titlepage parity: the "<abbr> stage" cover line is draft-only —
+  # a published document (stage 60 and above) carries no stage line.
+  stage_text = if cover_draft_stage?(bibdata)
+                 abbr = stage_abbreviation(bibdata)
+                 abbr.empty? ? extract_stage(bibdata) : "#{abbr} stage"
+               end
 
-          logos = publisher_logos_html(doc) || []
-          doctype = extract_doctype(bibdata)
-          title_text = cover_title(bibdata, "en")
-          title_fr = cover_title(bibdata, "fr")
-          title_text ||= cover_title_fallback(bibdata) unless title_fr
-          # Amendments carry their own title line ("AMENDMENT 1: …") under
-          # each language's title on the isodoc titlepage.
-          title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
-          title_fr = [title_fr, amendment_title_line(bibdata, "fr")].compact.join(" ")
+  render_liquid("_standard_cover.html.liquid", {
+                  "publisher_logos" => logos,
+                  "cover" => cover_facts(bibdata),
+                  "doctype" => doctype,
+                  "title" => title_text,
+                  "title_fr" => title_fr,
+                  "stage" => stage_text,
+                })
+end
 
-          # isodoc titlepage parity: the "<abbr> stage" cover line is
-          # draft-only — a published document (stage 60 and above) carries
-          # no stage line on the cover.
-          stage_text = if cover_draft_stage?(bibdata)
-                         stage_abbr = bibdata.cover_stage_abbreviation.to_s
-                         stage_abbr.empty? ? extract_stage(bibdata) : "#{stage_abbr} stage"
-                       end
+# The cover identity facts the cover template reads, from the
+# Relaton item.
+def cover_facts(bibdata)
+  {
+    "tc_docnumber" => Array(bibdata.docidentifier)
+                             .select { |d| d.type == "iso-tc" }.map(&:content),
+    "docnumber_undated" => docidentifier_content(bibdata, "iso-undated"),
+    "draftinfo" => draft_info(bibdata),
+    "edition_display" => edition_display(bibdata),
+    "revdate" => revision_date(bibdata),
+    "editorialgroup" => committee_chain(bibdata),
+    "secretariat" => secretariat(bibdata),
+    "stage_abbreviation" => stage_abbreviation(bibdata),
+    "ics" => Array(bibdata.ext&.ics).map(&:code).join(", "),
+    "ext" => bibdata.ext,
+  }
+end
 
-          # The bibdata model itself: its lutaml-model auto-Drop (with the
-          # model's `liquid` mappings) serves every cover identity fact.
-          render_liquid("_standard_cover.html.liquid", {
-                          "publisher_logos" => logos,
-                          "cover" => bibdata,
-                          "doctype" => doctype,
-                          "title" => title_text,
-                          "title_fr" => title_fr,
-                          "stage" => stage_text,
-                        })
-        end
+# " (draft <draft>, <revdate>)": the version's draft value, with the
+# revision date when it differs from the draft.
+def draft_info(bibdata)
+  draft = draft_value(bibdata)
+  return nil if draft.nil?
 
-        def amendment_title_line(bibdata, language)
-          localized = bibdata.title_for(language)
-          return nil unless localized.is_a?(Metanorma::Iso::Document::Metadata::IsoLocalizedTitle)
+  info = " (#{draft_label(bibdata)} #{draft}"
+  revdate = revision_date(bibdata).to_s
+  info += ", #{revdate}" if !revdate.empty? && revdate != draft
+  "#{info})"
+end
 
-          amd = localized.title_amd&.value.to_s
-          return nil if amd.strip.empty?
+# The "draft" word is the document language's label.
+def draft_label(bibdata)
+  lang = Array(bibdata.language).first || "en"
+  Metanorma::Iso::I18n.new(lang, "Latn").get["draft_label"] || "draft"
+rescue StandardError
+  "draft"
+end
 
-          prefix = localized.title_amendment_prefix&.value.to_s
-          prefix.empty? ? amd : "#{prefix}: #{amd}"
-        end
+def draft_value(bibdata)
+  version = Array(bibdata.version).first
+  draft = version&.draft
+  draft = version&.content if draft.nil? || draft.to_s.empty?
+  draft.nil? || draft.to_s.empty? ? nil : draft.to_s
+end
 
-        # A document whose titles are in neither English nor French (a
-        # Japanese-only standard) still shows its first title on the cover.
-        def cover_title_fallback(bibdata)
-          titles = safe_attr(bibdata, :titles)
-          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+# isodoc parity: the cover "Date:" is the version revision-date,
+# else the "updated" date.
+def revision_date(bibdata)
+  revision = Array(bibdata.version).first&.revision_date
+  return revision unless revision.nil? || revision.to_s.empty?
 
-          first = Array(titles.per_language).first
-          first&.to_s
-        end
+  updated = Array(bibdata.date).find { |d| d.type == "updated" }
+  updated && (updated.at || updated.from).to_s
+end
 
-        def cover_title(bibdata, language)
-          titles = safe_attr(bibdata, :titles)
-          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+# isodoc renders edition verbatim when spelled out; falls back to an
+# ordinal for numeric-only editions.
+def edition_display(bibdata)
+  Metanorma::Iso::Document::Edition.display(bibdata)
+end
 
-          title = bibdata.title_for(language)
-          return nil unless title
+# The committee chain ("TC 34/SC 4/WG 4") of the committee
+# contributors' subdivisions.
+def committee_chain(bibdata)
+  ::Metanorma::Iso::Document::Committee.chain(bibdata)
+end
 
-          if title.is_a?(Metanorma::Iso::Document::Metadata::AbstractTitle) && title.value
-            title.value.to_s
-          else
-            title.to_s
-          end
-        end
+def secretariat(bibdata)
+  ::Metanorma::Iso::Document::Committee.secretariat(bibdata)
+end
 
-        def render_doc_title(doc)
-          bibdata = doc.bibdata
-          return nil unless bibdata
+def amendment_title_line(bibdata, language)
+  amd = title_in(bibdata, language, "title-amd").to_s.strip
+  return nil if amd.empty?
 
-          titles = safe_attr(bibdata, :titles)
-          return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
+  prefix = title_in(bibdata, language, "title-amendment-prefix").to_s
+  prefix.empty? ? amd : "#{prefix}: #{amd}"
+end
 
-          title = bibdata.title_for(@document ? language : "en") ||
-            bibdata.title_for("en")
-          return nil unless title
+def render_doc_title(doc)
+  bibdata = doc.bibdata
+  return nil unless bibdata
 
-          render_liquid("_standard_doc_title.html.liquid", {
-                          "title" => title.to_s,
-                          "title_html" => title_math_html(title),
-                        })
-        end
+  title = display_title_in(bibdata, @document ? language : "en") ||
+    display_title_in(bibdata, "en")
+  return nil if title.nil? || title.empty?
 
-        # A title holding math is rendered part by part; a plain string would
-        # lose the formula. nil leaves the escaped plain title in place.
-        def title_math_html(title)
-          parts = [title.title_intro, title.title_main, title.title_full,
-                   title.title_complementary, title.title_part].compact
-          return nil if parts.all? { |part| Array(part.stem).empty? }
-
-          title.join { |part| render_mixed_inline(part) }
-        end
+  render_liquid("_standard_doc_title.html.liquid", {
+                  "title" => title,
+                  "title_html" => nil,
+                })
+end
 
         def render_boilerplate_section(doc)
           return nil unless doc.boilerplate

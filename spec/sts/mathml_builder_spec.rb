@@ -4,22 +4,16 @@ require_relative "spec_helper"
 require "mml"
 
 RSpec.describe Metanorma::Iso::Sts::MathmlBuilder do
-  describe ".wrap_math_content" do
-    it "wraps inner MathML in a <math> element with namespace" do
-      result = described_class.wrap_math_content("<mi>x</mi>")
-      expect(result).to eq("<math xmlns='http://www.w3.org/1998/Math/MathML'><mi>x</mi></math>")
-    end
-  end
-
-  describe ".math_klass_for" do
-    it "returns Mml::V3::Math for NisoSts::InlineFormula targets" do
-      result = described_class.math_klass_for(Sts::NisoSts::InlineFormula)
-      expect(result).to eq(Mml::V3::Math)
+  describe ".math_from_stem" do
+    it "passes through the Mml::V3::Math model a stem carries" do
+      math = Mml::V3::Math.new
+      stem = Struct.new(:math).new([math])
+      expect(described_class.math_from_stem(stem)).to equal(math)
     end
 
-    it "returns Mml::V3::Math for non-NisoSts targets" do
-      result = described_class.math_klass_for(Mml::V3::Math)
-      expect(result).to eq(Mml::V3::Math)
+    it "returns nil when the stem carries no math" do
+      stem = Struct.new(:math).new(nil)
+      expect(described_class.math_from_stem(stem)).to be_nil
     end
   end
 
@@ -38,6 +32,14 @@ RSpec.describe Metanorma::Iso::Sts::MathmlBuilder do
       end.new(nil)
       result = described_class.inline_formula_from_stem(struct, klass: Sts::NisoSts::InlineFormula)
       expect(result).to be_nil
+    end
+
+    it "wraps the stem's math model in the InlineFormula" do
+      math = Mml::V3::Math.new
+      stem = Struct.new(:math).new([math])
+      formula = described_class.inline_formula_from_stem(stem)
+      expect(formula).to be_a(Sts::NisoSts::InlineFormula)
+      expect(formula.math).to equal(math)
     end
   end
 end

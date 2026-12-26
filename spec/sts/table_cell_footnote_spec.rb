@@ -27,7 +27,7 @@ RSpec.describe "table cell footnotes" do
     XML
   end
 
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   it "emits one <fn> inside the cell, keeping its id" do
     fns = doc.xpath("//body//table-wrap//td/fn")

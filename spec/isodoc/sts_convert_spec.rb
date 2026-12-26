@@ -61,7 +61,7 @@ RSpec.describe IsoDoc do
   end
 
   def sanitized_document
-    Nokogiri::XML(File.read(out_path))
+    moxml_tree(File.read(out_path))
   end
 
   it "completes an emission that mnconvert wrote and then rejected" do

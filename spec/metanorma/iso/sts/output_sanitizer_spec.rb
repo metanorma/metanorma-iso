@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "nokogiri"
 require "tempfile"
 require_relative "../../../spec_helper"
 
@@ -11,7 +10,7 @@ require_relative "../../../spec_helper"
 RSpec.describe Metanorma::Iso::Sts::OutputSanitizer do
   subject(:sanitized) { described_class.sanitize(xml) }
 
-  let(:doc) { Nokogiri::XML(sanitized) }
+  let(:doc) { moxml_tree(sanitized) }
 
   let(:warning_splice) do
     <<~TEXT
@@ -88,7 +87,7 @@ RSpec.describe Metanorma::Iso::Sts::OutputSanitizer do
 
     it "creates a custom-meta-group when the front has none" do
       xml_no_group = xml.sub(%r{<custom-meta-group>.*</custom-meta-group>}m, "")
-      expect(leaked_meta_value_at(Nokogiri::XML(described_class.sanitize(xml_no_group))))
+      expect(leaked_meta_value_at(moxml_tree(described_class.sanitize(xml_no_group))))
         .not_to be_nil
     end
   end
@@ -137,7 +136,7 @@ RSpec.describe Metanorma::Iso::Sts::OutputSanitizer do
     end
 
     it "keeps the first occurrence under the original id" do
-      first = doc.xpath("//sec[@id='sec_scope']")
+      first = doc.at_xpath("//sec[@id='sec_scope']")
       expect(first.at_xpath("label").text).to eq("C.3.2")
     end
 
@@ -197,7 +196,7 @@ RSpec.describe Metanorma::Iso::Sts::OutputSanitizer do
 
     it "sanitizes a file in place" do
       file = sanitize_into_file(xml)
-      expect(Nokogiri::XML(File.read(file.path)).xpath("//identifier"))
+      expect(moxml_tree(File.read(file.path)).xpath("//identifier"))
         .to be_empty
       file.close
       file.unlink

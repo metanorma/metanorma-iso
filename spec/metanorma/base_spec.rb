@@ -5,7 +5,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes default metadata" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -253,7 +253,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes complex metadata" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~"INPUT", *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~"INPUT", *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -440,7 +440,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes full publisher names" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -535,7 +535,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes multiple committees; publisher abbreviations" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -715,7 +715,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes committee type of Other" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -848,7 +848,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "supplies missing committee attributes" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -969,7 +969,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes tech specification identifier" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1076,7 +1076,7 @@ RSpec.describe Metanorma::Iso do
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/A 1/B 2/C 3 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
@@ -1087,7 +1087,7 @@ RSpec.describe Metanorma::Iso do
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/TC 1/SC 2/WG 3 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input1, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input1, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
@@ -1097,7 +1097,7 @@ RSpec.describe Metanorma::Iso do
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/TC 1/SC 2/C 3 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input1, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input1, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
@@ -1106,7 +1106,7 @@ RSpec.describe Metanorma::Iso do
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/A 1/B 2 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input2, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input2, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
@@ -1116,21 +1116,21 @@ RSpec.describe Metanorma::Iso do
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/A 1 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input2, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input2, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
     output = <<~OUTPUT
       <docidentifier type="ISO" primary="true">ISO/A 1 N1000</docidentifier>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input2, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input2, *OPTIONS))
     xml = xml.xpath("//xmlns:bibdata/xmlns:docidentifier")
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
   end
 
   it "processes Russian titles" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1241,7 +1241,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes subdivisions; override docidentifier" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~"INPUT", *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~"INPUT", *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1368,7 +1368,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "defaults substage, defines iteration on stage 50" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1442,7 +1442,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "defaults substage for stage 60" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1513,7 +1513,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "populates metadata for PRF" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1584,7 +1584,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "defaults metadata for DIR" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1655,7 +1655,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes document relations" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1856,7 +1856,7 @@ RSpec.describe Metanorma::Iso do
   end
 
   it "processes adopted-from identifiers, CEN identifiers" do
-    xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
       = Document title
       Author
       :docfile: test.adoc
@@ -1977,7 +1977,7 @@ RSpec.describe Metanorma::Iso do
       </presentation-metadata>
          </metanorma-extension>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
@@ -1985,62 +1985,62 @@ RSpec.describe Metanorma::Iso do
     input.sub!(":document-scheme: DOCUMENT-SCHEME",
                ":copyright-year: 1960")
     output.sub!("DOCUMENT-SCHEME", "1951")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 1960", ":copyright-year: 1973")
     output.sub!("1951", "1972")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 1973", ":copyright-year: 1980")
     output.sub!("1972", "1979")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 1980", ":copyright-year: 1988")
     output.sub!("1979", "1987")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 1988", ":copyright-year: 1990")
     output.sub!("1987", "1989")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 1990", ":copyright-year: 2012")
     output.sub!("1989", "2012")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 2012", ":copyright-year: 2014")
     output.sub!("2012", "2013")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 2014", ":copyright-year: 2025")
     output.sub!("2013", "2024")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output
 
     input.sub!(":copyright-year: 2014", "")
-    expect(strip_guid(Nokogiri::XML(Asciidoctor
+    expect(strip_guid(moxml_tree(Asciidoctor
       .convert(input, *OPTIONS))
       .at("//xmlns:metanorma-extension").to_xml))
       .to be_xml_equivalent_to output

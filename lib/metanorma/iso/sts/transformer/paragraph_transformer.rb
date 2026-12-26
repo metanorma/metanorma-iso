@@ -120,6 +120,12 @@ module Metanorma
 
           private
 
+          def build_fn_paragraph_text(mn_p, fn_element, first:)
+            paragraph = super
+            paragraph.text = Array(paragraph.text).map { |t| NbspProcessor.process(t.to_s) }
+            paragraph
+          end
+
           def id_val_of(source_para)
             source_para.id
           end
@@ -254,6 +260,11 @@ module Metanorma
               yield(:concept, node, concept_text(node))
             when "FnElement"
               yield(:fn, node, nil)
+            when "NoteBlock", "ExampleBlock"
+              # A note/example nested in a paragraph is a block: the
+              # dispatcher emits it from the paragraph's sibling slots,
+              # never as inline text.
+              nil
             else
               # Never silently drop content: unhandled inline classes
               # degrade to their extracted text.
@@ -606,14 +617,13 @@ module Metanorma
             ModelBuilder.xref(rid: rid, ref_type: ref_type_for(node, rid), value: visible)
           end
 
-          # A reference to a term: ref-type "custom" aimed at the termEntry.
-          # The custom-type="term-entry" attribute is added in
-          # Metanorma::Iso::Sts.inject_term_entry_type, as the xref model
-          # carries no custom-type.
+          # A reference to a term: ref-type "custom" aimed at the termEntry,
+          # custom-type="term-entry" (guidelines 9.2.6).
           def term_entry_xref(node, entry_id)
             explicit = text_of(node)
             visible = explicit.empty? ? entry_id.delete_prefix("term_") : explicit
-            ModelBuilder.xref(rid: entry_id, ref_type: "custom", value: visible)
+            ModelBuilder.xref(rid: entry_id, ref_type: "custom",
+                              custom_type: "term-entry", value: visible)
           end
 
           # @ref-type per the guidelines 10.1.1 enumeration, derived from
@@ -725,7 +735,8 @@ module Metanorma
           end
 
           def clean_text(text)
-            text.to_s.gsub(/link:mailto:([^\s\[]+)/, '\1').gsub(/link:([^\s\[]+)/, '\1')
+            cleaned = text.to_s.gsub(/link:mailto:([^\s\[]+)/, '\1').gsub(/link:([^\s\[]+)/, '\1')
+            NbspProcessor.process(cleaned)
           end
         end
       end

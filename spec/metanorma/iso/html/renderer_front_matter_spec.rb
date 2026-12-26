@@ -3,7 +3,7 @@
 require "bundler/setup"
 require "fileutils"
 require "tmpdir"
-require "nokogiri"
+require_relative "../../../support/moxml_trees"
 require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
@@ -36,8 +36,10 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
 
   it "renders the boilerplate immediately after the default ISO cover" do
     html = render_with(described_class)
-    expect(Nokogiri::HTML(html)
-      .at_css(".title-section + .cover-separator + .prefatory-section")&.text)
+    # Moxml's CSS does not match a class-only selector after a
+    # combinator; name the elements.
+    expect(moxml_html(html)
+      .at_css("div.title-section + hr.cover-separator + div.prefatory-section")&.text)
       .to include("Sample copyright notice.")
   end
 
@@ -61,7 +63,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       FrontMatterFlavorRoot.class_eval do
         include Metanorma::Standoc::Document::RootAttributes
 
-        attribute :bibdata, Metanorma::Iso::Document::Metadata::IsoBibliographicItem
+        attribute :bibdata, ::Relaton::Iso::Bibdata
         attribute :preface, Metanorma::Iso::Document::Sections::IsoPreface
         attribute :sections, Metanorma::Iso::Document::Sections::IsoSections
         attribute :annex, Metanorma::Iso::Document::Sections::IsoAnnexSection,
@@ -103,7 +105,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     it "renders boilerplate from a flavor's own document root" do
       document = flavor_root_class.from_xml(xml)
       html = flavor_renderer.new.generate_full_document(document)
-      expect(Nokogiri::HTML(html).at_css(".flavor-cover + .prefatory-section")&.text)
+      expect(moxml_html(html).at_css("div.flavor-cover + div.prefatory-section")&.text)
         .to include("Sample copyright notice.")
     end
   end

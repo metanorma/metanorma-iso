@@ -27,7 +27,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BodyTransformer do
     XML
 
     expect(body).to be_a(Sts::NisoSts::Body)
-    doc = Nokogiri::XML(body.to_xml)
+    doc = moxml_tree(body.to_xml)
     secs = doc.xpath("/body/sec")
     expect(secs.map { |s| s["id"] }).to eq(%w[c1 c2])
     expect(secs.map { |s| s.at_xpath("./title").text }).to eq(["Scope", "Normative references"])
@@ -38,14 +38,14 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BodyTransformer do
     body = body_for("")
 
     expect(body.sec).to be_empty
-    expect(Nokogiri::XML(body.to_xml).root.element_children).to be_empty
+    expect(moxml_tree(body.to_xml).root.element_children).to be_empty
   end
 
   it "does not emit the foreword (it belongs to <front>)" do
     body = body_for(%(<clause id="c1"><title>Scope</title><p id="p1">x</p></clause>),
                     %(<preface><foreword id="fw"><title>Foreword</title><p id="fp">FW</p></foreword></preface>))
 
-    expect(Nokogiri::XML(body.to_xml).xpath("//sec").map { |s| s["id"] }).to eq(%w[c1])
+    expect(moxml_tree(body.to_xml).xpath("//sec").map { |s| s["id"] }).to eq(%w[c1])
     expect(body.to_xml).not_to include("FW")
   end
 

@@ -6,14 +6,14 @@ require_relative "spec_helper"
 RSpec.describe Metanorma::Iso::Sts::Validator do
   let(:rule_id) { "iso-gdg-4.4.2-5" }
   let(:doc) do
-    Nokogiri::XML(File.read(File.join(__dir__, "golden/dis.sts.xml")))
+    moxml_tree(File.read(File.join(__dir__, "golden/dis.sts.xml")))
   end
   let(:std) { doc.at_xpath("//ref[@id='ISO16634']/std") }
   let(:source) do
     File.read(File.join(__dir__, "../fixtures/iso/is/document-en.dis.presentation.xml"))
   end
   let(:bibitem) do
-    Nokogiri::XML(source).remove_namespaces!
+    moxml_tree(source).remove_namespaces!
       .at_xpath("//bibitem[@id='ISO16634']")
   end
 
@@ -36,12 +36,12 @@ RSpec.describe Metanorma::Iso::Sts::Validator do
   it "still requires a URN for a published dated reference" do
     std["type"] = "dated"
     std.at_xpath("./std-ref")["type"] = "dated"
-    std.at_xpath("./std-ref").content = "ISO 16634:2016"
+    std.at_xpath("./std-ref").text = "ISO 16634:2016"
     expect(findings(doc.to_xml).map(&:message).join).to include("<std-id")
   end
 
   it "still requires a URN for a published undated reference" do
-    std.at_xpath("./std-ref").content = "ISO 16634"
+    std.at_xpath("./std-ref").text = "ISO 16634"
     expect(findings(doc.to_xml).map(&:message).join).to include("<std-id")
   end
 

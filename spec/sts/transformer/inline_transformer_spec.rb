@@ -32,7 +32,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::InlineTransformer do
       target = Sts::TbxIsoTml::Definition.new
 
       result = transformer.apply_inline_content(para, target)
-      doc = Nokogiri::XML(result.to_xml)
+      doc = moxml_tree(result.to_xml)
 
       expect(result).to equal(target)
       expect(doc.root.name).to eq("definition")
@@ -43,14 +43,14 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::InlineTransformer do
 
     it "serializes every text run, so none is dropped" do
       transformer, para = paragraph_in("one <strong>b</strong> two <em>i</em> three")
-      doc = Nokogiri::XML(transformer.apply_inline_content(para, Sts::TbxIsoTml::Note.new).to_xml)
+      doc = moxml_tree(transformer.apply_inline_content(para, Sts::TbxIsoTml::Note.new).to_xml)
 
       expect(own_text(doc)).to include("one").and include("two").and include("three")
     end
 
     it "carries subscript and superscript with their text" do
       transformer, para = paragraph_in("H<sub>2</sub>O and x<sup>2</sup>")
-      doc = Nokogiri::XML(transformer.apply_inline_content(para, Sts::TbxIsoTml::Note.new).to_xml)
+      doc = moxml_tree(transformer.apply_inline_content(para, Sts::TbxIsoTml::Note.new).to_xml)
 
       expect(child(doc, "sub").text).to eq("2")
       expect(child(doc, "sup").text).to eq("2")
@@ -58,7 +58,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::InlineTransformer do
 
     it "carries monospace text onto a TBX example" do
       transformer, para = paragraph_in("Use <tt>cmd</tt> now")
-      doc = Nokogiri::XML(transformer.apply_inline_content(para, Sts::TbxIsoTml::Example.new).to_xml)
+      doc = moxml_tree(transformer.apply_inline_content(para, Sts::TbxIsoTml::Example.new).to_xml)
 
       expect(doc.root.name).to eq("example")
       expect(child(doc, "monospace").text).to eq("cmd")
@@ -70,7 +70,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::InlineTransformer do
 
       transformer.apply_inline_content(para, target)
 
-      expect(Nokogiri::XML(target.to_xml).root.text).to eq("Just words.")
+      expect(moxml_tree(target.to_xml).root.text).to eq("Just words.")
     end
 
     # sts 0.6.15 grew TbxIsoTml::Definition's :value slot, so the fn run
@@ -91,7 +91,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::InlineTransformer do
   describe "#transform" do
     it "turns a paragraph into a <p> with its inline markup" do
       transformer, para = paragraph_in("Say <strong>hi</strong>.")
-      doc = Nokogiri::XML(transformer.transform(para).to_xml)
+      doc = moxml_tree(transformer.transform(para).to_xml)
 
       expect(doc.root.name).to eq("p")
       expect(doc.at_xpath("/p/bold").text).to eq("hi")

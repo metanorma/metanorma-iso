@@ -101,7 +101,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
     end
 
     it "appends the autonum to the label" do
-      expect(note_xml("NoteBlock", "n2").at_xpath("/non-normative-note/label").text).to eq("NOTE 2")
+      expect(note_xml("NoteBlock", "n2").at_xpath("/non-normative-note/label").text).to eq("NOTE 2")
     end
 
     it "carries a nested list as a list child" do

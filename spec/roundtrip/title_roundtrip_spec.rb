@@ -11,15 +11,16 @@ RSpec.describe "Title round-trip" do
   let(:doc) { Metanorma::Iso::Document::Root.from_xml(xml) }
   let(:bibdata) { doc.bibdata }
 
+  it "parses the bibliographic record as a Relaton ISO item" do
+    expect(bibdata).to be_a(Relaton::Iso::ItemData)
+  end
+
   it "parses title items" do
-    expect(bibdata.titles.items).not_to be_empty
+    expect(bibdata.title).not_to be_empty
+    expect(bibdata.title.map(&:type)).to include("main", "title-intro", "title-main")
   end
 
-  it "groups titles per language" do
-    expect(bibdata.titles.per_language).not_to be_empty
-  end
-
-  it "finds the English title" do
-    expect(bibdata.titles.for_language("en")).not_to be_nil
+  it "finds the English titles" do
+    expect(bibdata.title("en")).not_to be_empty
   end
 end

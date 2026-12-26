@@ -40,7 +40,7 @@ RSpec.describe "Term entry structure and ids" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "emits subjectField before definition and tig inside langSet" do
     langset = doc.at_xpath("//*[local-name()='langSet']")

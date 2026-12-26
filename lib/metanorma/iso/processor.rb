@@ -61,14 +61,6 @@ module Metanorma
             reader: Metanorma::Iso::Document::Root,
             transformer: Metanorma::Iso::Sts::Transformer::Standard,
             strip_default_namespace: true,
-            post_process: lambda do |xml, _transformer, _options|
-              # processing-meta is valid per the delivery-gate schema
-              # (NISO STS extended-1.2 MathML3).
-              Metanorma::Iso::Sts.inject_namespaces(xml)
-                .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
-                .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
-                .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
-            end,
           },
         }
       end
@@ -144,12 +136,8 @@ module Metanorma
                     else isodoc_node.to_xml
                     end
         template = resolve_docx_template(xml_input, options)
-        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
-        if options[:collection_doc]
-          adapter.convert_collection(xml_input, options[:collection_doc], target)
-        else
-          adapter.convert(xml_input, target)
-        end
+        adapter = Metanorma::Iso::Docx::Adapter.new(template: template)
+        adapter.convert(xml_input, target)
       end
 
       # :doc is another name for :docx: the file is always a DOCX package
@@ -157,7 +145,7 @@ module Metanorma
       # which the adapter would also render as MHTML).
       def docx_outname(outname)
         ext = File.extname(outname)
-        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+        return outname unless Metanorma::Iso::Docx::Adapter::MHTML_EXTENSIONS
           .include?(ext.downcase)
 
         "#{outname.delete_suffix(ext)}.docx"

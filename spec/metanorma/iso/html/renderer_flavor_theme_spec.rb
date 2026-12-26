@@ -5,7 +5,7 @@ require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
 require "metanorma/iso/html"
-require "nokogiri"
+require_relative "../../../support/moxml_trees"
 require "tmpdir"
 require "fileutils"
 
@@ -224,17 +224,23 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       context "with the #{name} theme" do
         let(:page) do
           theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))
-          Nokogiri::HTML(Metanorma::Html::Generator.generate(document, theme: theme))
+          moxml_html(Metanorma::Html::Generator.generate(document, theme: theme))
+        end
+
+        # Moxml's HTML parser puts <svg> in the SVG namespace, so a CSS
+        # type selector does not match it — read the logo child by name.
+        def logo_svg(node)
+          node&.children&.find { |child| child.name == "svg" }
         end
 
         it "renders the ISO logo on the cover" do
-          selector = 'span.cover-logo.cover-logo-color-light[aria-label="ISO logo"] > svg'
-          expect(page.at_css(selector)&.[]("height")).to eq("48")
+          selector = 'span.cover-logo.cover-logo-color-light[aria-label="ISO logo"]'
+          expect(logo_svg(page.at_css(selector))&.[]("height")).to eq("48")
         end
 
         it "renders the ISO logo in the header" do
-          selector = 'header span.brand-logo.brand-logo-color-light[aria-label="ISO logo"] > svg'
-          expect(page.at_css(selector)&.[]("height")).to eq("26")
+          selector = 'header span.brand-logo.brand-logo-color-light[aria-label="ISO logo"]'
+          expect(logo_svg(page.at_css(selector))&.[]("height")).to eq("26")
         end
       end
     end

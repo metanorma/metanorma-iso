@@ -228,16 +228,16 @@ RSpec.describe "Metanorma::Iso::Processor" do
     end
 
     context "with the adapter stubbed" do
-      let(:adapter) { instance_double(IsoDoc::Iso::Docx::Adapter) }
+      let(:adapter) { instance_double(Metanorma::Iso::Docx::Adapter) }
 
       before do
-        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(Metanorma::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
         allow(adapter).to receive(:convert) { |_xml, path| File.binwrite(path, "PK") }
         processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.doc"), :doc)
       end
 
       it "routes :doc through the uniword adapter" do
-        expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
+        expect(Metanorma::Iso::Docx::Adapter).to have_received(:new).once
       end
 
       it "renders a .doc output name as .docx" do
@@ -265,9 +265,9 @@ RSpec.describe "Metanorma::Iso::Processor" do
       let(:writes) { [] }
 
       before do
-        adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
+        adapter = instance_double(Metanorma::Iso::Docx::Adapter)
         lock = described_class.word_output_lock(File.join(dir, "out.docx"))
-        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(Metanorma::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
         allow(adapter).to receive(:convert) do |_xml, path|
           writes << [path, lock.owned?]
           File.binwrite(path, "PK")
@@ -304,7 +304,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
     it "preserves a non-XML source when the converter infers its output", :aggregate_failures do
       source = File.join(dir, "source.docx")
       File.binwrite(source, "Original document")
-      IsoDoc::Iso::Docx::Converter.new({}).convert(source, probe_input)
+      Metanorma::Iso::Docx::Converter.new({}).convert(source, probe_input)
       expect(File.binread(source)).to eq("Original document")
       expect_docx_package("#{source}.docx")
     end

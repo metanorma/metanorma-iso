@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "nokogiri"
-
 module RoundtripHelper
   FIXTURES_DIR = File.expand_path("../fixtures", __dir__)
 
@@ -32,17 +30,16 @@ module RoundtripHelper
     end
   end
 
-  # Parse XML with Nokogiri, strip namespaces for consistent CSS selectors.
+  # Parse XML, strip namespaces for consistent CSS selectors.
   def self.parse_xml(xml_string)
-    doc = Nokogiri::XML(xml_string, &:noblanks)
+    doc = moxml_tree(xml_string, noblanks: true)
     doc.remove_namespaces!
     doc
   end
 
-  # Check for ERROR-level parse errors.
+  # Check for parse errors.
   def self.xml_has_errors?(xml_string)
-    doc = Nokogiri::XML(xml_string)
-    doc.errors.any? { |e| e.type == Nokogiri::XML::SyntaxError::ERROR }
+    !moxml_tree(xml_string).parse_errors.empty?
   end
 
   # Extract root element attributes as a hash.

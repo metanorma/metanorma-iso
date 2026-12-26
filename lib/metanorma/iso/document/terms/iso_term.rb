@@ -12,7 +12,10 @@ module Metanorma
         attribute :deprecates, TermDesignation, collection: true
         attribute :domain, TermDomainElement
         attribute :definition, TermDefinition, collection: true
-        attribute :p, Metanorma::Document::Components::Paragraphs::ParagraphBlock,
+        # The term entry's own paragraphs: the source form of the entry,
+        # where the designation macros still sit in their paragraph and the
+        # definition paragraphs are not wrapped yet.
+        attribute :p, TermParagraph,
                   collection: true
         attribute :source, TermSource, collection: true
         attribute :termsource, TermsourceElement, collection: true

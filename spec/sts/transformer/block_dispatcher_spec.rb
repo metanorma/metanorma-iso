@@ -45,21 +45,21 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BlockDispatcher do
       sec = dispatcher.dispatch(clause)
 
       expect(sec).to be_a(Sts::NisoSts::Section)
-      expect(Nokogiri::XML(sec.to_xml).root.name).to eq("sec")
+      expect(moxml_tree(sec.to_xml).root.name).to eq("sec")
     end
 
     it "routes a paragraph to <p>" do
       p_el = dispatcher.dispatch(clause.paragraphs.first)
 
       expect(p_el).to be_a(Sts::NisoSts::Paragraph)
-      expect(Nokogiri::XML(p_el.to_xml).root.name).to eq("p")
+      expect(moxml_tree(p_el.to_xml).root.name).to eq("p")
     end
 
     it "routes an unordered list to <list>" do
       list = Array(dispatcher.dispatch(clause.unordered_lists.first)).first
 
       expect(list).to be_a(Sts::NisoSts::List)
-      expect(Nokogiri::XML(list.to_xml).root["list-type"]).to eq("bullet")
+      expect(moxml_tree(list.to_xml).root["list-type"]).to eq("bullet")
     end
 
     it "routes a definition list to <def-list>" do

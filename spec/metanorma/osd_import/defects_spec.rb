@@ -2,10 +2,10 @@
 
 require "tmpdir"
 require "zip"
-require "isodoc/iso/docx"
+require "metanorma/iso/docx"
 require File.expand_path("../../support/osd_docx_builder", __dir__)
 
-RSpec.describe IsoDoc::Iso::Docx::Importer::Defects do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Iso::Docx::Importer::Defects do # rubocop:disable RSpec/SpecFilePathFormat
   let(:log) { Metanorma::Utils::Log.new }
   let(:document) { import }
   let(:table) { document.sections.clause.first.tables.first }
@@ -34,7 +34,7 @@ RSpec.describe IsoDoc::Iso::Docx::Importer::Defects do # rubocop:disable RSpec/S
       path = File.join(dir, "osd.docx")
       OsdDocxBuilder.write(path, body: document_body)
       add_custom_xml(path)
-      IsoDoc::Iso::Docx::Importer.new(log: log).import(path)
+      Metanorma::Iso::Docx::Importer.new(log: log).import(path)
     end
   end
 

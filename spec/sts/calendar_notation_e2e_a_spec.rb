@@ -17,10 +17,10 @@ RSpec.describe "ISO 8601-1-style document end-to-end to STS" do
     File.read(fixtures.join("calendar_notation_e2e_a.expected.sts.xml"))
   end
   let(:sts) { Metanorma::Iso::Sts.convert(input) }
-  let(:doc) { Nokogiri::XML(sts).tap(&:remove_namespaces!) }
+  let(:doc) { moxml_tree(sts).tap(&:remove_namespaces!) }
 
   def canonical(xml)
-    Nokogiri::XML(xml, &:noblanks).canonicalize
+    Moxml::C14n::Inclusive10.new.canonicalize(moxml_tree(xml, noblanks: true))
   end
 
   # The converter inserts no-break spaces (ISO NBSP rules); compare text

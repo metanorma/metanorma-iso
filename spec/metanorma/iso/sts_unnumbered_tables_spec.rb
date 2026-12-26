@@ -7,7 +7,7 @@ RSpec.describe Metanorma::Iso::Sts do
   let(:name) { "" }
   let(:language) { "en" }
   let(:sts) { described_class.convert(xml) }
-  let(:table) { Nokogiri::XML(sts).at_xpath("//front/sec/table-wrap") }
+  let(:table) { moxml_tree(sts).at_xpath("//front/sec/table-wrap") }
 
   def xml
     <<~XML

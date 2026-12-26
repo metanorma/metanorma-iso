@@ -36,7 +36,7 @@ RSpec.describe "notes and examples preservation" do
     XML
   end
 
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   it "emits paragraph, standalone, and list notes as non-normative-note" do
     texts = doc.xpath("//body//non-normative-note").map(&:text)

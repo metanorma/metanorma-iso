@@ -157,9 +157,9 @@ module Metanorma
           # document's bibdata. Returns nil when absent.
           def find_docidentifier(bibdata, type)
             return nil unless bibdata
-            return nil unless bibdata.class.method_defined?(:doc_identifier)
+            return nil unless bibdata.class.method_defined?(:docidentifier)
 
-            Array(bibdata.doc_identifier).find { |id| id.type == type }
+            Array(bibdata.docidentifier).find { |id| id.type == type }
           end
 
           # Yield every organization that has a "publisher" role on the
@@ -194,20 +194,23 @@ module Metanorma
 
           def iec_publisher?(bibitem)
             each_publisher_organization(bibitem).any? do |org|
-              org.abbreviation.to_s == IEC_ABBR ||
+              organization_abbreviation_text(org) == IEC_ABBR ||
                 organization_name_text(org) == IEC_NAME
             end
+          end
+
+          def organization_abbreviation_text(org)
+            return "" unless org.class.method_defined?(:abbreviation)
+
+            abbr = org.abbreviation
+            abbr.nil? ? "" : text_of(abbr).strip
           end
 
           def organization_name_text(org)
             names = Array(org.name) if org.class.method_defined?(:name)
             return "" if Array(names).empty?
 
-            name = Array(names).first
-            return name.to_s unless name.is_a?(Lutaml::Model::Serializable)
-
-            values = array_value_of(name)
-            values.nil? ? name.to_s : values.join.strip
+            text_of(Array(names).first)
           end
 
           # Walk every model node that has an :id or :anchor attribute,
@@ -455,22 +458,34 @@ module Metanorma
             roles.any? { |role| role_matches?(role, role_text) }
           end
 
+          # A Relaton contributor role names its kind in its description
+          # entries (Relaton::Bib::LocalizedMarkedUpString, text in +content+).
           def role_matches?(role, expected)
-            descriptions = Array(role.description) + Array(role.text)
-            descriptions.any? { |d| text_of(d) == expected }
+            Array(role.description).any? { |d| text_of(d) == expected }
           end
 
-          # Extracts a single string from a role description value.
-          # FormattedString stores its text in a +value+ collection (one entry
-          # per mixed-content run); we join and strip to compare cleanly.
-          # Strings pass through unchanged.
+          # Extracts a single string from a role description value: its
+          # +content+ string, or the text runs of a formatted value. Strings
+          # pass through unchanged.
           def text_of(value)
             return value.to_s unless value.is_a?(Lutaml::Model::Serializable)
+
+            content = content_of(value)
+            return content.to_s.strip unless content.nil?
 
             values = array_value_of(value)
             return values.join.strip unless values.nil?
 
             extract_text(value).strip
+          end
+
+          # The +content+ string of a Serializable that carries one (without
+          # using respond_to?). Returns nil if the attribute is absent.
+          def content_of(node)
+            return nil unless node.class.method_defined?(:content)
+
+            content = node.content
+            content.is_a?(String) ? content : nil
           end
 
           # Read a Serializable's +value+ attribute if it has one (without
