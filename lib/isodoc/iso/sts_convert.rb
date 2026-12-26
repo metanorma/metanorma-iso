@@ -35,13 +35,22 @@ module IsoDoc
 
       private
 
-      # The native driver (Metanorma::Iso::Sts.convert_inner) declares the
-      # coding profile; mnconvert does not, so this leg adds it. Shared
-      # with the native driver so both emit the same declaration.
+      # The native driver builds <processing-meta> on the model; mnconvert
+      # does not, so this legacy leg declares the coding profile (IEC/ISO
+      # Coding Guidelines ed. 2.1 §4.3.2) in its output.
+      PROCESSING_META = <<~XML.chomp.freeze
+        <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
+      XML
+
       def declare_processing_meta(output_file)
         xml = File.read(output_file, encoding: "utf-8")
+        return if xml.include?("<processing-meta")
+
+        open_end = xml.index("<standard")&.tap { |i| xml.index(">", i) }
+        return unless open_end
+
         File.write(output_file,
-                   Metanorma::Iso::Sts.inject_processing_meta(xml),
+                   xml.dup.insert(xml.index(">", open_end) + 1, "\n  #{PROCESSING_META}"),
                    encoding: "utf-8")
       end
 

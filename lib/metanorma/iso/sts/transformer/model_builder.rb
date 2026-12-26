@@ -17,10 +17,31 @@ module Metanorma
               xml_lang: lang,
               dtd_version: dtd_version
             ).tap do |std|
+              std.processing_meta = [processing_meta]
               std.front = front if front
               std.body = body if body
               std.back = back if back
             end
+          end
+
+          # <processing-meta> per the IEC/ISO Coding Guidelines ed. 2.1
+          # §4.3.2: the coding profile plus the custom-meta-group naming
+          # the guidelines edition.
+          def processing_meta
+            ::Sts::NisoSts::ProcessingMeta.new(
+              tagset_family: "sts",
+              base_tagset: "interchange",
+              table_model: "xhtml",
+              mathml_version: "3.0",
+              math_representation: "mathml",
+              terminology_model: "tbx",
+              custom_meta_group: ::Sts::NisoSts::CustomMetaGroup.new(
+                custom_meta: [::Sts::NisoSts::CustomMeta.new(
+                  meta_name: "iec_iso_coding_guidelines_edition",
+                  meta_value: "2.1",
+                )]
+              )
+            )
           end
 
           def front(std_meta: nil, iso_meta: nil, sec: [])
@@ -434,8 +455,9 @@ module Metanorma
             )
           end
 
-          def xref(rid: nil, ref_type: "other", value: nil)
-            ::Sts::TbxIsoTml::Xref.new(rid: rid, ref_type: ref_type, value: value)
+          def xref(rid: nil, ref_type: "other", custom_type: nil, value: nil)
+            ::Sts::TbxIsoTml::Xref.new(rid: rid, ref_type: ref_type,
+                                       custom_type: custom_type, value: value)
           end
 
           def fn(id: nil, value: nil)

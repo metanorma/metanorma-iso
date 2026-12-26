@@ -181,12 +181,18 @@ module Metanorma
         end
 
         # <comm-ref> is a bare STRING on MetadataIso: the committee chain.
+        # A subdivision's "full" identifier spells the whole chain
+        # (TC 34/SC 4/WG 4), so the deepest one is the chain; where the
+        # identifiers carry only their own code, join them.
         def comm_ref_for(bibdata)
           parts = committee_subdivisions(bibdata).filter_map do |sub|
             identifiers = Array(sub.identifier)
             (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
           end
-          parts.empty? ? nil : parts.join("/")
+          return nil if parts.empty?
+
+          deepest = parts.last
+          parts.all? { |part| deepest.include?(part) } ? deepest : parts.join("/")
         end
 
         # <secretariat> is a bare STRING on MetadataIso.

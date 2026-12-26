@@ -23,10 +23,7 @@ module Metanorma
 
           def transform_to_xml(source)
             std = transform(source)
-            xml = std.to_xml
-            inject_namespaces(xml)
-              .then { |x| inject_processing_meta(x) }
-              .then { |x| apply_nbsp(x) }
+            apply_nbsp(std.to_xml)
           end
 
           private
@@ -76,14 +73,6 @@ module Metanorma
           def build_back(source)
             return nil unless source.has_back?
             BackTransformer.new(context).transform(source)
-          end
-
-          def inject_namespaces(xml)
-            Metanorma::Iso::Sts.inject_namespaces(xml)
-          end
-
-          def inject_processing_meta(xml)
-            Metanorma::Iso::Sts.inject_processing_meta(xml)
           end
         end
       end

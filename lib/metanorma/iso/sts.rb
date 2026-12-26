@@ -69,10 +69,7 @@ module Metanorma
         # processing-meta is valid per the delivery-gate schema (NISO STS
         # extended-1.2 MathML3); the older extended-1 package had no slot
         # for it. See sts-specs reference-docs.
-        inject_namespaces(xml)
-          .then { |x| inject_processing_meta(x) }
-          .then { |x| inject_term_entry_type(x) }
-          .then { |x| Transformer::NbspProcessor.apply_to_text(x) }
+        Transformer::NbspProcessor.apply_to_text(xml)
       end
 
       # Convert input to the typed Sts::NisoSts::Standard model.
@@ -96,47 +93,6 @@ module Metanorma
       PRESENTATION_TYPE_RE = /<metanorma\b[^>]*\btype="presentation"/.freeze
       def self.presentation_input?(xml_string)
         PRESENTATION_TYPE_RE.match?(xml_string)
-      end
-
-      def self.inject_namespaces(xml)
-        missing = []
-        missing << 'xmlns:mml="http://www.w3.org/1998/Math/MathML"' unless xml.include?("xmlns:mml")
-        missing << 'xmlns:xlink="http://www.w3.org/1999/xlink"' unless xml.include?("xmlns:xlink")
-        return xml if missing.empty?
-
-        xml.sub("<standard", "<standard #{missing.join(' ')}")
-      end
-
-      # <processing-meta> per the IEC/ISO Coding Guidelines ed. 2.1
-      # §4.3.2: a child of <standard> declaring the coding profile
-      # (tagset-family, base-tagset, table-model, mathml-version,
-      # math-representation, terminology-model) plus the
-      # custom-meta-group naming the guidelines edition.
-      def self.inject_processing_meta(xml)
-        return xml if xml.include?("<processing-meta")
-
-        meta = processing_meta_element
-        # Linear scan for the end of the first <standard ...> opening tag.
-        # Avoids the polynomial regex previously flagged by CodeQL.
-        open_start = xml.index("<standard")
-        return xml unless open_start
-        open_end = xml.index(">", open_start)
-        return xml unless open_end
-        xml.dup.insert(open_end + 1, "\n  #{meta}")
-      end
-
-      def self.processing_meta_element
-        <<~XML.chomp
-          <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
-        XML
-      end
-
-      # ref-type="custom" is emitted only for references to a term (see
-      # ParagraphTransformer#term_entry_xref); guidelines 9.2.6 require the
-      # custom-type to name the term entry.
-      def self.inject_term_entry_type(xml)
-        xml.gsub('<xref ref-type="custom" ',
-                 '<xref ref-type="custom" custom-type="term-entry" ')
       end
 
       # Validate an ISO NISO STS XML string against the flavor constraints
