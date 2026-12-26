@@ -246,7 +246,13 @@ RSpec.describe "Rice DOCX end-to-end" do
     end
 
     it "ends every table cell with a paragraph" do
-      expect(document.xpath("//w:tc[*[last()][not(self::w:p)]]", RiceDocxE2E::NS).size).to eq(0)
+      # Moxml's XPath raises LocalJumpError on `not(self::w:p)` inside a
+      # nested predicate; check each cell's last element in Ruby.
+      bad = document.xpath("//w:tc", RiceDocxE2E::NS).count do |tc|
+        last = tc.elements.last
+        last && last.name != "p"
+      end
+      expect(bad).to eq(0)
     end
   end
 

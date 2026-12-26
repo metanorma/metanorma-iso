@@ -22,7 +22,9 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do
 
   def dis_front_matter_format(zip)
     document = moxml_tree(zip.read("word/document.xml"))
-    document.at_xpath("(//w:body/w:p/w:pPr/w:sectPr)[2]/w:pgNumType/@w:fmt")&.value
+    # Moxml's XPath has no parenthesized path expression; take the second
+    # sectPr in document order in Ruby.
+    document.xpath("//w:body/w:p/w:pPr/w:sectPr")[1]&.at_xpath("w:pgNumType/@w:fmt")&.value
   end
 
   def with_dis_package(&block)

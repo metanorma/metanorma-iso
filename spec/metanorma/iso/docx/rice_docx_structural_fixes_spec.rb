@@ -199,10 +199,10 @@ RSpec.describe "Rice DOCX structural invariants" do
       properties = custom_props_xml.xpath("//*[local-name()='property']")
       expect(properties).not_to be_empty
       properties.each do |p|
-        p.attributes.each do |name, attr|
+        p.attributes.each do |attr|
           # No attribute should be qualified with the custprops namespace
           expect(attr.namespace&.prefix).to be_nil.or(eq("xml")),
-            "<property> attribute #{name.inspect} should be unqualified, " \
+            "<property> attribute #{attr.name.inspect} should be unqualified, " \
             "got prefix: #{attr.namespace&.prefix.inspect}"
         end
         expect(p["fmtid"]).to match(/\{[A-F0-9-]+\}/),

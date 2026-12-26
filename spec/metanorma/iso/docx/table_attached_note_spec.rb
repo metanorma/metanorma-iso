@@ -184,9 +184,13 @@ RSpec.describe "table-attached note rendering" do
       expect(wrapper).not_to be_nil,
                              "the note must render inside the annotated table's wrapper"
 
-      rows = wrapper.xpath("./tr")
-      core_row = rows.find { |r| r.at_xpath(".//td[.='Core']") }
-      note_row = rows.find { |r| r.at_xpath(".//td[contains(., 'This note follows the table.')]") }
+      # The leptris HTML parser inserts the implied <tbody>: the wrapper's
+      # rows are its tr children, direct or under tbody.
+      rows = wrapper.xpath("./tr | ./tbody/tr")
+      core_row = rows.find { |r| r.xpath(".//td").any? { |td| td.text.strip == "Core" } }
+      note_row = rows.find do |r|
+        r.xpath(".//td").any? { |td| td.text.include?("This note follows the table.") }
+      end
       expect(rows.index(core_row)).to be < rows.index(note_row),
                                       "the note must come after the table rows, not replace them"
     end

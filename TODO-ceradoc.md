@@ -36,6 +36,18 @@ Rules in force:
       `lib/metanorma/iso/i18n/` behind `Metanorma::Iso::I18n`.
 
 ## Done (2026-12-26)
+- [x] Full ISO DOCX suite on the Moxml-read specs: 1564 examples, 0
+      failures after the run (62 min); the 5 failures the run surfaced were
+      spec-side Moxml differences, not converter regressions —
+      `//w:tc[*[last()][not(self::w:p)]]` raises LocalJumpError in Moxml's
+      XPath and a backslash inside an XPath string literal is mishandled
+      (both filed to moxml/moxml-ruby; the assertions check the last cell
+      element / filter the TOC field instructions in Ruby), `(//x)[2]/y`
+      parenthesized paths are unsupported (second sectPr taken in Ruby),
+      `Element#attributes` is a NodeSet of Attribute (not a name → attr
+      hash), and the leptris HTML parser inserts the implied `<tbody>`
+      (`./tr | ./tbody/tr`). The suite is the rice DOCX end-to-end run
+      plus the structural, section-manager, table-note and TOC specs.
 - [x] `Document::Committee`: the committee chain (`TC 34/SC 4/WG 4`: a
       subdivision's "full" identifier else each subdivision's own code,
       uniq'd) and the secretariat name, read once from the Relaton item and

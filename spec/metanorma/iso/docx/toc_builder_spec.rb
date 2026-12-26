@@ -315,11 +315,14 @@ RSpec.describe Metanorma::Iso::Docx::TocBuilder do
           expect(paras.length).to be >= 2
 
           # Exactly one TOC field instruction, inside the FIRST entry
-          # paragraph, ahead of its entry text.
-          toc_instrs = xml_doc.xpath("//w:instrText[contains(text(), 'TOC \\o')]", ns_hash)
+          # paragraph, ahead of its entry text. Moxml's XPath lexer
+          # mishandles a backslash inside a string literal, so the field
+          # instructions are filtered in Ruby.
+          toc_instrs = xml_doc.xpath("//w:instrText", ns_hash).select { |n| n.text.include?("TOC \\o") }
           expect(toc_instrs.length).to eq(1)
           first = paras.first
-          expect(first.xpath(".//w:instrText[contains(text(), 'TOC \\o')]", ns_hash)).not_to be_empty
+          first_instrs = first.xpath(".//w:instrText", ns_hash).select { |n| n.text.include?("TOC \\o") }
+          expect(first_instrs).not_to be_empty
           entry_texts = first.xpath(".//w:t", ns_hash).map(&:text)
           expect(entry_texts.join).not_to be_empty
 
@@ -333,11 +336,10 @@ RSpec.describe Metanorma::Iso::Docx::TocBuilder do
             .length).to be >= 2 # PAGEREF end + TOC field end
 
           # No standalone paragraph carries only the field machinery.
-          lone_field = xml_doc.xpath(
-            "//w:p[w:instrText[contains(text(), 'TOC \\o')] " \
-            "and not(w:pPr/w:pStyle[starts-with(@w:val, 'TOC')])]",
-            ns_hash,
-          )
+          lone_field = xml_doc.xpath("//w:p", ns_hash).select do |p|
+            p.xpath(".//w:instrText", ns_hash).any? { |n| n.text.include?("TOC \\o") } &&
+              !p.at_xpath("w:pPr/w:pStyle[starts-with(@w:val, 'TOC')]", ns_hash)
+          end
           expect(lone_field).to be_empty
         end
       end
