@@ -488,80 +488,61 @@ module Metanorma
         # number with a unit row). Convert through Plurimath to a plain
         # AsciiMath text so the cell content survives.
         def stem_math_text(element, rendered_unit: false)
-          math = Array(attribute_value(element, :math)).first
-          Array(attribute_value(element, :semx)).each do |child|
-            math ||= Array(attribute_value(child, :math)).first
-            break if math
-          end
-          return nil unless math.is_a?(Lutaml::Model::Serializable)
+          math = stem_math_model(element)
+          return nil unless math
 
-          unless rendered_unit
-            number = standalone_math_number(math)
-            return number if number
-          end
+          number = math_number_text(math) unless rendered_unit
+          return number if number
 
-          xml = math.to_xml
-          return nil if xml.nil? || xml.strip.empty?
+          mathml = stem_mathml(element)
+          return nil if mathml.nil? || mathml.empty?
 
-          return unit_mathml_text(xml) if rendered_unit
+          return unit_math_text(math) if rendered_unit
 
-          Plurimath::Mathml::Parser.new(xml).parse.to_asciimath
+          Plurimath::Mathml::Parser.new(mathml).parse.to_asciimath
         rescue StandardError
           nil
         end
 
-        # Plurimath emits a lone numeric <mn> verbatim. Avoid serializing
-        # and reparsing MathML for each number in large data tables.
-        def standalone_math_number(math)
-          return unless math.is_a?(Mml::V3::Math)
-
-          order = math.element_order
-          return unless order&.one? && order.first.element? && order.first.name == "mn"
-
-          token = math.mn_value.first
-          token_order = token&.element_order
-          return unless token_order&.one? && token_order.first.text?
-
-          values = token.value
-          return unless values&.one?
-
-          value = values.first
-          value if NUMBER_PATTERN.match?(value)
+        # Keep unit scripts and fraction grouping while omitting style
+        # markup. Invisible multiplication separates the value from its
+        # unit. Walks the math model.
+        def unit_math_text(math)
+          unit_math_node_text(math).tr("\\u2062", " ")
+            .gsub(/[[:space:]]+/, " ").strip
         end
 
-        # Keep unit scripts and fraction grouping while omitting style markup.
-        # Invisible multiplication separates the value from its unit.
-        def unit_mathml_text(xml)
-          unit_mathml_node_text(Moxml.new.parse(xml, strict: false).root)
-            .tr("\u2062", " ").gsub(/[[:space:]]+/, " ").strip
-        end
+        def unit_math_node_text(node)
+          return "" unless node.is_a?(Lutaml::Model::Serializable)
 
-        def unit_mathml_node_text(node)
-          children = node.element_children
-          case node.name
-          when "mi", "mn", "mo", "mtext" then node.text
-          when "mspace" then " "
-          when "annotation", "annotation-xml" then ""
-          when "semantics" then unit_mathml_node_text(children.first)
-          when "msup", "msub", "msubsup" then unit_mathml_script_text(node)
-          when "mfrac"
-            "(#{children.map { |child| unit_mathml_node_text(child) }.join('/')})"
-          else children.map { |child| unit_mathml_node_text(child) }.join
+          children = math_children(node)
+          case node
+          when Mml::V3::Mn, Mml::V3::Mi, Mml::V3::Mo, Mml::V3::Mtext
+            Array(node.value).join
+          when Mml::V3::Mspace then " "
+          when Mml::V3::Semantics then unit_math_node_text(children.first)
+          when Mml::V3::Msup, Mml::V3::Msub, Mml::V3::Msubsup
+            unit_math_script_text(node, children)
+          when Mml::V3::Mfrac
+            "(#{children.map { |child| unit_math_node_text(child) }.join('/')})"
+          else
+            children.map { |child| unit_math_node_text(child) }.join
           end
         end
 
-        def unit_mathml_script_text(node)
-          base, *scripts = node.element_children
-          text = unit_mathml_node_text(base)
-          text = "(#{text})" if base.name == "mrow" && base.element_children.size > 1
+        def unit_math_script_text(node, children)
+          base, *scripts = children
+          text = unit_math_node_text(base)
+          text = "(#{text})" if base.is_a?(Mml::V3::Mrow) && math_children(base).size > 1
           scripts.each_with_index do |script, index|
-            subscript = node.name == "msub" || (node.name == "msubsup" && index.zero?)
-            text += unit_mathml_script(unit_mathml_node_text(script), subscript)
+            subscript = node.is_a?(Mml::V3::Msub) ||
+              (node.is_a?(Mml::V3::Msubsup) && index.zero?)
+            text += unit_math_script(unit_math_node_text(script), subscript)
           end
           text
         end
 
-        def unit_mathml_script(text, subscript)
+        def unit_math_script(text, subscript)
           source = "0123456789+−=()-"
           target = subscript ? "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎₋" : "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾⁻"
           return text.tr(source, target) if text.each_char.all? { |char| source.include?(char) }
@@ -584,12 +565,25 @@ module Metanorma
           identity = element.target || element.id
           return unless identity
 
-          bodies = Array(element.p).map do |paragraph|
-            xml = Moxml.new.parse(paragraph.to_xml, strict: false)
-            xml.xpath("//@id | //@semx-id | //@original-id | //@source").remove
-            xml.root.to_xml
-          end
+          bodies = Array(element.p).map { |paragraph| model_structure_key(paragraph) }
           [identity, bodies]
+        end
+
+        # A key of the model's structure and text — element classes and
+        # text runs in document order, no attributes — so copies that differ
+        # only in ids share a cache entry.
+        def model_structure_key(node)
+          return node.to_s if node.is_a?(String)
+          return "" unless node.is_a?(Lutaml::Model::Serializable)
+
+          inner = if ordered?(node)
+                    each_ordered_element(node).map do |type, obj|
+                      type == :text ? obj.to_s : model_structure_key(obj)
+                    end.join
+                  else
+                    collect_text(node)
+                  end
+          "#{node.class.name}#{inner}"
         end
 
         def with_heading_annotations_suppressed

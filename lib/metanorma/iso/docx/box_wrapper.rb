@@ -38,12 +38,6 @@ module Metanorma
         PLAIN_PARAGRAPH_CLASS =
           Metanorma::Document::Components::Paragraphs::ParagraphBlock
 
-        # Attributes carrying the rendered label ("NOTE 1", "EXAMPLE")
-        # and its cross-reference label. The XSL treats these specially
-        # (label inline / name block), so they are never part of the
-        # block-child walk.
-        LABEL_ATTRS = %i[fmt_name fmt_xref_label name].freeze
-
         # Yield a block that appends body paragraphs to +doc+.
         # Wraps the block's output with Box-begin before and Box-end after.
         # If +title_text+ is provided, inserts a Box-title paragraph
@@ -62,6 +56,10 @@ module Metanorma
         # body element inline after the label at the container margin).
         def with_inline_label(node, doc, style_key)
           children = block_children(node)
+          if children.empty? && inline_content?(node)
+            return render_inline_body(node, doc, style_key)
+          end
+
           first = children.first
 
           if inline_label_paragraph?(children)
@@ -160,34 +158,39 @@ module Metanorma
           node.is_a?(Metanorma::Iso::Document::Terms::TermNote)
         end
 
-        # Element children of +node+ in document order (text nodes and
-        # label attributes skipped — this is a block-level walk). Mirrors
-        # ModelUtils#each_ordered_element's collection indexing, and adds
-        # the label-attribute exclusion the shared walk does not need.
-        def block_children(node)
-          return [] unless ordered?(node)
+        # Inline body: the label runs inline at the head of the paragraph
+        # carrying the inline content, as for a paragraph-bearing block.
+        def render_inline_body(node, doc, style_key)
+          para = build_paragraph(style_key)
+          append_label(para, label_text(node), inline: true, spaced: term_note?(node))
+          render_inline_content(node, para)
+          anchor_paragraph(node, para)
+          @context.mark_zone_paragraph
+          doc << para
+        end
 
-          mapping = build_element_mapping(node)
-          indices = Hash.new(0)
-          children = []
-          node.element_order.each do |el|
-            next unless el.element?
-
-            attr = mapping[el.name]
-            next unless attr
-            next if LABEL_ATTRS.include?(attr.to_sym)
-
-            coll = node.public_send(attr)
-            obj = if coll.is_a?(Array)
-                    idx = indices[attr]
-                    indices[attr] += 1
-                    coll[idx]
-                  else
-                    coll
-                  end
-            children << obj if obj
+        # Append a block's inline content — its text runs and inline
+        # elements — to +para+ in document order. The label attributes
+        # (fmt-name, xref labels, hidden name) are not content. A container
+        # the parse left unordered (a presentation fmt-* wrapper) renders
+        # through its semx children.
+        def render_inline_content(node, para)
+          unless ordered?(node)
+            @inline_renderer.add_text(para, Array(attribute_value(node, :text)).join)
+            Array(attribute_value(node, :semx)).each { |child| render_inline_content(child, para) }
+            return
           end
-          children
+
+          labels = LABEL_ATTRS.flat_map { |attr| Array(attribute_value(node, attr)) }
+          each_ordered_element(node) do |type, child|
+            case type
+            when :text then @inline_renderer.add_text(para, child)
+            when :element
+              next if labels.any? { |label| label.equal?(child) }
+
+              @inline_renderer.dispatch_inline(child, para)
+            end
+          end
         end
 
         def append_box_title(doc, title_text)

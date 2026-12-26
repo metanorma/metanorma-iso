@@ -16,6 +16,21 @@ module Metanorma
         # no-break space ("101 325", "−9,806 65").
         NUMBER_PATTERN = /\A[+\-−]?(?:\d{1,3}(?:[   ]\d{3})+|\d+)
                           (?:[.,]\d+(?:[   ]\d+)*)?(?:[eE][+-]?\d+)?\z/x
+        # Attributes carrying the rendered label ("NOTE 1", "EXAMPLE") and
+        # its cross-reference label: they are never block children.
+        LABEL_ATTRS = %i[name fmt_name fmt_xref_label].freeze
+        # Inline vocabulary content a block may carry directly (a table
+        # cell example, for one) — rendered as inline content, not walked
+        # as block children.
+        INLINE_ATTRS =
+          Metanorma::Document::Components::Inline::Vocabulary::VocabularyXmlMapping::INLINE_MAPPINGS.values.freeze
+        # Body block attributes a note-shaped block declares; the fallback
+        # when the parse recorded no element order.
+        BODY_ATTRS = %i[
+          content p ul ol dl formula quote sourcecode admonition semx
+          table figure example termexample
+        ].freeze
+
         # Parse +xml+ into +model_class+. The mixed-content metadata the
         # conversion pipeline depends on (element_order for ordered walking,
         # map_all_content for raw text). The leptris adapter populates both
@@ -38,6 +53,66 @@ module Metanorma
           node.is_a?(Lutaml::Model::Serializable) &&
             node.element_order.is_a?(Array) &&
             !node.element_order.empty?
+        end
+
+        # The block-level element children of +node+ in document order:
+        # the ordered children that are neither label attributes nor inline
+        # content, with presentation semx wrappers unwrapped. A block
+        # parsed without an element order falls back to its declared body
+        # attributes.
+        def block_children(node)
+          children = if ordered?(node)
+                       ordered_block_children(node)
+                     else
+                       BODY_ATTRS.flat_map { |attr| Array(attribute_value(node, attr)) }
+                     end
+          children.flat_map do |child|
+            if child.is_a?(Metanorma::Document::Components::Inline::SemxElement)
+              block_children(child)
+            else
+              child
+            end
+          end
+        end
+
+        # The ordered block children of +node+: element_order elements
+        # mapped to block (not label, not inline) attributes.
+        def ordered_block_children(node)
+          mapping = build_element_mapping(node) || {}
+          indices = Hash.new(0)
+          node.element_order.filter_map do |el|
+            next unless el.element?
+
+            attr = mapping[el.name]
+            next unless attr
+            next if LABEL_ATTRS.include?(attr.to_sym)
+            next if INLINE_ATTRS.include?(attr.to_sym)
+
+            coll = node.public_send(attr)
+            if coll.is_a?(Array)
+              idx = indices[attr]
+              indices[attr] += 1
+              coll[idx]
+            else
+              coll
+            end
+          end
+        end
+
+        # The block carries inline content directly: text runs or inline
+        # vocabulary children.
+        def inline_content?(node)
+          return false unless node.class.attributes.key?(:text)
+
+          text = Array(node.text).any? { |run| !run.to_s.strip.empty? }
+          return true if text
+
+          ordered?(node) && node.element_order.any? do |el|
+            next false unless el.element?
+
+            attr = build_element_mapping(node)&.[](el.name)
+            attr && INLINE_ATTRS.include?(attr.to_sym)
+          end
         end
 
         # Collect all text from a model node into a single string.

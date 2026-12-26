@@ -43,7 +43,6 @@ module Metanorma
       autoload :MiddleTitleRenderer, "metanorma/iso/docx/middle_title_renderer"
       autoload :ModelUtils, "metanorma/iso/docx/model_utils"
       autoload :PageScheme, "metanorma/iso/docx/page_scheme"
-      autoload :PreParsePruner, "metanorma/iso/docx/pre_parse_pruner"
       autoload :PrefaceRenderer, "metanorma/iso/docx/preface_renderer"
       autoload :Renderers, "metanorma/iso/docx/renderers"
       autoload :SectionManager, "metanorma/iso/docx/section_manager"

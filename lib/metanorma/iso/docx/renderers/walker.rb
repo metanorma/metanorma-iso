@@ -34,10 +34,12 @@ module Metanorma
             return unless node
             return if title_node?(node)
 
+            presented = presented_amend_sources(node)
             walked = false
             each_ordered_element(node) do |type, obj|
               walked = true
               next if type == :text
+              next if presented.any? { |source| amend_twin?(obj, source) }
 
               @dispatcher.call(obj, doc)
             end
@@ -68,6 +70,27 @@ module Metanorma
           end
 
           private
+
+          # The sources of the presentation amends (<semx element="amend">)
+          # among +node+'s ordered children.
+          def presented_amend_sources(node)
+            sources = []
+            each_ordered_element(node) do |type, obj|
+              next unless type == :element
+              next unless obj.is_a?(Metanorma::Iso::Document::Blocks::AmendPresentation)
+              next unless obj.amend?
+
+              sources << obj.source if obj.source
+            end
+            sources
+          end
+
+          # The semantic <amend> a presentation amend duplicates: it is
+          # rendered once, from the presentation form.
+          def amend_twin?(obj, source)
+            obj.is_a?(Metanorma::Standoc::Document::Blocks::AmendBlock) &&
+              [obj.id, obj.semx_id].include?(source)
+          end
 
           # Titles are consumed by heading renderers. Walking them again
           # would emit their footnote paragraphs as stray body content.

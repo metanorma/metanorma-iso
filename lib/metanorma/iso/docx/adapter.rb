@@ -29,15 +29,6 @@ module Metanorma
       #
       # Output format is determined by file extension (.docx or .doc).
       class Adapter
-        NUMBER_MATH_WRAPPERS = %w[mstyle mrow].freeze
-        # Text forms a stem may carry next to its MathML.
-        NUMBER_STEM_COPIES = %w[asciimath latexmath].freeze
-        EXAMPLE_BLOCKS = %w[
-          p list ul ol dl table note example sourcecode figure formula quote
-          requirement recommendation permission admonition fmt-source
-        ].freeze
-        EXAMPLE_LABELS = %w[name fmt-name fmt-xref-label].freeze
-
         include ModelUtils
 
         attr_reader :context, :resolver
@@ -104,15 +95,19 @@ module Metanorma
         # @param template [Symbol] :dis or :simple (default :dis)
         # @param template_path [String, nil] explicit template DOCX path
         # @param style_mapping_config [String, nil] explicit YAML config path
+        # @param language [String, nil] the language the document renders in
+        #   (the compile's language); nil takes the item's first language
         def initialize(template: :dis, template_path: nil,
-                       style_mapping_config: nil)
+                       style_mapping_config: nil, language: nil)
           @template = template
           @template_path = template_path ||
             Metanorma::Iso::DocxTemplates.template_path(template)
           @style_mapping = DocxStyleMapping.new(
             template: template, config_path: style_mapping_config,
           )
+          @language = language
           @context = Context.new
+          @context.language = @language
           @resolver = StyleResolver.new(@style_mapping, @context)
         end
 
@@ -158,6 +153,7 @@ module Metanorma
         def build_core_state(doc)
           @context = Context.new
           @context.amendment_source_numbers = amendment_source_numbers?
+          @context.language = @language
           @resolver = StyleResolver.new(@style_mapping, @context)
           @inline_renderer = InlineRenderer.new(@context, @resolver, doc)
         end
@@ -192,6 +188,7 @@ module Metanorma
           @middle_title_renderer = MiddleTitleRenderer.new(
             resolver: @resolver, inline_renderer: @inline_renderer,
             color: @template == :dis ? MiddleTitleRenderer::DIS_COLOR : nil,
+            language: @language,
           )
           @preface_renderer = new_renderer(PrefaceRenderer)
           @indexsect_renderer = IndexsectRenderer.new(
@@ -398,7 +395,7 @@ module Metanorma
                 else
                   source.to_s
                 end
-          parse_model_with_ordering(root_class, flatten_number_stems(xml))
+          parse_model_with_ordering(root_class, xml)
         end
 
         # Whether an amendment's headings carry the numbers written in the
@@ -411,178 +408,6 @@ module Metanorma
         # Flavors that add sections to the ISO model override this.
         def root_class
           Metanorma::Iso::Document::Root
-        end
-
-        # TtElement models only text and semx, so bold, italic, links,
-        # footnotes and stems inside <tt> would be dropped. A SemxElement
-        # models them, so moving the content into one keeps it, and
-        # MonospaceRenderer styles it as InlineCode.
-        def wrap_rich_monospace(document)
-          document.xpath("//*[local-name()='tt']" \
-                         "[*[not(local-name()='semx')]]").each do |tt|
-            semx = document.create_element("semx")
-            semx.namespace = tt.namespace
-            semx["element"] = "tt"
-            semx.children = tt.children
-            tt.children = semx
-          end
-        end
-
-        # ExampleBlock does not map inline markup. Keep the caption on the
-        # example and let the paragraph model read the mixed content in order.
-        def wrap_inline_cell_examples(document)
-          cells = "//*[local-name()='td' or local-name()='th']"
-          document.xpath("#{cells}/*[local-name()='example']").each do |example|
-            next if example.element_children.any? { |child| EXAMPLE_BLOCKS.include?(child.name) }
-
-            body = example.children.reject { |child| EXAMPLE_LABELS.include?(child.name) }
-            next unless body.any?(&:element?)
-
-            paragraph = Nokogiri::XML::Node.new("p", document)
-            paragraph.namespace = example.namespace
-            body.each { |child| paragraph.add_child(child) }
-            example.add_child(paragraph)
-          end
-        end
-
-        # Numeric table cells need a Stem run, not a tree of MathML models.
-        # Keep block formulas intact: their renderer emits OMML, not text.
-        def flatten_number_stems(xml)
-          document = Moxml.new.parse(xml, strict: false)
-          # A failed parse answers a rootless document; leave the input alone.
-          return xml if document.parse_errors.any? || document.root.nil?
-
-          PreParsePruner.prune(document)
-          prune_stem_twins(document)
-          wrap_rich_monospace(document)
-          wrap_inline_cell_examples(document)
-          document.xpath("//*[local-name()='stem' or local-name()='fmt-stem']" \
-                         "[not(ancestor::*[local-name()='formula'])]").each do |stem|
-            container = number_stem_container(stem)
-            number = container && number_stem_text(container)
-            next unless number
-
-            if container.name == "fmt-stem"
-              container.content = number
-            else
-              # The stem renderer reads a semx's asciimath, not its text.
-              text = document.create_element("asciimath")
-              text.namespace = stem.namespace
-              text.content = number
-              container.children = text
-            end
-          end
-          document.to_xml
-        end
-
-        # Collapses each semantic <stem> / <fmt-stem> twin pair (the
-        # fmt-stem's semx source is the stem's id, both on one parent)
-        # so the model parse reads the MathML once instead of twice.
-        #
-        # Most parents model <fmt-stem>, and the renderer already skips
-        # the semantic twin there (fmt_twin_of_stem?), so the stem is
-        # dropped. A <semx> parent (a table name, for example) does not
-        # model <fmt-stem>: the parse discards the twin and the stem is
-        # the only copy rendered, so there the stem is kept and takes the
-        # fmt-stem's content, the formatted value, and the fmt-stem is dropped.
-        def prune_stem_twins(document)
-          document.xpath("//*[local-name()='fmt-stem']").each do |fmt|
-            parent = fmt.parent
-            next unless parent&.element?
-
-            twin = fmt.at_xpath("./*[local-name()='semx']")
-            stem = twin && parent.element_children.find do |child|
-              child.name == "stem" && child["id"] == twin["source"]
-            end
-            next unless stem && prunable_in?(parent, twin)
-
-            if parent.name == "semx"
-              adopt_fmt_content(stem, fmt, twin)
-            else
-              stem.unlink
-            end
-          end
-        end
-
-        # A formula falls back to its semantic stem when the fmt-stem
-        # carries no MathML (FormulaRenderer#extract_mathml): keep it then.
-        def prunable_in?(parent, twin)
-          parent.name != "formula" ||
-            !twin.at_xpath(".//*[local-name()='math']").nil?
-        end
-
-        # The kept stem carries the presentation rendering (ISO decimal
-        # comma, digit grouping); its own MathML holds the raw number.
-        def adopt_fmt_content(stem, fmt, twin)
-          stem.children = twin.children
-          fmt.unlink
-          sync_number_copies(stem)
-        end
-
-        # A number-only stem is rendered from its asciimath copy, which still
-        # holds the raw number; make it match the formatted MathML.
-        def sync_number_copies(stem)
-          maths = stem.element_children.select { |child| child.name == "math" }
-          number = maths.one? && !loose_text?(stem) &&
-            math_number_text(maths.first)
-          return unless number
-
-          stem.element_children.each do |child|
-            child.content = number if NUMBER_STEM_COPIES.include?(child.name)
-          end
-        end
-
-        # fmt-stem wraps its MathML in a semx that points back to the
-        # semantic stem; flatten inside the semx so that link survives.
-        def number_stem_container(stem)
-          return stem unless stem.name == "fmt-stem"
-
-          children = stem.element_children
-          return stem unless children.one? && children.first.name == "semx"
-          return if loose_text?(stem)
-
-          children.first
-        end
-
-        # One number-only <math>, plus optional asciimath/latexmath copies
-        # that hold the same number (the text the renderer prefers).
-        def number_stem_text(container)
-          return if loose_text?(container)
-
-          maths, copies = container.element_children
-            .partition { |child| child.name == "math" }
-          return unless maths.one? &&
-            copies.all? { |child| NUMBER_STEM_COPIES.include?(child.name) }
-
-          number = math_number_text(maths.first)
-          number if number && copies.all? { |child| child.text.strip == number }
-        end
-
-        def math_number_text(math)
-          node = math
-          while node.name == "math" || NUMBER_MATH_WRAPPERS.include?(node.name)
-            return unless node.element_children.one?
-            return if styled_wrapper?(node) || loose_text?(node)
-
-            node = node.element_children.first
-          end
-          return unless node.name == "mn" &&
-            node.namespace&.href == "http://www.w3.org/1998/Math/MathML"
-          return unless node.children.one? && node.children.first.text?
-
-          value = node.text
-          value if NUMBER_PATTERN.match?(value)
-        end
-
-        def loose_text?(node)
-          node.children.any? { |child| child.text? && !child.text.strip.empty? }
-        end
-
-        # mathcolor, scriptlevel etc. change rendering; only displaystyle is
-        # invisible to the text path.
-        def styled_wrapper?(node)
-          %w[mstyle mrow].include?(node.name) &&
-            node.attribute_nodes.any? { |attr| attr.name != "displaystyle" }
         end
 
         def create_document
@@ -691,7 +516,7 @@ module Metanorma
         end
 
         def apply_custom_properties(model, doc)
-          props = DocumentProperties.new(model).build
+          props = DocumentProperties.new(model, language: @language).build
           doc.model.custom_properties = props if props
         end
 
@@ -750,7 +575,7 @@ module Metanorma
           # ── Section 1: Cover page ──
           @cover_renderer.render(model.bibdata, doc)
           @boilerplate_renderer.render_license(model.boilerplate, doc)
-          bib_text = BibDataText.new(model)
+          bib_text = BibDataText.new(model, language: @language)
           running_text = { header_text: bib_text.header, copyright_text: bib_text.copyright }
           start_front_matter(doc, running_text)
 

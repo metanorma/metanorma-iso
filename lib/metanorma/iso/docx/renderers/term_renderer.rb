@@ -238,7 +238,7 @@ prefix: nil)
             @context.with_note do
               para = build_paragraph(:definition)
               apply_definition_spacing(para, lead)
-              @inline_renderer.render(defn, para)
+              render_inline_content(defn, para)
               anchor_paragraph(defn, para)
               doc << para
             end
@@ -323,7 +323,7 @@ prefix: nil)
               return
             end
 
-            labels = NOTE_LABEL_ATTRS.flat_map { |attr| Array(attribute_value(example, attr)) }
+            labels = LABEL_ATTRS.flat_map { |attr| Array(attribute_value(example, attr)) }
             pending = []
             each_ordered_element(example) do |type, child|
               next if type == :element && labels.any? { |label| label.equal?(child) }

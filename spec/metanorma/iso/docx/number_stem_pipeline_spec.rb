@@ -4,11 +4,12 @@ require_relative "spec_helper"
 require "asciidoctor"
 require "metanorma-iso"
 
-# Asciidoctor emits stem:[0] as <math><mstyle><mn>0</mn></mstyle></math>
-# next to <asciimath>0</asciimath>. Large data tables (ISO 2533) carry
-# ~141k of these; flattening them must not change the rendered cells.
-RSpec.describe "DOCX number-stem flattening pipeline", type: :feature do
-  let(:adapter_class) { Metanorma::Iso::Docx::Adapter }
+# stem:[0] reaches the presentation XML as a semantic <stem> (MathML plus
+# the asciimath copy) beside a <fmt-stem> twin carrying the formatted
+# digits ("101 325": ISO digit grouping). A bare-number stem renders as
+# plain text in the Word cell, once, from the stem models — no XML
+# pre-pass touches the input.
+RSpec.describe "DOCX number-only stems in table cells", type: :feature do
   let(:presxml) do
     adoc = <<~ADOC
       = Document title
@@ -28,33 +29,23 @@ RSpec.describe "DOCX number-stem flattening pipeline", type: :feature do
       .convert("test", Asciidoctor.convert(adoc, backend: :iso, header_footer: true), true)
   end
 
-  def math_count(xml)
-    Nokogiri::XML(xml).xpath("//m:math", "m" => "http://www.w3.org/1998/Math/MathML").size
-  end
-
-  def cell_runs(adapter)
+  def convert_cells
     Dir.mktmpdir do |dir|
       path = File.join(dir, "output.docx")
-      adapter.convert(presxml, path)
+      build_adapter.convert(presxml, path)
       extract_docx(path) do |doc, ns|
-        doc.xpath("//w:tc//w:r", ns).map(&:to_xml)
+        [doc.xpath("//w:tc//w:t", ns).map(&:text),
+         doc.xpath("//m:oMath", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math").size]
       end
     end
   end
 
-  it "drops the MathML count of stem:[0] and stem:[101325] to 0", :aggregate_failures do
-    flattened = adapter_class.new.send(:flatten_number_stems, presxml)
+  it "renders each number-only stem as one text run, formatted as presented" do
+    texts, omaths = convert_cells
 
-    expect(math_count(presxml)).to be_positive
-    expect(math_count(flattened)).to eq(0)
-  end
-
-  it "renders the same cell runs as without flattening", :aggregate_failures do
-    unflattened = adapter_class.new
-    allow(unflattened).to receive(:flatten_number_stems) { |xml| xml }
-    flattened = cell_runs(adapter_class.new)
-
-    expect(flattened.join).to include(">0<").and include(">101325<")
-    expect(flattened).to eq(cell_runs(unflattened))
+    expect(texts.size).to eq(2)
+    expect(texts.first).to eq("0")
+    expect(texts.last).to match(/\A101[ \u00a0\u202f\u2009]325\z/)
+    expect(omaths).to eq(0)
   end
 end

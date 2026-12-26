@@ -19,20 +19,27 @@ module Metanorma
               return render_nested(element, target) if nested_blocks?(element)
 
               children = block_children(element)
-              if children.empty?
-                text = Array(element.element_order).select(&:text?).map(&:text_content).join
-                return append_text(text, target, label: label_text(element))
-              end
+              return render_inline(element, target) if children.empty?
 
               render_paragraphs(children, label_text(element), target)
             end
 
             private
 
+            # Inline body: the label starts the paragraph, and the example's
+            # inline content (text runs and inline elements) follows in order.
+            def render_inline(element, target)
+              para = Uniword::Builder::ParagraphBuilder.new
+              para.style = @resolver.paragraph_style(target.style_key) if target.style_key
+              append_label(para, label_text(element), inline: true)
+              render_inline_content(element, para)
+              target << para
+            end
+
             # The caption leads as its own paragraph; the name and the xref
             # labels are not content and are not printed.
             def render_nested(element, target)
-              labels = NOTE_LABEL_ATTRS.flat_map { |attr| Array(attribute_value(element, attr)) }
+              labels = LABEL_ATTRS.flat_map { |attr| Array(attribute_value(element, attr)) }
               label = label_text(element)
               append_text(label, target) if label
               each_ordered_element(element) do |type, child|
