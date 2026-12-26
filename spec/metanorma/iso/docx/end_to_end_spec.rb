@@ -194,7 +194,9 @@ RSpec.describe "Era C DOCX end-to-end", :slow do
       skip "No image drawings in fixture" if drawings.empty?
 
       drawings.each do |drawing|
-        paragraph = drawing.ancestors("w:p").first
+        paragraph = drawing.ancestors.find do |ancestor|
+          ancestor.name == "p" && ancestor.namespace&.href == w_ns["w"]
+        end
         next unless paragraph
 
         style = paragraph.at_xpath("w:pPr/w:pStyle/@w:val", w_ns)
