@@ -36,11 +36,14 @@ RSpec.describe Metanorma::Iso::Html::Renderer, :aggregate_failures do
   end
   let(:clause) { html.at_css("div#inline") }
 
-  it "renders the formatted title in bold inline before the first paragraph" do
-    expect(clause.element_children.map(&:name)).to eq(%w[span p p])
-    expect(clause.at_css("span.inline-header > b").text).to eq("1.1 Inline title")
-    expect(clause.at_css("span.inline-header > b > span.caption-label").text).to eq("1.1")
-    expect(clause.css("p").map(&:text)).to eq(["First paragraph.", "Second paragraph."])
+  # The engine runs an inline-header title into the head of the first body
+  # paragraph (the isodoc HTML layout), in bold, with no heading of its own.
+  it "renders the formatted title in bold inline at the head of the first paragraph" do
+    expect(clause.element_children.map(&:name)).to eq(%w[p p])
+    expect(clause.at_css("p span.inline-header > b").text).to eq("1.1 Inline title")
+    expect(clause.at_css("p span.inline-header > b > span.caption-label").text).to eq("1.1")
+    expect(clause.css("p").map(&:text)).to eq(["1.1 Inline title\u00A0First paragraph.",
+                                               "Second paragraph."])
   end
 
   it "omits the inline clause from the TOC while keeping its parent" do
@@ -54,9 +57,9 @@ RSpec.describe Metanorma::Iso::Html::Renderer, :aggregate_failures do
     end
 
     it "keeps the number and delimiter inline without a heading or TOC entry" do
-      expect(clause.element_children.map(&:name)).to eq(%w[span p p])
-      expect(clause.at_css("span.inline-header > b").text).to eq("1.1")
-      expect(clause.at_css("span.number-delim").text).to eq(".")
+      expect(clause.element_children.map(&:name)).to eq(%w[p p])
+      expect(clause.at_css("p span.inline-header > b").text).to eq("1.1")
+      expect(clause.at_css("p span.number-delim").text).to eq(".")
       expect(html.css('a[href="#inline"]')).to be_empty
     end
   end

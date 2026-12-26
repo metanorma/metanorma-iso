@@ -49,11 +49,21 @@ module Metanorma
 
           dir = self.class.theme_dir
           flavor = flavor_name
-          if dir && (flavor.nil? || flavor.to_s == File.basename(dir))
+          if dir && own_theme_dir?(dir, flavor)
             return Metanorma::Html::Theme.from_theme_dir(dir)
           end
 
           load_flavor_theme(flavor, dir)
+        end
+
+        # Whether the class's theme dir serves the document: ISO's own dir
+        # serves ISO documents (and documents of no resolvable flavor); a
+        # derived flavor's dir — declared on its renderer subclass — serves
+        # those same documents rendered through the subclass. A taste over
+        # ISO (dsa, icc, ...) resolves to its own theme instead.
+        def own_theme_dir?(dir, flavor)
+          flavor.nil? || flavor.to_s == File.basename(dir) ||
+            flavor.to_s == BASE_FLAVOR
         end
 
         def load_flavor_theme(flavor, fallback_dir)
