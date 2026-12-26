@@ -15,8 +15,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       BUNDLE_GEMFILE: .github/Gemfile.css
-    # Ruby 4.1 is experimental in the shared matrix (metanorma/ci
-    # ruby-matrix.json): its legs report without failing the workflow.
     continue-on-error: ${{ matrix.ruby.experimental }}
     strategy:
       fail-fast: false
@@ -28,20 +26,12 @@ jobs:
           - version: "4.0"
             experimental: false
           - version: "4.1"
-            experimental: true
-        exclude:
-          # ruby/setup-ruby ships no Windows build for Ruby 4.1 yet; the leg
-          # fails at setup instead of testing, so it is excluded rather than
-          # run red (same policy as metanorma/ci prepare-rake).
-          - os: windows-latest
-            ruby:
-              version: "4.1"
-              experimental: true
+            experimental: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18 # v1
+      - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby.version }}
           bundler-cache: true
