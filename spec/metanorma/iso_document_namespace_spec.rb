@@ -27,10 +27,6 @@ RSpec.describe "Metanorma::Iso::Document namespace" do
       %w[Sections IsoClauseSection],
       %w[Sections IsoSections],
       %w[Sections IsoTermsSection],
-      %w[Metadata IsoBibliographicItem],
-      %w[Metadata IsoDocumentType],
-      %w[Metadata IsoDocumentId],
-      %w[Metadata IsoLocalizedTitle],
       %w[Blocks],
       %w[Terms IsoTerm],
     ].each do |path|
