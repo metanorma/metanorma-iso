@@ -302,8 +302,11 @@ module Metanorma
         end
 
         def version_text_for(bibdata)
-          text = Array(bibdata.version).first&.content.to_s.strip
-          text.nil? || text.empty? ? "1" : text
+          version = Array(bibdata.version).first
+          return nil unless version
+
+          text = version.content.to_s.strip
+          text.empty? ? "1" : text
         end
 
         def languages_for(bibdata)
