@@ -27,9 +27,30 @@ module Metanorma
       end
 
       def load_yaml1(lang, script)
-        y = iso_load_file("i18n-#{yaml_lang(lang, script)}.yaml")
-        y.empty? and return iso_load_file("i18n-en.yaml").deep_merge(super)
-        super.deep_merge(y)
+        tag = yaml_lang(lang, script)
+        unless tag
+          return iso_load_file("i18n-en.yaml").deep_merge(shared_pack(lang, script))
+        end
+
+        super.deep_merge(iso_load_file("i18n-#{tag}.yaml"))
+      end
+
+      private
+
+      # The shared engine's pack for a language this gem ships no ISO
+      # pack for. The base load_yaml1 resolves its pack tag through its
+      # own {yaml_lang}; called via super that lookup would dispatch back
+      # to this class's ISO-only mapping (nil for such a language), so
+      # resolve the tag with the base implementation and load the pack
+      # as the base does (merging an "inherits" base layer).
+      def shared_pack(lang, script)
+        tag = IsoDoc::I18n.instance_method(:yaml_lang)
+          .bind_call(self, lang, script) || "en"
+        pack = load_yaml2(tag)
+        base_tag = pack.delete("inherits")
+        return pack unless base_tag
+
+        strip_binding_from_layer(load_yaml2(base_tag)).deep_merge(pack)
       end
     end
   end
