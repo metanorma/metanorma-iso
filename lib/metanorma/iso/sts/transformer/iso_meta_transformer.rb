@@ -73,7 +73,9 @@ module Metanorma
               t.main = main_text if main_text
               t.compl = Transformer::ModelBuilder.title_compl(content: [compl_text]) if compl_text
 
-              full_text = [intro_text, main_text, compl_text].compact.join(" — ")
+              full_text = Transformer::NbspProcessor.process(
+                [intro_text, main_text, compl_text].compact.join(" — "),
+              )
               if full_text && !full_text.empty?
                 t.full = Transformer::ModelBuilder.title_full(content: [full_text])
               end
@@ -91,7 +93,7 @@ module Metanorma
           end
           return nil unless title
 
-          text = title.content.to_s.strip
+          text = Transformer::NbspProcessor.process(title.content.to_s.strip)
           text.empty? ? nil : text
         end
 
@@ -258,7 +260,8 @@ module Metanorma
         end
 
         def project_number_for(bibdata)
-          bibdata.ext&.structuredidentifier&.project_number&.content
+          content = bibdata.ext&.structuredidentifier&.project_number&.content
+          content && Transformer::NbspProcessor.process(content)
         end
 
         def part_number_from(bibdata)
@@ -296,7 +299,8 @@ module Metanorma
           identifiers = Array(bibdata.docidentifier)
           primary = identifiers.find { |di| di.type == "ISO" || di.type.nil? || di.type == "std" } ||
                     identifiers.first
-          primary&.content
+          content = primary&.content
+          content && Transformer::NbspProcessor.process(content)
         end
 
         def undated_ref(ref)

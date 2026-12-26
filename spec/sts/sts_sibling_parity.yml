@@ -52,7 +52,7 @@ files:
     iso: bdecf93158e7eac11c66e68d61715d5ffbed824995a0d000d31caefede78517b
     oiml: bdecf93158e7eac11c66e68d61715d5ffbed824995a0d000d31caefede78517b
   mathml_builder.rb:
-    iso: 0c6e626d82c64f5f13c7acf81063944c188147ab9ac1564bd5f0ee70db3cca19
+    iso: 9e89ed7b3dfe3e27724efaac326c816c0fb1436b1d30f9770f27ab0527ec53a0
     oiml: 5c412d2b5e4d3f02bd58cd0c5c9d9b98499d13efd8b1f622016c53b05e35d8b4
   output_sanitizer.rb:
     iso: '0820bbcfbbc3bda768469021e468b1db5d5d91dfff6f15ce667990cfcb5111cd'
@@ -98,10 +98,10 @@ files:
     iso: f755bccd7d0a929a40689ef54bd7f423fb875577a06a409bc7b4950c07c5137b
     oiml: d11a5f36c39a3b7892dca8fc9e0be43c08746ab94a3594503029f26dc8d139f8
   transformer/document_transformer.rb:
-    iso: 7d6fae274c4df4e3289b47324bd718b5b14bd48e12d21296f59cfd9802ed5c1c
+    iso: 87f7f044c32b2cccd153be771cba6a9c0f9c280fba31e8f4107cc5db61a1e3c9
     oiml: f9d4c2e7787aa910ae06be5b190d8e71b3c42e583df29ff60c0a4518ffdf848f
   transformer/figure_transformer.rb:
-    iso: e00bffc12db0ed9c927c0eff441d09bf4fd468599bea42e5c2b48b1d058389b8
+    iso: 927b4440fddbbe8b4d7f9aa3bf012b02b9df6ab56a437bfac34f29e813696e12
     oiml: 4eae03f7b3aeddbfe5889e2658488e6ce6211dc24a7ec16126d3447464907936
   transformer/footnote_collector.rb:
     iso: a0d45c0f66e86d6034e9f09bffcb91c3fdb2dede178861adc978d0a47dca66f4
@@ -119,7 +119,7 @@ files:
     iso: 42ac2c6e103dfedfc449c5b7d03d4bddff69f2a1c4fc33c4b910d3567d99ad26
     oiml: f0ea6c24e217f1f4167cd71ade5adb0a654abed80482e44fe7cb360800ccce2d
   transformer/iso_meta_transformer.rb:
-    iso: f29d2fff9aa958b09ba9e7a17d614cc0a0f7e382b187696bb0ed071f8e455058
+    iso: 74f5823a52f22004306acdb22c81bfa0fa5f0680084b292594f851afc5ddd17b
   transformer/list_transformer.rb:
     iso: 561f47888e259bbc02dc575ea9b4b87bac9d6826f40802d827e8b4bb0aef27e9
     oiml: 2b31f2b9b80e4e6f9e27e8d214548d76e68699bf0e3c143072a8379fcf495bb9
@@ -127,27 +127,27 @@ files:
     iso: 8b55ae2b7d037b2825a9931bf3451b0c96d1fd2cc15370aa819cadfcc173a027
     oiml: b56111554b7c6a96a6d054f876f8cd57031b2d9bafe57394c3181844de276436
   transformer/nbsp_processor.rb:
-    iso: 16ba873c890fc12e5a5e7d097bf2b3b58a1300afee503d9ccc25af9b3597406b
+    iso: 9b511123a40c4f256e0832e748a77ad4fb2a34f2a24e6b6885d06aea661ed089
   transformer/note_transformer.rb:
-    iso: ff4454e2c228d3ba9e3e9d6d09b59142471a91f50401f1649a56362bc06b8c32
+    iso: c59fcc3fbd72e11efe3cd566f5be050f6b562ba3334ec37c01bde16d15323c68
     oiml: c680d5c3f4c5a8f29c0d601d645f062932d3bed24671677b19b263634dc44467
   transformer/paragraph_transformer.rb:
-    iso: 8997f8aaa900ee81c8f9d9914b548411860722c5c332b3e5b587e0e5cdfd54bd
+    iso: 1a88d0d5e528e628e4a4273d8c47b6be15f6eb7997a89c85dfc452830931566e
     oiml: 0b68929d89c5ce8c6c18e76b98470a8224f5c0b474d5193d7c5d8d92a98f16cb
   transformer/provision_index.rb:
     iso: daf6a6293ac39c733b98538b7793bf55a67ee102afab20f7778698ece970746e
   transformer/quote_transformer.rb:
-    iso: e1986880b648912b5a200e376aedff32073f6944ff7e6070d0fb0c40b9342112
+    iso: 6f463f2b45a43164bd927450c3a3c452959dc8337a0f7f65236223fa52130d17
   transformer/reference_transformer.rb:
-    iso: a958eb0b3a26a8d70282a5d8720b917591312a16dd11140d7c568897f656e7ee
+    iso: 80104b4b9f74d8d7377da9e401e6e4c869f01a1320e37b31e0a72a4e14579276
     oiml: '038b9ce4081ab9cae6630e40112500d4cc48b47b494905f55cfd3babff68712f'
   transformer/rendered_text_extractor.rb:
-    iso: 5d12de400eb69a3a6a96c32018e8ef970c6d205ef5d394654569c103a40fb2ad
+    iso: 5b3ad543528f1167d68839e0c0fef7e89173cfc2312a51e81b96c0cbe28e69a1
     oiml: 1e1cf4f2b8fc2b5afc411e8fe26757573853c3a079be182be6eac48b875bc187
   transformer/requirement_transformer.rb:
     iso: 7d05b7a7354d57ecb0ac7319ba9a7dee0875ee0b201925971634d94f02bfa0ea
   transformer/section_transformer.rb:
-    iso: 2034aab54a74b9480d0629c79262098c727444ffcc3fc9c30df64d9730e03f76
+    iso: 6de2da7862dc34874673423768034637408b6f74c63e84460cc43be1335142ee
     oiml: ba136a3d46b33a5e8a3f785a1cbd18f2f57bb37e155c1872956c21307930bdb0
   transformer/source_document.rb:
     iso: 65c8157ff740b71f8ef79023844af41524525fbf7e4cd44e1c69ef6914372f98
@@ -158,7 +158,7 @@ files:
     iso: 4b2fe34fed0698a680bc5c667ef575cb76ea7d5529c48d311ca68cbfc368f2f1
     oiml: 7d2e53942e1bbdc0063436b26ff0edf51c73b08bbef562e90ece1bc355165b48
   transformer/table_transformer.rb:
-    iso: 69983d0bd4d76c0beac2d229672ec7b3ab74a895b25dfbcc0baef4c322b6b4f2
+    iso: 12425e42002740f38c4e38d6cb728c8dd948f1c437a4da92b49326d6d9db26d6
     oiml: 3d701643db560356db1dc5f324a4a96c8e2c1195bc79107c097239a21cd2e9bb
   transformer/term_transformer.rb:
     iso: 5ecf786a0aba40e5d48f7743b725bdf9b0be23e1e80998a9cb888ca9f3b96142

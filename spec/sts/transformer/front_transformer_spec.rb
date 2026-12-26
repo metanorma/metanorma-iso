@@ -34,7 +34,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FrontTransformer do
 
     expect(doc.root.name).to eq("front")
     expect(doc.at_xpath("/front/std-meta/title-wrap/main").text).to eq("Widgets")
-    expect(doc.at_xpath("/front/std-meta/std-ref").text).to eq("ISO 4242")
+    expect(doc.at_xpath("/front/std-meta/std-ref").text).to eq("ISO 4242")
     expect(doc.at_xpath("/front/iso-meta")).to be_nil
   end
 

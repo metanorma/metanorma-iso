@@ -297,7 +297,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
   it "keeps the autonumber for classes that declare the slot" do
     note = Metanorma::Document::Components::Blocks::NoteBlock
            .from_xml('<note id="n1" autonum="3"><p id="np1">Noted.</p></note>')
-    expect(transformer.designation_label(note, "NOTE")).to eq("NOTE 3")
+    expect(transformer.designation_label(note, "NOTE")).to eq("NOTE 3")
   end
 
   # extract_paragraphs / extract_lists are private: their contract is

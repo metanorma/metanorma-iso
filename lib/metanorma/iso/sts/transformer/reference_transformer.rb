@@ -164,12 +164,13 @@ module Metanorma
           end
 
           def extract_docidentifier(bibitem)
-            
+
             ids = Array(bibitem.docidentifier)
             primary = ids.find { |i| !i.type } || ids.first
             return nil unless primary
+
             val = primary.id || primary.to_s
-            val.to_s.strip
+            NbspProcessor.process(val.to_s.strip)
           end
 
           def extract_formattedref(bibitem)

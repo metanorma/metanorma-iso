@@ -120,6 +120,12 @@ module Metanorma
 
           private
 
+          def build_fn_paragraph_text(mn_p, fn_element, first:)
+            paragraph = super
+            paragraph.text = Array(paragraph.text).map { |t| NbspProcessor.process(t.to_s) }
+            paragraph
+          end
+
           def id_val_of(source_para)
             source_para.id
           end
@@ -729,7 +735,8 @@ module Metanorma
           end
 
           def clean_text(text)
-            text.to_s.gsub(/link:mailto:([^\s\[]+)/, '\1').gsub(/link:([^\s\[]+)/, '\1')
+            cleaned = text.to_s.gsub(/link:mailto:([^\s\[]+)/, '\1').gsub(/link:([^\s\[]+)/, '\1')
+            NbspProcessor.process(cleaned)
           end
         end
       end

@@ -23,7 +23,7 @@ module Metanorma
 
           def transform_to_xml(source)
             std = transform(source)
-            apply_nbsp(std.to_xml)
+            std.to_xml
           end
 
           private
@@ -53,12 +53,6 @@ module Metanorma
                 end
               end
             end
-          end
-
-          # NBSP typography between reference markers and numbers
-          # ("ISO 8601", "Table 3") — text nodes only, never attributes.
-          def apply_nbsp(xml)
-            Transformer::NbspProcessor.apply_to_text(xml)
           end
 
           def build_front(source)

@@ -9,6 +9,18 @@ module Metanorma
     module Sts
       module Transformer
         class QuoteTransformer < Metanorma::Document::Sts::Transformer::QuoteTransformer
+          private
+
+          # The engine's attribution extraction reads paragraphs through
+          # the core RenderedTextExtractor, so apply the ISO typography
+          # to the attribution text here.
+          def attribution_of(source_quote)
+            attrib = super
+            return nil unless attrib
+
+            attrib.content = Array(attrib.content).map { |t| NbspProcessor.process(t.to_s) }
+            attrib
+          end
         end
       end
     end

@@ -33,7 +33,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TableTransformer do
     expect(result).to be_a(Sts::TbxIsoTml::TableWrap)
     doc = xml_of(result)
     expect(doc.at_xpath("/table-wrap/@id").value).to eq("t1")
-    expect(doc.at_xpath("/table-wrap/label").text).to eq("Table 2")
+    expect(doc.at_xpath("/table-wrap/label").text).to eq("Table 2")
     expect(doc.at_xpath("/table-wrap/caption/title").text).to eq("Dimensions")
   end
 
@@ -93,7 +93,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TableTransformer do
     ctx = context_for(source_xml(sections: figure_sections))
     doc = xml_of(described_class.new(ctx).transform(node_of(ctx.source.typed_root, "TableBlock", id: "t3")))
 
-    expect(doc.at_xpath("//tbody/tr/td/fig/label").text).to eq("Figure 1")
-    expect(doc.text.scan("Figure 1").size).to eq(1)
+    expect(doc.at_xpath("//tbody/tr/td/fig/label").text).to eq("Figure 1")
+    expect(doc.text.scan("Figure 1").size).to eq(1)
   end
 end

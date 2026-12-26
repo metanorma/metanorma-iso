@@ -216,11 +216,15 @@ Rules in force:
         `custom-type` and `xml:lang` are now model-level — the string
         passes are deleted (they need metanorma/sts-ruby#111's model
         additions, which the local devel bundle carries until 0.6.23 is
-        released). Remaining string work: `NbspProcessor` applies regexes
-        to the XML string (→ typography in the text-building
-        transformers); `Transformer::ProvisionIndex`/`Context` take raw
-        XML strings (`<fmt-provision>` regex, `TableBlock.from_xml`) (→
-        typed provision/table content); `OutputSanitizer` belongs to the
+        released). NBSP typography is now applied in the text-building
+        transformers (`NbspProcessor.process` in paragraph text, the
+        rendered text extractor, section/figure/table/note labels, quote
+        attribution, footnote paragraphs and the std-meta title/proj-id/
+        ref strings) — the serialized-XML `apply_to_text` pass is
+        deleted; golden parity holds. Remaining string work:
+        `Transformer::ProvisionIndex`/`Context` take raw XML strings
+        (`<fmt-provision>` regex, `TableBlock.from_xml`) (→ typed
+        provision/table content); `OutputSanitizer` belongs to the
         mnconvert leg (goes with the legacy pipeline); `Validator` runs
         XPath over the serialized artifact (boundary check);
         `coerce_html_input` round-trips a model through `to_xml`.
@@ -235,6 +239,3 @@ Rules in force:
         resolves the NISO STS include/import tree); core dropped the
         `nokogiri` dependency. `sts.gemspec` still declares nokogiri (its
         comment cites Moxml's nokogiri fallback adapter) — owner decision.
-- [ ] Commit with explicit paths (no `git add -A`; exclude `Gemfile.devel*`,
-      `coverage/`), push to PR branch `feat/ceradoc-metadata-front-end`
-      (PR #2137); update the PR body via `--body-file`.

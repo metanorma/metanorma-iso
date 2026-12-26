@@ -9,6 +9,12 @@ module Metanorma
     module Sts
       module Transformer
         class FigureTransformer < Metanorma::Document::Sts::Transformer::FigureTransformer
+          private
+
+          def extract_label(source_fig)
+            label = super
+            label && NbspProcessor.process(label)
+          end
         end
       end
     end

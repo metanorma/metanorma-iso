@@ -68,7 +68,8 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::ReferenceTransformer do
     end
 
     it "builds mixed-citation from identifier and formatted reference" do
-      expect(ref("b1").at_xpath("/ref/mixed-citation").text).to eq("ISO 123:2012, Dated Title")
+      expect(ref("b1").at_xpath("/ref/mixed-citation").text)
+        .to eq("ISO 123:2012, Dated Title")
     end
 
     it "marks an identifier with a year as dated, and its std-ref and title" do
@@ -76,7 +77,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::ReferenceTransformer do
 
       expect(doc.at_xpath("/ref/std/@type").value).to eq("dated")
       expect(doc.at_xpath("/ref/std/std-ref/@type").value).to eq("dated")
-      expect(doc.at_xpath("/ref/std/std-ref").text).to eq("ISO 123:2012")
+      expect(doc.at_xpath("/ref/std/std-ref").text).to eq("ISO 123:2012")
       expect(doc.at_xpath("/ref/std/title").text).to eq("Dated Title")
     end
 

@@ -53,8 +53,8 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::IsoMetaTransformer do
       expect(tw["xml:lang"]).to eq("en")
       expect(tw.at_xpath("./intro").text).to eq("Geographic information")
       expect(tw.at_xpath("./main").text).to eq("Registration")
-      expect(tw.at_xpath("./compl").text).to eq("Part 1")
-      expect(tw.at_xpath("./full").text).to eq("Geographic information — Registration — Part 1")
+      expect(tw.at_xpath("./compl").text).to eq("Part 1")
+      expect(tw.at_xpath("./full").text).to eq("Geographic information — Registration — Part 1")
     end
 
     it "treats an untyped title as the main title" do
@@ -101,7 +101,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::IsoMetaTransformer do
     it "emits only the dated <std-ref> when the identifier has no year" do
       refs = meta_for(%(<docidentifier>ISO 1234</docidentifier>)).xpath("/std-meta/std-ref")
 
-      expect(refs.map { |r| [r["type"], r.text] }).to eq([["dated", "ISO 1234"]])
+      expect(refs.map { |r| [r["type"], r.text] }).to eq([["dated", "ISO 1234"]])
     end
 
     it "emits <doc-ref> as the dated identifier plus the upper-cased language initial" do

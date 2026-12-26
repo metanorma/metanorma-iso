@@ -65,11 +65,7 @@ module Metanorma
       # override keeps the process-global adapter untouched.
       def self.convert_inner(input)
         model = convert_to_model(input)
-        xml = model.to_xml
-        # processing-meta is valid per the delivery-gate schema (NISO STS
-        # extended-1.2 MathML3); the older extended-1 package had no slot
-        # for it. See sts-specs reference-docs.
-        Transformer::NbspProcessor.apply_to_text(xml)
+        model.to_xml
       end
 
       # Convert input to the typed Sts::NisoSts::Standard model.

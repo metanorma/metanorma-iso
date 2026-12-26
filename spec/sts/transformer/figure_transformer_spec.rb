@@ -40,7 +40,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FigureTransformer do
   it "labels the figure 'Figure N' from the presentation autonum" do
     fig, = figures_in(%(<figure id="_a" anchor="a" autonum="3"><name>X</name></figure>))
 
-    expect(fig.at_xpath("./label")&.text).to eq("Figure 3")
+    expect(fig.at_xpath("./label")&.text).to eq("Figure 3")
   end
 
   it "emits no label when the figure has no autonum" do
