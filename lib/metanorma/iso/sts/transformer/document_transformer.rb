@@ -26,7 +26,6 @@ module Metanorma
             xml = std.to_xml
             inject_namespaces(xml)
               .then { |x| inject_processing_meta(x) }
-              .then { |x| fix_lang_attribute(x) }
               .then { |x| apply_nbsp(x) }
           end
 
@@ -85,10 +84,6 @@ module Metanorma
 
           def inject_processing_meta(xml)
             Metanorma::Iso::Sts.inject_processing_meta(xml)
-          end
-
-          def fix_lang_attribute(xml)
-            xml.gsub(/\slang="([a-z-]+)"/, ' xml:lang="\\1"')
           end
         end
       end

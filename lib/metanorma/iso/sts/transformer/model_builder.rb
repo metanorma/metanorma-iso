@@ -14,7 +14,7 @@ module Metanorma
           # is the version the legs declare.
           def standard(lang:, dtd_version: "1.2", front: nil, body: nil, back: nil)
             ::Sts::NisoSts::Standard.new(
-              lang: lang,
+              xml_lang: lang,
               dtd_version: dtd_version
             ).tap do |std|
               std.front = front if front
@@ -353,7 +353,7 @@ module Metanorma
 
           def title_wrap(lang: nil)
             ::Sts::NisoSts::TitleWrap.new do |tw|
-              tw.lang = lang if lang
+              tw.xml_lang = lang if lang
               yield tw if block_given?
             end
           end

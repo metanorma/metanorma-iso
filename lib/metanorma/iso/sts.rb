@@ -71,7 +71,6 @@ module Metanorma
         # for it. See sts-specs reference-docs.
         inject_namespaces(xml)
           .then { |x| inject_processing_meta(x) }
-          .then { |x| fix_lang_attribute(x) }
           .then { |x| inject_term_entry_type(x) }
           .then { |x| Transformer::NbspProcessor.apply_to_text(x) }
       end
@@ -130,10 +129,6 @@ module Metanorma
         <<~XML.chomp
           <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
         XML
-      end
-
-      def self.fix_lang_attribute(xml)
-        xml.gsub(/\slang="([a-z-]+)"/, ' xml:lang="\\1"')
       end
 
       # ref-type="custom" is emitted only for references to a term (see
