@@ -36,8 +36,10 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
 
   it "renders the boilerplate immediately after the default ISO cover" do
     html = render_with(described_class)
+    # Moxml's CSS does not match a class-only selector after a
+    # combinator; name the elements.
     expect(moxml_html(html)
-      .at_css(".title-section + .cover-separator + .prefatory-section")&.text)
+      .at_css("div.title-section + hr.cover-separator + div.prefatory-section")&.text)
       .to include("Sample copyright notice.")
   end
 
@@ -103,7 +105,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     it "renders boilerplate from a flavor's own document root" do
       document = flavor_root_class.from_xml(xml)
       html = flavor_renderer.new.generate_full_document(document)
-      expect(moxml_html(html).at_css(".flavor-cover + .prefatory-section")&.text)
+      expect(moxml_html(html).at_css("div.flavor-cover + div.prefatory-section")&.text)
         .to include("Sample copyright notice.")
     end
   end

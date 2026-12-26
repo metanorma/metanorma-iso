@@ -36,6 +36,30 @@ Rules in force:
       `lib/metanorma/iso/i18n/` behind `Metanorma::Iso::I18n`.
 
 ## Done (2026-12-26)
+- [x] `Document::Committee`: the committee chain (`TC 34/SC 4/WG 4`: a
+      subdivision's "full" identifier else each subdivision's own code,
+      uniq'd) and the secretariat name, read once from the Relaton item and
+      shared by the STS std-meta transformer, the DOCX document properties,
+      the DOCX cover and the HTML cover facts (all four carried their own
+      copy; three duplicated the chain when a committee contributor is listed
+      twice — role `author` and `authorizer`). Spec:
+      `spec/metanorma/iso/document/bibdata_readers_spec.rb`.
+- [x] STS golden parity restored: recaptured `spec/sts/golden/*.sts.xml`
+      from the current pipeline (`rake sts:golden:capture`) — the goldens
+      now carry the model-built `<processing-meta>` (indented, no longer the
+      one-line string injection), `<comm-ref>`/`<secretariat>` from
+      `Document::Committee`, the document's own `<version>` (e.g.
+      `2020-07-10`, no synthetic `1`), and the docidentifier text as the
+      input carries it (guide: `ISO FDGuide 99999.2:2020`). The NISO STS
+      1.2 XSD validation spec passes against the new output.
+- [x] `Metanorma::Iso::I18n#load_yaml1` serves a language the ISO gem ships
+      no pack for from the shared engine (es → "Alcance"): `super` resolved
+      the pack tag through the overridden ISO-only `yaml_lang` (nil), so
+      the base fell back to English; the shared tag is now resolved with
+      the base implementation.
+- [x] STS sibling parity manifest updated for the ISO tree (12 digests);
+      the OIML sibling port and its half of the manifest are a follow-up
+      PR in metanorma-oiml (no sibling checkout here).
 - [x] Relaton readers for the serialized multi-entry bibliographic shapes
       (the machine value plus a localized display form): `Document::Doctype`
       (`code`), `Document::Stage` (`of` — the numeric code),
@@ -139,17 +163,12 @@ Rules in force:
       branch `local/iso-combined`, 0.12.49) carries both #1967 and #1948.
 
 ## Remaining
-- [ ] STS golden parity (`spec/sts/golden/*.sts.xml`, byte compare) is red
-      after the Relaton bibdata migration: the output now adds
-      `<comm-ref>`/`<secretariat>` on std-meta (new reader in 37c891b7),
-      flattens notes inside paragraphs into the text
-      (`NOTENote4.1, Note…` instead of `<notes>`), and writes the real
-      std-ident `<version>` (rice-amendment: `2023-02-01`, golden `1`).
-      The note flattening is fixed (the inline walk skips NoteBlock /
-      ExampleBlock — the dispatcher emits them from the paragraph's
-      sibling slots) and `comm_ref_for` no longer duplicates the chain
-      (the deepest "full" identifier is the chain). Recapture the goldens
-      with `rake sts:golden:capture` once reviewed.
+- [ ] Legacy isodoc presentation-converter specs fail on the current
+      core-main isodoc (Moxml port / Relaton formatting), unrelated to this
+      branch's changes: ConceptSpec markup/attributes, i18n Simplified
+      Chinese (wave-dash glyph), inline eref/locality, `IsoDoc::Iso::Metadata`
+      IsoXML draft shape, ref IsoXML bibliographies/non-home standards —
+      the legacy pipeline scheduled for deletion below.
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
       (`Metanorma::Iso::Converter`, `base.rb`, `front*.rb`, `cleanup*.rb`,
       `section.rb`, `validate.rb`, `log.rb`, `publisher_identity.rb`) and the
