@@ -163,12 +163,16 @@ Rules in force:
       branch `local/iso-combined`, 0.12.49) carries both #1967 and #1948.
 
 ## Remaining
-- [ ] Legacy isodoc presentation-converter specs fail on the current
-      core-main isodoc (Moxml port / Relaton formatting), unrelated to this
-      branch's changes: ConceptSpec markup/attributes, i18n Simplified
-      Chinese (wave-dash glyph), inline eref/locality, `IsoDoc::Iso::Metadata`
+- [ ] Legacy isodoc presentation-converter specs fail on the released
+      metanorma 3.6.16 + lutaml 0.12.51 + moxml 0.6.79 bundle too (verified
+      with a CI-simulating Gemfile; not caused by this branch):
+      ConceptSpec markup (biblio-tag/formattedref), i18n Simplified Chinese
+      (wave-dash glyph), inline eref/locality, `IsoDoc::Iso::Metadata`
       IsoXML draft shape, ref IsoXML bibliographies/non-home standards —
-      the legacy pipeline scheduled for deletion below.
+      the legacy pipeline scheduled for deletion below. `ConceptSpec
+      "processes concept attributes"` was a malformed fixture tag
+      (`</preferred<`): the Moxml recovery parse yields a nil root for it;
+      fixed the fixture.
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
       (`Metanorma::Iso::Converter`, `base.rb`, `front*.rb`, `cleanup*.rb`,
       `section.rb`, `validate.rb`, `log.rb`, `publisher_identity.rb`) and the
