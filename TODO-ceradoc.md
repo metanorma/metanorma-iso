@@ -233,13 +233,19 @@ Rules in force:
         rendered text extractor, section/figure/table/note labels, quote
         attribution, footnote paragraphs and the std-meta title/proj-id/
         ref strings) — the serialized-XML `apply_to_text` pass is
-        deleted; golden parity holds. Remaining string work:
-        `Transformer::ProvisionIndex`/`Context` take raw XML strings
-        (`<fmt-provision>` regex, `TableBlock.from_xml`) (→ typed
-        provision/table content); `OutputSanitizer` belongs to the
+        deleted; golden parity holds. `ProvisionIndex.from_model` reads
+        the rendered `<fmt-provision>` tables off the typed Root when the
+        converted document is the presentation document (the usual
+        convert path); only the sibling-file path (semantic input +
+        presentation XML handed over as text) still streams the text with
+        `Moxml::Reader` — an artifact read at the boundary, not a model
+        transform. Remaining string work: `OutputSanitizer` belongs to the
         mnconvert leg (goes with the legacy pipeline); `Validator` runs
         XPath over the serialized artifact (boundary check);
-        `coerce_html_input` round-trips a model through `to_xml`.
+        `coerce_html_input` round-trips a model through `to_xml` (the
+        renderer's document-order walk needs `element_order`, which a
+        built model lacks — probed: direct rendering loses mixed and
+        repeated children).
         `MathmlBuilder` now passes the stem's `Mml::V3::Math` model
         straight through — the `<math xmlns=…>` stringify-and-reparse
         fallback is deleted.

@@ -16,10 +16,13 @@ module Metanorma
             super
           end
 
-          # ISO overrides: the provision lookup reads the sibling
-          # presentation XML through the ISO ProvisionIndex streaming
-          # scan (Moxml::Reader, byte-preserving), which keeps the U+00A0
-          # label bytes the engine's parse path normalizes away.
+          # ISO overrides: the provision lookup reads the presentation
+          # document's rendered <fmt-provision> tables through the ISO
+          # ProvisionIndex — from the typed Root when the converted document
+          # is the presentation document, else from the sibling presentation
+          # XML text (Moxml::Reader streaming scan, byte-preserving, which
+          # keeps the U+00A0 label bytes the engine's parse path normalizes
+          # away).
           def provision_for(source_requirement)
             return nil unless provision_index
 
@@ -31,6 +34,9 @@ module Metanorma
 
           def provision_index
             return @provision_index if @provision_index
+
+            typed = ProvisionIndex.from_model(source.typed_root)
+            return @provision_index = typed unless typed.size.zero?
 
             return nil if presentation_xml.nil? || presentation_xml.empty?
 

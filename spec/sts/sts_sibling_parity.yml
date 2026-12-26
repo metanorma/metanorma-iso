@@ -92,7 +92,7 @@ files:
   transformer/content_text.rb:
     iso: 6ac15405ecf871283acfbda4cfcb7b03646e5de9e7cf33b52dfe005bf3ce1adb
   transformer/context.rb:
-    iso: 2efaded7f2becb6a28492514f6f0aad036e423d262c89a52d5cc8b9977c4dce4
+    iso: a4b18ab350aa5da89468408940db5b1e919adf5d03204537362c25707c00576f
     oiml: 892f8318eddf4b571abc26b3149edb8276777e385044b0dea38fa2830b2c32c4
   transformer/dl_transformer.rb:
     iso: f755bccd7d0a929a40689ef54bd7f423fb875577a06a409bc7b4950c07c5137b
@@ -135,7 +135,7 @@ files:
     iso: 1a88d0d5e528e628e4a4273d8c47b6be15f6eb7997a89c85dfc452830931566e
     oiml: 0b68929d89c5ce8c6c18e76b98470a8224f5c0b474d5193d7c5d8d92a98f16cb
   transformer/provision_index.rb:
-    iso: daf6a6293ac39c733b98538b7793bf55a67ee102afab20f7778698ece970746e
+    iso: d4d1d7d3eacf5f78069bfe1cdb2a9d287dfe6e882dbbef87ada35cb56edf2eec
   transformer/quote_transformer.rb:
     iso: 6f463f2b45a43164bd927450c3a3c452959dc8337a0f7f65236223fa52130d17
   transformer/reference_transformer.rb:
