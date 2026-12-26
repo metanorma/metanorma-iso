@@ -18,7 +18,7 @@ module Metanorma
                       :section_depth,
                       :term_counter, :section_counter, :body_width, :text_width,
                       :amend_zone, :in_amendment,
-                      :amendment_source_numbers
+                      :amendment_source_numbers, :language
         def initialize
           @footnote_counter = Counter.new
           @bookmark_counter = Counter.new

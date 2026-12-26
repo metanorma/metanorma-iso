@@ -22,6 +22,7 @@ module Metanorma
     autoload :DdElement, "#{__dir__}/dd_element"
     autoload :Doctype, "#{__dir__}/doctype"
     autoload :Edition, "#{__dir__}/edition"
+    autoload :Language, "#{__dir__}/language"
     autoload :LiteralBlock, "#{__dir__}/literal_block"
     autoload :ParagraphBlock, "#{__dir__}/paragraph_block"
     autoload :Root, "#{__dir__}/root"

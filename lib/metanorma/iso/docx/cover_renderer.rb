@@ -232,11 +232,11 @@ module Metanorma
         end
 
         def language_code(bib)
-          Array(bib.language).first
+          ::Metanorma::Iso::Document::Language.code(bib, preferred: @context.language)
         end
 
         def document_language(bib)
-          language_code(bib) || "en"
+          language_code(bib)
         end
 
         # Classic draftinfo: " (draft <draft>)". The version carries the

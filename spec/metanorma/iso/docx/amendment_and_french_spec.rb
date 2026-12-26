@@ -4,10 +4,10 @@ require_relative "spec_helper"
 require "tmpdir"
 
 RSpec.describe Metanorma::Iso::Docx::Adapter, "#convert" do # rubocop:disable RSpec/SpecFilePathFormat
-  def parts_for(input, *parts, template: :dis)
+  def parts_for(input, *parts, template: :dis, language: nil)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "rice.docx")
-      build_adapter(template: template).convert(input, path)
+      build_adapter(template: template, language: language).convert(input, path)
       Zip::File.open(path) do |zip|
         parts.map { |part| Nokogiri::XML(zip.read(part)).remove_namespaces! }
       end
@@ -71,7 +71,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter, "#convert" do # rubocop:disable RS
     # The simple template's front matter uses parts 3/4 and its body uses 5/6.
     let(:footer_texts) do
       parts = (3..6).map { |number| "word/footer#{number}.xml" }
-      parts_for(xml, *parts, template: :simple).map { |footer| footer.xpath("//p//t").map(&:text).join }
+      parts_for(xml, *parts, template: :simple, language: "fr").map { |footer| footer.xpath("//p//t").map(&:text).join }
     end
 
     it "keeps the French caption and cancels the simple template's English numbering", :aggregate_failures do
@@ -81,8 +81,10 @@ RSpec.describe Metanorma::Iso::Docx::Adapter, "#convert" do # rubocop:disable RS
       expect(caption.at_xpath("pPr/numPr/numId")&.[]("val")).to eq("0")
     end
 
-    it "uses the current French language for the copyright statement property" do
-      properties = parts_for(xml, "docProps/custom.xml").first
+    # Relaton lists the item languages without a "current" marker: the
+    # rendering language is the compile's, passed to the adapter.
+    it "renders the copyright statement property in the compile language" do
+      properties = parts_for(xml, "docProps/custom.xml", language: "fr").first
       expect(properties.at_xpath("//property[@name='copyright-statement']").text).to eq("Tous droits réservés")
     end
 

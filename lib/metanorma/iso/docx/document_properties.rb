@@ -39,10 +39,11 @@ module Metanorma
 
         DEFAULT_STAGE_ABBREVIATION = "IS"
 
-        def initialize(doc_model, template: :dis)
+        def initialize(doc_model, template: :dis, language: nil)
           @model = doc_model
           @bib = doc_model.bibdata
           @template = template
+          @language = language
         end
 
         def build
@@ -181,8 +182,7 @@ module Metanorma
         end
 
         def content_language
-          lang = Array(@bib&.language).first
-          lang.nil? || lang.to_s.empty? ? "en" : lang.to_s
+          ::Metanorma::Iso::Document::Language.code(@bib, preferred: @language)
         end
 
         def doc_ref

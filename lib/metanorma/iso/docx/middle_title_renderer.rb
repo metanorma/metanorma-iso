@@ -31,10 +31,11 @@ module Metanorma
         }.freeze
         private_constant :TITLE_TYPES
 
-        def initialize(resolver:, inline_renderer:, color: nil)
+        def initialize(resolver:, inline_renderer:, color: nil, language: nil)
           @resolver = resolver
           @inline_renderer = inline_renderer
           @color = color
+          @language = language
         end
 
         def render(model, doc)
@@ -52,8 +53,8 @@ module Metanorma
         private
 
         def document_language(bib)
-          code = Array(bib.language).first.to_s.split(/[-_]/).first.to_s
-          code.empty? ? "en" : code
+          ::Metanorma::Iso::Document::Language.code(bib, preferred: @language)
+            .split(/[-_]/).first
         end
 
         # The language the title page reads: the document's language when

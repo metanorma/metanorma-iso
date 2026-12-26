@@ -41,7 +41,7 @@ module Metanorma
         private
 
         def dc_title
-          language = Array(@bib&.language).first || "en"
+          language = ::Metanorma::Iso::Document::Language.code(@bib)
           titles = Array(@bib&.title)
           own = titles.select { |title| title.language == language }
           titles = own unless own.empty?

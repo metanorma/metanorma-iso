@@ -17,12 +17,11 @@ module Metanorma
       class BibDataText
         DEFAULT_COPYRIGHT_HOLDER = "ISO"
         DEFAULT_COPYRIGHT_YEAR = "2026"
-        DEFAULT_LANGUAGE = "en"
-        private_constant :DEFAULT_COPYRIGHT_HOLDER, :DEFAULT_COPYRIGHT_YEAR,
-                         :DEFAULT_LANGUAGE
+        private_constant :DEFAULT_COPYRIGHT_HOLDER, :DEFAULT_COPYRIGHT_YEAR
 
-        def initialize(model)
+        def initialize(model, language: nil)
           @model = model
+          @language = language
         end
 
         def header
@@ -91,7 +90,7 @@ module Metanorma
 
         def rights_notice(bib)
           lang = language_code(bib)
-          return "All rights reserved" if lang == DEFAULT_LANGUAGE
+          return "All rights reserved" if lang == ::Metanorma::Iso::Document::Language::DEFAULT
 
           labels(bib)["all_rights_reserved"] || "All rights reserved"
         end
@@ -213,8 +212,7 @@ module Metanorma
         end
 
         def language_code(bib)
-          code = Array(bib.language).first.to_s
-          code.empty? ? DEFAULT_LANGUAGE : code
+          ::Metanorma::Iso::Document::Language.code(bib, preferred: @language)
         end
 
         def extract_prop(node, attr = nil)
