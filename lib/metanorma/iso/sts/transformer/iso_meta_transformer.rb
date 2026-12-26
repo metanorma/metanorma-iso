@@ -44,8 +44,10 @@ module Metanorma
             std_refs_for(bibdata).each { |sr| m.std_ref sr }
             m.doc_ref = doc_ref_for(bibdata) if doc_ref_for(bibdata)
             release_dates_for(bibdata).each { |rd| m.release_date rd }
-            m.comm_ref = comm_ref_for(bibdata) if comm_ref_for(bibdata)
-            m.secretariat = secretariat_for(bibdata) if secretariat_for(bibdata)
+            comm_ref = ::Metanorma::Iso::Document::Committee.chain(bibdata)
+            m.comm_ref = comm_ref if comm_ref
+            secretariat = ::Metanorma::Iso::Document::Committee.secretariat(bibdata)
+            m.secretariat = secretariat if secretariat
             ics_codes_for(bibdata).each { |i| m.ics i }
             permissions_for(bibdata).each { |p| m.permissions p }
           end
@@ -180,44 +182,9 @@ module Metanorma
           dates
         end
 
-        # <comm-ref> is a bare STRING on MetadataIso: the committee chain.
-        # A subdivision's "full" identifier spells the whole chain
-        # (TC 34/SC 4/WG 4), so the deepest one is the chain; where the
-        # identifiers carry only their own code, join them.
-        def comm_ref_for(bibdata)
-          parts = committee_subdivisions(bibdata).filter_map do |sub|
-            identifiers = Array(sub.identifier)
-            (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
-          end
-          return nil if parts.empty?
-
-          deepest = parts.last
-          parts.all? { |part| deepest.include?(part) } ? deepest : parts.join("/")
-        end
-
-        # <secretariat> is a bare STRING on MetadataIso.
-        def secretariat_for(bibdata)
-          Array(bibdata.contributor).each do |contributor|
-            next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("secretariat") }
-
-            Array(contributor.organization&.subdivision).each do |sub|
-              next unless sub.type.to_s.casecmp("secretariat").zero?
-
-              name = Array(sub.name).map(&:content).join
-              return name unless name.empty?
-            end
-          end
-          nil
-        end
-
-        def committee_subdivisions(bibdata)
-          Array(bibdata.contributor).filter_map do |contributor|
-            next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("committee") }
-
-            Array(contributor.organization&.subdivision)
-          end.flatten
-        end
-
+        # <comm-ref> is a bare STRING on MetadataIso: the committee chain
+        # (Document::Committee.chain). <secretariat> the secretariat
+        # (Document::Committee.secretariat).
         def ics_codes_for(bibdata)
           Array(bibdata.ext&.ics).filter_map(&:code)
         end

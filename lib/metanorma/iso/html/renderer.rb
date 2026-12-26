@@ -295,29 +295,11 @@ end
 # The committee chain ("TC 34/SC 4/WG 4") of the committee
 # contributors' subdivisions.
 def committee_chain(bibdata)
-  parts = Array(bibdata.contributor).filter_map do |contributor|
-    next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("committee") }
-
-    Array(contributor.organization&.subdivision).filter_map do |sub|
-      identifiers = Array(sub.identifier)
-      (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
-    end
-  end.flatten
-  parts.empty? ? nil : parts.join("/")
+  ::Metanorma::Iso::Document::Committee.chain(bibdata)
 end
 
 def secretariat(bibdata)
-  Array(bibdata.contributor).each do |contributor|
-    next unless Array(contributor.role).any? { |role| Array(role.description).map(&:content).include?("secretariat") }
-
-    Array(contributor.organization&.subdivision).each do |sub|
-      next unless sub.type.to_s == "secretariat"
-
-      name = Array(sub.name).map(&:content).join
-      return name unless name.empty?
-    end
-  end
-  nil
+  ::Metanorma::Iso::Document::Committee.secretariat(bibdata)
 end
 
 def amendment_title_line(bibdata, language)

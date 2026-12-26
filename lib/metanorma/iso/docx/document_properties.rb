@@ -194,30 +194,11 @@ module Metanorma
         end
 
         def comm_ref
-          parts = Array(@bib&.contributor).filter_map do |contributor|
-            next unless committee_contributor?(contributor)
-
-            Array(contributor.organization&.subdivision).filter_map do |sub|
-              committee_identifier(sub)
-            end
-          end.flatten
-          parts.empty? ? nil : parts.join("/")
+          ::Metanorma::Iso::Document::Committee.chain(@bib)
         end
 
         def secretariat
-          Array(@bib&.contributor).each do |contributor|
-            next unless Array(contributor.role).any? do |role|
-              Array(role.description).map(&:content).include?("secretariat")
-            end
-
-            Array(contributor.organization&.subdivision).each do |sub|
-              next unless sub.type.to_s.casecmp("secretariat").zero?
-
-              name = Array(sub.name).map(&:content).join
-              return name unless name.empty?
-            end
-          end
-          nil
+          ::Metanorma::Iso::Document::Committee.secretariat(@bib)
         end
 
         def copyright_statement
@@ -251,17 +232,6 @@ module Metanorma
           identifiers = Array(@bib&.docidentifier)
           primary = identifiers.find(&:primary) || identifiers.first
           primary&.content
-        end
-
-        def committee_contributor?(contributor)
-          Array(contributor.role).any? do |role|
-            Array(role.description).map(&:content).include?("committee")
-          end
-        end
-
-        def committee_identifier(subdivision)
-          identifiers = Array(subdivision.identifier)
-          (identifiers.find { |i| i.type == "full" } || identifiers.first)&.content
         end
 
         def doctype_abbreviations

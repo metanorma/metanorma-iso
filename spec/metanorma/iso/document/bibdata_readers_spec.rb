@@ -60,4 +60,91 @@ RSpec.describe "Relaton ISO bibdata readers" do
     expect(Metanorma::Iso::Document::Stage.of(empty)).to be_nil
     expect(Metanorma::Iso::Document::Edition.display(empty)).to be_nil
   end
+
+  describe "Metanorma::Iso::Document::Committee" do
+    def committee_item(subdivisions_xml, duplicate_committee: false)
+      committee = <<~XML
+        <contributor>
+          <role type="author"><description>committee</description></role>
+          <organization>
+            <name>International Organization for Standardization</name>
+            #{subdivisions_xml}
+          </organization>
+        </contributor>
+      XML
+      Relaton::Iso::Bibdata.from_xml(<<~XML)
+        <bibdata type="standard">
+          #{committee}
+          #{duplicate_committee ? committee : ""}
+          <contributor>
+            <role type="author"><description>secretariat</description></role>
+            <organization>
+              <name>International Organization for Standardization</name>
+              <subdivision type="Secretariat"><name>SAC</name></subdivision>
+            </organization>
+          </contributor>
+        </bibdata>
+      XML
+    end
+
+    let(:full_subdivisions) do
+      <<~XML
+        <subdivision type="Technical committee">
+          <name>Food products</name>
+          <identifier>TC 34</identifier>
+          <identifier type="full">TC 34/SC 4/WG 4</identifier>
+        </subdivision>
+        <subdivision type="Subcommittee">
+          <name>Cereals and pulses</name>
+          <identifier>SC 4</identifier>
+        </subdivision>
+        <subdivision type="Workgroup">
+          <name>Amylose in rice</name>
+          <identifier>WG 4</identifier>
+        </subdivision>
+      XML
+    end
+
+    it "reads the committee chain from a subdivision's full identifier" do
+      item = committee_item(full_subdivisions)
+
+      expect(Metanorma::Iso::Document::Committee.chain(item))
+        .to eq("TC 34/SC 4/WG 4")
+    end
+
+    it "joins the subdivision identifiers when no full identifier spells the chain" do
+      item = committee_item(<<~XML)
+        <subdivision type="Technical committee">
+          <name>Food products</name>
+          <identifier>TC 34</identifier>
+        </subdivision>
+        <subdivision type="Subcommittee">
+          <name>Cereals and pulses</name>
+          <identifier>SC 4</identifier>
+        </subdivision>
+      XML
+
+      expect(Metanorma::Iso::Document::Committee.chain(item)).to eq("TC 34/SC 4")
+    end
+
+    it "keeps one chain when the same committee contributor is listed twice" do
+      item = committee_item(full_subdivisions, duplicate_committee: true)
+
+      expect(Metanorma::Iso::Document::Committee.chain(item))
+        .to eq("TC 34/SC 4/WG 4")
+    end
+
+    it "reads the secretariat name" do
+      item = committee_item(full_subdivisions)
+
+      expect(Metanorma::Iso::Document::Committee.secretariat(item)).to eq("SAC")
+    end
+
+    it "returns nil for an item without committee or secretariat contributors" do
+      empty = Relaton::Bib::ItemData.new
+
+      expect(Metanorma::Iso::Document::Committee.chain(empty)).to be_nil
+      expect(Metanorma::Iso::Document::Committee.secretariat(empty)).to be_nil
+    end
+  end
 end

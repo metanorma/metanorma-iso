@@ -18,6 +18,7 @@ module Metanorma
     autoload :AnnotationContainer, "#{__dir__}/annotation_container"
     autoload :Blocks, "#{__dir__}/blocks"
     autoload :Boilerplate, "#{__dir__}/boilerplate"
+    autoload :Committee, "#{__dir__}/committee"
     autoload :DefinitionSection, "#{__dir__}/definition_section"
     autoload :DdElement, "#{__dir__}/dd_element"
     autoload :Doctype, "#{__dir__}/doctype"

@@ -275,11 +275,6 @@ module Metanorma
           date ? "Date: #{date}" : nil
         end
 
-        # The document's committees: the committee contributors' subdivisions.
-        def committee_subdivisions(bib)
-          subdivisions_of(bib) { |contributor| committee_contributor?(contributor) }
-        end
-
         # The approval group: the authorizer committee contributors' subdivisions.
         def approval_group_subdivisions(bib)
           subdivisions_of(bib) do |contributor|
@@ -300,42 +295,19 @@ module Metanorma
           roles(contributor).any? { |role| role_descriptions(role).include?("committee") }
         end
 
-        # A subdivision's "full" identifier stands for the whole committee
-        # chain (TC/SC/WG); without one, each subdivision's identifier is
-        # one part of the chain.
-        def committee_identifiers(subdivisions)
-          full = subdivisions.filter_map do |subdivision|
-            identifiers = Array(subdivision.identifier)
-            identifiers.find { |i| i.type.to_s == "full" }&.content
-          end
-          return full.uniq unless full.empty?
-
-          subdivisions.filter_map { |subdivision| Array(subdivision.identifier).first&.content }.uniq
-        end
-
         def committee_reference(bib)
-          parts = committee_identifiers(committee_subdivisions(bib))
-          parts.empty? ? nil : parts.join("/")
+          ::Metanorma::Iso::Document::Committee.chain(bib)
         end
 
         # "Committee identification: JTC 1/SC 34" — the full identifiers of
         # the approval group (authorizer committee subdivisions).
         def approval_group_identifiers(bib)
-          committee_identifiers(approval_group_subdivisions(bib))
+          ::Metanorma::Iso::Document::Committee
+            .identifiers(approval_group_subdivisions(bib))
         end
 
         def secretariat_name(bib)
-          contributors(bib).each do |contributor|
-            next unless roles(contributor).any? { |role| role_descriptions(role).include?("secretariat") }
-
-            Array(contributor.organization&.subdivision).each do |sub|
-              next unless sub.type.to_s.casecmp("secretariat").zero?
-
-              text = Array(sub.name).map(&:content).join
-              return text unless text.empty?
-            end
-          end
-          nil
+          ::Metanorma::Iso::Document::Committee.secretariat(bib)
         end
 
         def contributors(bib)
