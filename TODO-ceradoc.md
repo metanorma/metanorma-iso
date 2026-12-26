@@ -188,9 +188,6 @@ Rules in force:
       Word/PDF/presentation/STS converters; reduce it to the model-driven
       outputs (HTML document engine, `Metanorma::Iso::Docx::Adapter`,
       `Metanorma::Iso::Sts`) once the compile path carries the model.
-- [ ] `spec/metanorma/iso/html/renderer_front_matter_spec.rb:99` (flavor
-      cover template) fails independently of the bibdata model (the theme's
-      `cover_template` is not picked up) — check the theme loader.
 - [ ] Legacy presentation-XML round-trip specs (legacy `iso-standard`
       namespace) hit the lutaml `model`-bound attribute bug on
       out-of-namespace documents; on the deletion path with the legacy pipeline.
