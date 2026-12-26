@@ -91,13 +91,9 @@ module Metanorma
       end
 
       def extract_text_into(node, ret)
-        if node.text?
-          ret << node.text
-          return
-        end
+        node.text? and return ret << node.text
         node.children.each do |child|
-          next if EXTRACT_TEXT_SKIP.include?(child.name)
-          extract_text_into(child, ret)
+          extract_text_into(child, ret) unless EXTRACT_TEXT_SKIP.include?(child.name)
         end
       end
 
