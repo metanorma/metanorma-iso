@@ -60,12 +60,13 @@ RSpec.describe "Rice DOCX structural invariants" do
     # image rels from document_rels. Otherwise the IdAllocator holds stale
     # rels and the Reconciler restores them on save (see memory
     # oxml_allocator_stale_rels.md).
-    it "does not restore customXml rels to document.xml.rels" do
+    it "keeps only the exported customXml rels in document.xml.rels" do
       rels = docx_rels_xml.xpath("//r:Relationship",
         "r" => "http://schemas.openxmlformats.org/package/2006/relationships")
-      stale_customxml = rels.select { |r| r["Type"].include?("/customXml") }
-      expect(stale_customxml).to be_empty,
-        "customXml rels should be cleared, but found: #{stale_customxml.map(&:to_xml).inspect}"
+      customxml = rels.select { |r| r["Type"].include?("/customXml") }
+      exported = (1..4).map { |n| "/customXml/item#{n}.xml" }
+      expect(customxml.map { |r| r["Target"] }).to match_array(exported),
+        "template customXml rels should be replaced by the exported items, but found: #{customxml.map(&:to_xml).inspect}"
     end
 
     it "does not restore stale image rels to document.xml.rels" do
@@ -79,13 +80,14 @@ RSpec.describe "Rice DOCX structural invariants" do
         "stale image1.png/image2.png rels should be cleared, but found: #{stale_images.map(&:to_xml).inspect}"
     end
 
-    it "does not include customXml content type overrides" do
+    it "keeps only the exported customXml content type overrides" do
       ct = Nokogiri::XML(part("[Content_Types].xml"))
       overrides = ct.xpath("//ct:Override/@PartName",
         "ct" => "http://schemas.openxmlformats.org/package/2006/content-types").map(&:value)
       customxml_overrides = overrides.select { |p| p.include?("customXml/") }
-      expect(customxml_overrides).to be_empty,
-        "customXml content type overrides should be cleared, but found: #{customxml_overrides.inspect}"
+      exported = (1..4).map { |n| "/customXml/itemProps#{n}.xml" }
+      expect(customxml_overrides).to match_array(exported),
+        "only the exported itemProps overrides may remain, but found: #{customxml_overrides.inspect}"
     end
   end
 
@@ -290,12 +292,15 @@ RSpec.describe "Rice DOCX structural invariants" do
       end
     end
 
-    it "the package contains no customXml folder" do
-      has_customxml = Zip::File.open(output_path).any? do |entry|
-        entry.name.start_with?("customXml/")
-      end
-      expect(has_customxml).to be(false),
-        "customXml folder should be removed entirely from the package"
+    it "the package carries only the exported customXml items" do
+      entries = Zip::File.open(output_path).map(&:name)
+        .grep(%r{\AcustomXml/}).sort
+      exported = (1..4).flat_map do |n|
+        ["customXml/_rels/item#{n}.xml.rels", "customXml/item#{n}.xml",
+         "customXml/itemProps#{n}.xml",]
+      end.sort
+      expect(entries).to eq(exported),
+        "the template customXml folder should be replaced by the exported items, but found: #{entries.inspect}"
     end
   end
 

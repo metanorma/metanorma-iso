@@ -96,11 +96,7 @@ module Metanorma
         end
 
         def schema_element(xml, name, **attributes)
-          namespace = xml.current_element.namespace
-          xml.create_and_add_element(name, attributes: attributes) do
-            # The builder can inherit the enclosing contentTypeSchema's
-            # default namespace when attaching a child.
-            xml.current_element.namespace = namespace
+          xml.create_and_add_element("xs:#{name}", attributes: attributes) do
             yield if block_given?
           end
         end

@@ -8,7 +8,7 @@ require "metanorma-iso"
 RSpec.describe "DOCX ToC hyperlinks and annex variant-title-toc",
                type: :feature do
   let(:ns) { { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" } }
-  let(:fixture) { File.expand_path("../../examples/rice.presentation.xml", __dir__) }
+  let(:fixture) { File.expand_path("../../../examples/rice.presentation.xml", __dir__) }
   let(:document) do
     Dir.mktmpdir("toc-links-") do |dir|
       output = File.join(dir, "output.docx")

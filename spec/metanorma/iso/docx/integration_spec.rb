@@ -772,7 +772,7 @@ RSpec.describe "DOCX integration", type: :integration do
         <sections>
           <clause id="s1">
             <fmt-title>Scope</fmt-title>
-            <p>Body text<fn id="fn1">Footnote body.</fn>.</p>
+            <p>Body text<fn id="fn1"><p>Footnote body.</p></fn>.</p>
           </clause>
         </sections>
       INNER

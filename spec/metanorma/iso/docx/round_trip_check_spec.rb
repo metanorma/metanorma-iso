@@ -34,7 +34,6 @@ RSpec.describe Metanorma::Iso::Docx::RoundTripCheck do
 
     it "keeps numbering level formats and texts" do
       level_differences = differences.grep(numbering_levels)
-      pending "needs uniword fix: lvlText lost on 17 numbering levels; see PR description"
       expect(level_differences).to be_empty, level_differences.join("\n")
     end
   end

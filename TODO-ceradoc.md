@@ -60,19 +60,53 @@ Rules in force:
 - [x] DOCX adapter parse scope pinned to the leptris adapter
       (`ModelUtils#parse_model_with_ordering`), colophon nil-bibdata guard,
       `respond_to?` removed from docx renderers.
-- [ ] Known failures remaining in the widened suite (2825 examples, 43
-      failures at the last full run, mostly engine-level/pre-existing):
-      DOCX inline-header vs core standard renderer inline merge (HTML spec
-      #2059), math in titles (Relaton `Title.content` is a flat string — no
-      mixed inline content), Unicode thin space in unit OMML, term inline
-      definitions render empty, Monospace/InlineCode style nil, legacy
-      `<language current="true">` marker not representable in Relaton
-      (`language` is a string list), moxml lenient parse repairs malformed
-      input, `wrapper document` type mismatch in `wrap_inline_cell_examples`,
-      flavor cover template (#2118 family).
-- [ ] Requires the lutaml guard fix (see the lutaml PR draft) to parse
+- [x] DOCX XML pre-pass removed (`PreParsePruner` deleted): number stems,
+      rich monospace, inline cell examples and stem/fmt-stem twins are
+      handled where the blocks render, from the model — `ModelUtils`
+      carries the shared `block_children`/`ordered_block_children` walkers,
+      `BoxWrapper#render_inline_content` renders inline-only content in
+      order (notes, examples, term definitions), `Walker` skips a semantic
+      amend twin presented by its `AmendPresentation`. `MathConversion`
+      and the inline unit/math helpers read the Mml model (`Mml::V3`) and
+      convert through Plurimath (`Mathml::Parser` → OMML); no XML strings
+      or regexes in model transformation. Specs:
+      `number_stem_pipeline_spec.rb`, `stem_twin_render_spec.rb`.
+- [x] `Document::Language.code(bibdata, preferred:)`: Relaton has no
+      "current" language marker, so the compile's language is threaded
+      through the DOCX context (`Adapter.new(..., language:)`) into the
+      bibdata text, custom properties, cover and middle title. The French
+      rights-notice spec passes `language: "fr"`.
+- [x] HTML: the base flavor (`iso`) resolves its theme directory;
+      inline-header specs follow the engine's merged layout (title run into
+      the head of the first paragraph); math in a title is pending on a
+      Relaton mixed-content Title.
+- [x] Content-type schema (customXml item 3) keeps its `xs:` elements in
+      the XSD namespace: the builder's `current_element.namespace=` write
+      lost the prefix (all descendants got the contentType default ns);
+      the schema children are now created as `xs:element`/`xs:complexType`
+      so the prefix resolves against the declared `xmlns:xs`.
+- [x] Spec updates to the current contracts: `rice_docx_structural_fixes_spec`
+      asserts the template's stale customXml parts are replaced by the four
+      exported OSD stores (itemN/itemPropsN), the footnote style example
+      gives `<fn>` a real `<p>` body (the model has no inline text on
+      `FnElement`), `round_trip_check_spec` drops the uniword `lvlText`
+      pending (fixed in uniword 1.7.21), `toc_hyperlinks_spec` fixture path
+      (`../../../examples`).
+- [x] LUTAML `PlanHydrator#plan_attr_rows` and `PlanSerializer#attr_row_names_for`
+      memoized different shapes into the same plan key `:attr_row_names`
+      (tuples vs name strings): after any serialize of a parsed model, the
+      next parse of the same plan bound no attributes (lost `xref@target`,
+      lost `mo@rspace` → thin-space OMML). Hydrator memo moved to
+      `:hydrator_attr_rows`. PR lutaml/lutaml#1967; the devel Gemfile points
+      at the worktree carrying it.
+- [ ] Requires the lutaml guard fix (PR lutaml/lutaml#1948) to parse
       namespaced documents with model-bound Relaton attributes on released
-      gems; the local devel Gemfile points at the fix worktree.
+      gems; the local devel Gemfile (`/Users/mulgogi/src/wt/lutaml-plan-memo`,
+      branch `local/iso-combined`, 0.12.49) carries both #1967 and #1948.
+- [ ] Known failures remaining in the widened suite: the full DOCX suite was
+      at 18 failures before the above fixes (thin-space OMML, xref target,
+      customXml schema, rice structural, footnote style, round_trip pending,
+      toc_hyperlinks path); rerun pending after this batch.
 
 ## Remaining
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
