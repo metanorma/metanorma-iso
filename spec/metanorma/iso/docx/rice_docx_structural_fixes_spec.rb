@@ -26,29 +26,27 @@ RSpec.describe "Rice DOCX structural invariants" do
   end
 
   def doc_xml
-    @doc_xml ||= Nokogiri::XML(part("word/document.xml")) do |c|
-      c.strict
-    end
+    @doc_xml ||= moxml_tree(part("word/document.xml"), strict: true)
   end
 
   def docx_rels_xml
-    @docx_rels_xml ||= Nokogiri::XML(part("word/_rels/document.xml.rels"))
+    @docx_rels_xml ||= moxml_tree(part("word/_rels/document.xml.rels"))
   end
 
   def custom_props_xml
-    @custom_props_xml ||= Nokogiri::XML(part("docProps/custom.xml"))
+    @custom_props_xml ||= moxml_tree(part("docProps/custom.xml"))
   end
 
   def footer_xml(index)
-    Nokogiri::XML(part("word/footer#{index}.xml"))
+    moxml_tree(part("word/footer#{index}.xml"))
   end
 
   def core_props_xml
-    @core_props_xml ||= Nokogiri::XML(part("docProps/core.xml"))
+    @core_props_xml ||= moxml_tree(part("docProps/core.xml"))
   end
 
   def settings_xml
-    @settings_xml ||= Nokogiri::XML(part("word/settings.xml"))
+    @settings_xml ||= moxml_tree(part("word/settings.xml"))
   end
 
   before do
@@ -81,7 +79,7 @@ RSpec.describe "Rice DOCX structural invariants" do
     end
 
     it "keeps only the exported customXml content type overrides" do
-      ct = Nokogiri::XML(part("[Content_Types].xml"))
+      ct = moxml_tree(part("[Content_Types].xml"))
       overrides = ct.xpath("//ct:Override/@PartName",
         "ct" => "http://schemas.openxmlformats.org/package/2006/content-types").map(&:value)
       customxml_overrides = overrides.select { |p| p.include?("customXml/") }
@@ -110,7 +108,7 @@ RSpec.describe "Rice DOCX structural invariants" do
     it "every referenced footnote id exists in footnotes.xml" do
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
       referenced = doc_xml.xpath("//w:footnoteReference", ns).map { |e| e["w:id"] }.uniq
-      fn_doc = Nokogiri::XML(part("word/footnotes.xml"))
+      fn_doc = moxml_tree(part("word/footnotes.xml"))
       defined = fn_doc.xpath("//w:footnote", ns).map { |e| e["w:id"] }
       missing = referenced - defined
       expect(missing).to be_empty,
@@ -119,7 +117,7 @@ RSpec.describe "Rice DOCX structural invariants" do
 
     it "footnote ids are unique within footnotes.xml itself" do
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
-      fn_doc = Nokogiri::XML(part("word/footnotes.xml"))
+      fn_doc = moxml_tree(part("word/footnotes.xml"))
       ids = fn_doc.xpath("//w:footnote", ns).map { |e| e["w:id"] }
       dupes = ids.tally.select { |_, count| count > 1 }
       expect(dupes).to be_empty,
@@ -131,7 +129,7 @@ RSpec.describe "Rice DOCX structural invariants" do
       # footnote identities (target attribute). The output should have
       # ≤ 17 defined footnotes (16 real + 2 separators).
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
-      fn_doc = Nokogiri::XML(part("word/footnotes.xml"))
+      fn_doc = moxml_tree(part("word/footnotes.xml"))
       defined_real = fn_doc.xpath("//w:footnote[not(@w:type)]", ns).size
       expect(defined_real).to be <= 18,
         "expected ≤ 18 real footnotes after dedup, got #{defined_real}"
@@ -217,8 +215,8 @@ RSpec.describe "Rice DOCX structural invariants" do
 
   describe "W3CDTF date format in core properties" do
     # OOXML XSD requires dcterms:created/modified in
-    # "YYYY-MM-DDThh:mm:ssZ" form. A bare "YYYY-MM-DD" passes Nokogiri
-    # (XML well-formed) but fails Word's strict schema check.
+    # "YYYY-MM-DDThh:mm:ssZ" form. A bare "YYYY-MM-DD" passes the XML
+    # parser (XML well-formed) but fails Word's strict schema check.
     it "emits dcterms:created in full W3CDTF format with time component" do
       created = core_props_xml.at_xpath("//dcterms:created",
         "dcterms" => "http://purl.org/dc/terms/")
@@ -346,7 +344,7 @@ RSpec.describe "Rice DOCX structural invariants" do
     end
 
     it "renders exactly 7 RefNorm paragraphs (one per bibitem)" do
-      doc = Nokogiri::XML(part("word/document.xml"))
+      doc = moxml_tree(part("word/document.xml"))
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
       count = doc.xpath("//w:p[w:pPr/w:pStyle/@w:val='RefNorm']", ns).size
       expect(count).to eq(7),
@@ -354,7 +352,7 @@ RSpec.describe "Rice DOCX structural invariants" do
     end
 
     it "does not emit BiblioDescription paragraphs from <note>/<abstract>" do
-      doc = Nokogiri::XML(part("word/document.xml"))
+      doc = moxml_tree(part("word/document.xml"))
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
       biblio_desc = doc.xpath("//w:p[w:pPr/w:pStyle/@w:val='BiblioDescription']", ns)
       expect(biblio_desc).to be_empty,
@@ -362,7 +360,7 @@ RSpec.describe "Rice DOCX structural invariants" do
     end
 
     it "does not split RefNorm entries with stray <w:br/>" do
-      doc = Nokogiri::XML(part("word/document.xml"))
+      doc = moxml_tree(part("word/document.xml"))
       ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
       doc.xpath("//w:p[w:pPr/w:pStyle/@w:val='RefNorm']", ns).each_with_index do |p, i|
         brs = p.xpath(".//w:br", ns).size

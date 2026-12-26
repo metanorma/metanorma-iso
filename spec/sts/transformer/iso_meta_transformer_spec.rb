@@ -35,7 +35,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::IsoMetaTransformer do
 
   def meta_for(inner)
     context, bibdata = bibdata_of(inner)
-    Nokogiri::XML(described_class.new(context).transform(bibdata).to_xml)
+    moxml_tree(described_class.new(context).transform(bibdata).to_xml)
   end
 
   it "returns a MetadataStd, empty when there is no bibdata" do
@@ -43,7 +43,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::IsoMetaTransformer do
     result = described_class.new(context).transform(nil)
 
     expect(result).to be_a(Sts::NisoSts::MetadataStd)
-    expect(Nokogiri::XML(result.to_xml).root.element_children).to be_empty
+    expect(moxml_tree(result.to_xml).root.element_children).to be_empty
   end
 
   describe "title-wrap" do

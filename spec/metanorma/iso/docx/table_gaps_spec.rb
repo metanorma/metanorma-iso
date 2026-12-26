@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # Three table shapes that used to lose content: a table nested in a cell, a
 # footnote in the table name, and a dl with a footnote inside a cell.
@@ -22,7 +21,7 @@ RSpec.describe "table content gaps" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "o.docx")
       adapter.convert(xml, path)
-      Nokogiri::XML(Zip::File.open(path) { |z| z.read("word/document.xml") })
+      moxml_tree(Zip::File.open(path) { |z| z.read("word/document.xml") })
     end
   end
 

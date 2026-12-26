@@ -13,7 +13,7 @@ RSpec.describe "DOCX ToC hyperlinks and annex variant-title-toc",
     Dir.mktmpdir("toc-links-") do |dir|
       output = File.join(dir, "output.docx")
       Metanorma::Iso::Processor.new.output(nil, fixture, output, :docx)
-      Zip::File.open(output) { |zip| Nokogiri::XML(zip.read("word/document.xml")) }
+      Zip::File.open(output) { |zip| moxml_tree(zip.read("word/document.xml")) }
     end
   end
   let(:entries) do

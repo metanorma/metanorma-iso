@@ -3,7 +3,7 @@
 require "bundler/setup"
 require "fileutils"
 require "tmpdir"
-require "nokogiri"
+require_relative "../../../support/moxml_trees"
 require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
@@ -36,7 +36,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
 
   it "renders the boilerplate immediately after the default ISO cover" do
     html = render_with(described_class)
-    expect(Nokogiri::HTML(html)
+    expect(moxml_html(html)
       .at_css(".title-section + .cover-separator + .prefatory-section")&.text)
       .to include("Sample copyright notice.")
   end
@@ -103,7 +103,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     it "renders boilerplate from a flavor's own document root" do
       document = flavor_root_class.from_xml(xml)
       html = flavor_renderer.new.generate_full_document(document)
-      expect(Nokogiri::HTML(html).at_css(".flavor-cover + .prefatory-section")&.text)
+      expect(moxml_html(html).at_css(".flavor-cover + .prefatory-section")&.text)
         .to include("Sample copyright notice.")
     end
   end

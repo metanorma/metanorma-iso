@@ -27,7 +27,7 @@ RSpec.describe "DOCX localized contents and heading footnotes" do # rubocop:disa
       build_adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
         %w[document footnotes].to_h do |name|
-          [name, Nokogiri::XML(zip.read("word/#{name}.xml"))]
+          [name, moxml_tree(zip.read("word/#{name}.xml"))]
         end
       end
     end

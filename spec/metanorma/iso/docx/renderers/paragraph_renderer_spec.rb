@@ -200,7 +200,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::ParagraphRenderer do
       convert_and_extract(adapter, xml) do |pkg|
         ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
                "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
-        doc = Nokogiri::XML(pkg.document.to_xml)
+        doc = moxml_tree(pkg.document.to_xml)
         texts = doc.xpath("//w:p", ns).map { |p| p.xpath(".//m:t | .//w:t", ns).map(&:text).join }
       end
       texts

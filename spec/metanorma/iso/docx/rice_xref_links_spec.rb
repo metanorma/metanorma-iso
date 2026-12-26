@@ -16,14 +16,14 @@ RSpec.describe "Rice DOCX cross-reference hyperlinks" do
       path = File.join(dir, "rice.docx")
       build_adapter.convert(File.read("spec/examples/rice.presentation.xml"), path)
       Zip::File.open(path) do |zip|
-        %w[word/document.xml word/footnotes.xml].to_h { |n| [n, Nokogiri::XML(zip.read(n))] }
+        %w[word/document.xml word/footnotes.xml].to_h { |n| [n, moxml_tree(zip.read(n))] }
       end
     end
   end
   let(:document) { parts["word/document.xml"] }
 
   let(:source_targets) do
-    Nokogiri::XML(File.read("spec/examples/rice.presentation.xml")).tap(&:remove_namespaces!)
+    moxml_tree(File.read("spec/examples/rice.presentation.xml")).tap(&:remove_namespaces!)
       .xpath("//fmt-xref|//fmt-eref").filter_map { |e| e["target"] }
       .grep_v(%r{\A(https?:|mailto:)}).tally
   end

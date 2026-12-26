@@ -83,7 +83,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::DefinitionListRenderer do
       extract_docx(path) do |doc, namespaces|
         references = doc.xpath("//w:tbl//w:footnoteReference/@w:id", namespaces)
         notes = Zip::File.open(path) { |zip| zip.find_entry("word/footnotes.xml")&.get_input_stream&.read }
-        footnotes = Nokogiri::XML(notes).xpath("//w:footnote", namespaces)
+        footnotes = moxml_tree(notes).xpath("//w:footnote", namespaces)
         references.map do |id|
           body = footnotes.find { |footnote| footnote["w:id"] == id.value }
           body&.xpath(".//w:t", namespaces)&.text
@@ -157,8 +157,13 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::DefinitionListRenderer do
         raw = Zip::File.open(path) do |zip|
           zip.find_entry("word/document.xml").get_input_stream.read
         end
-        doc = Nokogiri::XML(raw)
-        ns = doc.collect_namespaces.transform_keys { |k| k.sub("xmlns:", "") }
+        doc = moxml_tree(raw)
+        ns = {}
+        doc.root.traverse do |node|
+          next unless node.element?
+
+          node.declared_namespaces.each { |prefix, uri| ns[prefix] = uri if prefix }
+        end
         term = doc.at_xpath("//w:p[following-sibling::w:p[1][contains(., 'wind speed')]]", ns)
         symbols = term.xpath(".//m:t | .//w:t", ns).map(&:text).join
 
@@ -170,8 +175,8 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::DefinitionListRenderer do
   # Definition-list terms that are plain text carrying XML-hostile
   # characters must survive into the DOCX output. The isodoc Word
   # (MHTML) path dropped such terms: WordFunction::Body#dt_parse
-  # appended dterm.text via Nokogiri Builder#<<, which parses its
-  # argument as markup, so a bare "&" or "<" made the insertion invalid
+  # appended dterm.text via a builder append that parsed its argument
+  # as markup, so a bare "&" or "<" made the insertion invalid
   # and the term cell came out empty (isodoc#898, fixed in isodoc#900
   # by appending as text instead of markup). The uniword path appends
   # text through the typed model (ParagraphBuilder#<<, escaped at
@@ -219,7 +224,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::DefinitionListRenderer do
 
         # A raw & or < in the stream would make the package unreadable:
         # strict-parse before any content assertions.
-        doc = Nokogiri::XML(raw) { |c| c.strict }
+        doc = moxml_tree(raw, strict: true)
         w = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
         serialized = doc.xpath("//w:t", w).map(&:text)
 

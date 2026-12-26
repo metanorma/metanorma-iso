@@ -35,8 +35,9 @@ RSpec.describe "Era C DOCX end-to-end", :slow do
   end
   let(:unpacked) { Metanorma::Iso::Docx::DocxUnpacker.unpack(output_path) }
   # The lutaml-model XML adapter in effect around the conversion. The
-  # docx spec_helper pins nokogiri; an example tagged +xml_adapter:+
-  # overrides it to run the conversion the way production does.
+  # docx spec_helper pins the adapter (leptris); an example tagged
+  # +xml_adapter:+ overrides it to run the conversion the way production
+  # does.
   before do |example|
     skip "Presentation XML fixture missing (#{fixture_path})" unless File.exist?(fixture_path)
     ambient = example.metadata.fetch(:xml_adapter, SPEC_XML_ADAPTER)
@@ -90,7 +91,7 @@ RSpec.describe "Era C DOCX end-to-end", :slow do
 
       style_id = style["w:styleId"] || style["styleId"]
       num_id = style.at_xpath(".//w:numPr/w:numId/@w:val", w_ns)
-      expect(num_id&.to_s).to eq("4"),
+      expect(num_id&.value).to eq("4"),
         "Heading1 style should reference numId=4, found: #{num_id}"
     end
 
@@ -100,7 +101,7 @@ RSpec.describe "Era C DOCX end-to-end", :slow do
       skip "No ANNEX style in styles.xml" unless style
 
       num_id = style.at_xpath(".//w:numPr/w:numId/@w:val", w_ns)
-      expect(num_id&.to_s).to eq("7"),
+      expect(num_id&.value).to eq("7"),
         "ANNEX style should reference numId=7, found: #{num_id}"
     end
 
@@ -197,7 +198,7 @@ RSpec.describe "Era C DOCX end-to-end", :slow do
         next unless paragraph
 
         style = paragraph.at_xpath("w:pPr/w:pStyle/@w:val", w_ns)
-        expect(style&.to_s).to match(/\ADimension(50|75|100)\z/),
+        expect(style&.value).to match(/\ADimension(50|75|100)\z/),
           "Image paragraph should use Dimension*, found: #{style}"
       end
     end

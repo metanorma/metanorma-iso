@@ -36,7 +36,7 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do # rubocop:disable RSpec/S
 
     it "preserves effective centered alignment through the template style chains" do
       with_generated_header_footer_package(:dis) do |zip|
-        styles = Nokogiri::XML(zip.read("word/styles.xml"))
+        styles = moxml_tree(zip.read("word/styles.xml"))
         ids = %w[HeaderCentered FooterCentered FooterPageNumber FooterPageRomanNumber]
         expect(ids.map { |id| effective_part_alignment(styles, id) }).to eq(["center"] * 4)
       end

@@ -32,7 +32,7 @@ RSpec.describe Metanorma::Iso::Docx::CustomXmlItems, :aggregate_failures do # ru
   after { FileUtils.remove_entry(output_dir) }
 
   def part(zip, name)
-    Nokogiri::XML(zip.read(name), nil, nil, &:strict)
+    moxml_tree(zip.read(name), strict: true)
   end
 
   it "exports the OSD app and core properties" do
@@ -64,7 +64,8 @@ RSpec.describe Metanorma::Iso::Docx::CustomXmlItems, :aggregate_failures do # ru
       "Sources" => "http://schemas.openxmlformats.org/officeDocument/2006/bibliography",
     }
     expect(roots.map { |root| [root.name, root.namespace.href] }).to eq(expected_namespaces.to_a)
-    expect(roots.map { |root| root.namespaces["xmlns:t"] }.uniq).to eq(["http://www.typefi.com"])
+    expect(roots.map { |root| root.namespaces.map(&:href) })
+      .to all(include("http://www.typefi.com"))
     expect(roots[0].at_xpath("./documentManagement/t:_Flow_SignoffStatus",
                              "t" => "http://www.typefi.com")).not_to be_nil
     expect(roots[1].element_children.map(&:name)).to eq(%w[Display Edit New])

@@ -3,7 +3,6 @@
 require_relative "spec_helper"
 require "tmpdir"
 require "zip"
-require "nokogiri"
 
 # A NOTE attached to a list is a direct child of <ul>/<ol>/<dl> in the
 # source XML — a sibling of the items, not a child of the last item. The
@@ -143,7 +142,7 @@ RSpec.describe "list-attached note with an inline footnote" do
 
   def docx_entry_xml(path, entry_name)
     Zip::File.open(path) do |zip|
-      Nokogiri::XML(zip.find_entry(entry_name).get_input_stream.read)
+      moxml_tree(zip.find_entry(entry_name).get_input_stream.read)
     end
   end
 end

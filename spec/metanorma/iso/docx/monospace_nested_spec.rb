@@ -27,7 +27,7 @@ RSpec.describe Metanorma::Iso::Docx::InlineRenderers::MonospaceRenderer do # rub
 
   # [[text, rStyle], ...] for every run, in document order.
   def runs_of(xml)
-    Nokogiri::XML(xml).remove_namespaces!.xpath("//r").map do |r|
+    moxml_tree(xml).remove_namespaces!.xpath("//r").map do |r|
       [r.xpath(".//t").map(&:text).join, r.at_xpath("./rPr/rStyle/@val")&.value]
     end
   end

@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # A link inside a footnote lives in word/footnotes.xml, so its r:id must
 # resolve in word/_rels/footnotes.xml.rels, not in the document's rels.
@@ -28,7 +27,7 @@ RSpec.describe "links inside footnotes" do
       Zip::File.open(path) do |z|
         %w[word/document.xml word/footnotes.xml word/_rels/document.xml.rels
            word/_rels/footnotes.xml.rels].to_h do |n|
-          [n, z.find_entry(n) && Nokogiri::XML(z.read(n))]
+          [n, z.find_entry(n) && moxml_tree(z.read(n))]
         end
       end
     end

@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # <td rowspan="n"> must become OOXML vertical merges: w:vMerge w:val="restart"
 # on the spanning cell and an empty w:tc with a bare w:vMerge (same
@@ -34,7 +33,7 @@ RSpec.describe "table rowspan rendering" do
       path = File.join(dir, "o.docx")
       adapter.convert(xml, path)
       doc = Zip::File.open(path) { |z| z.read("word/document.xml") }
-      tbl = Nokogiri::XML(doc).at_xpath("//w:tbl", ns)
+      tbl = moxml_tree(doc).at_xpath("//w:tbl", ns)
       out = tbl.xpath("w:tr", ns).map do |tr|
         tr.xpath("w:tc", ns).map do |tc|
           vm = tc.at_xpath("w:tcPr/w:vMerge", ns)

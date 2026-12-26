@@ -21,7 +21,7 @@ RSpec.describe "DOCX hyperlinks for concepts and bookmarks for paragraphs" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "out.docx")
       build_adapter.convert(xml, path)
-      Zip::File.open(path) { |zip| Nokogiri::XML(zip.read("word/document.xml")) }
+      Zip::File.open(path) { |zip| moxml_tree(zip.read("word/document.xml")) }
     end
   end
 

@@ -13,7 +13,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FigureTransformer do
     XML
     context = Metanorma::Iso::Sts::Transformer::Context.new(source)
     transformer = described_class.new(context)
-    source.sections.first.figures.map { |f| Nokogiri::XML(transformer.transform(f).to_xml).root }
+    source.sections.first.figures.map { |f| moxml_tree(transformer.transform(f).to_xml).root }
   end
 
   it "emits <fig> with a renumbered fig_N id, caption title and graphic" do

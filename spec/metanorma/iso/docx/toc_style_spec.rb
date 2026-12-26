@@ -28,12 +28,12 @@ RSpec.describe "TOC styles in the DIS template" do
   end
   let(:styles_xml) do
     Zip::File.open(template_path) do |zip|
-      Nokogiri::XML(zip.find_entry("word/styles.xml").get_input_stream.read)
+      moxml_tree(zip.find_entry("word/styles.xml").get_input_stream.read)
     end
   end
   let(:document_xml) do
     Zip::File.open(template_path) do |zip|
-      Nokogiri::XML(zip.find_entry("word/document.xml").get_input_stream.read)
+      moxml_tree(zip.find_entry("word/document.xml").get_input_stream.read)
     end
   end
   let(:w_ns) { { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" } }
@@ -99,7 +99,7 @@ RSpec.describe "TOC styles in the DIS template" do
         output = File.join(dir, "output.docx")
         Metanorma::Iso::Docx::Adapter.new(template: :simple).convert(fixture, output)
         generated_styles = Zip::File.open(output) do |zip|
-          Nokogiri::XML(zip.find_entry("word/styles.xml").get_input_stream.read)
+          moxml_tree(zip.find_entry("word/styles.xml").get_input_stream.read)
         end
         simple_styles = Metanorma::Iso::Docx::StyleLibrary.load_default(template: :simple)
         %w[TOC1 TOC2 TOC3].to_h do |style_id|

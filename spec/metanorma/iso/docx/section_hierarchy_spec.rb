@@ -34,7 +34,7 @@ RSpec.describe "DOCX section heading hierarchy" do # rubocop:disable RSpec/Descr
     Dir.mktmpdir do |dir|
       path = File.join(dir, "hierarchy.docx")
       build_adapter.convert(xml, path)
-      Zip::File.open(path) { |zip| Nokogiri::XML(zip.read("word/document.xml")) }
+      Zip::File.open(path) { |zip| moxml_tree(zip.read("word/document.xml")) }
     end
   end
   let(:headings) do

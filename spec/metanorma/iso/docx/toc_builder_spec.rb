@@ -147,7 +147,7 @@ RSpec.describe Metanorma::Iso::Docx::TocBuilder do
         Zip::File.open(path) do |zip|
           xpath = "//w:updateFields"
           ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
-          settings = Nokogiri::XML(zip.find_entry("word/settings.xml").get_input_stream.read)
+          settings = moxml_tree(zip.find_entry("word/settings.xml").get_input_stream.read)
           expect(settings.at_xpath(xpath, ns)).to be_nil
         end
       end

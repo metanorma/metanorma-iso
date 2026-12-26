@@ -21,7 +21,7 @@ RSpec.describe "DOCX annex ToC source with an inline link" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "out.docx")
       build_adapter.convert(xml, path)
-      Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+      Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
     end
   end
 
@@ -49,7 +49,7 @@ RSpec.describe "DOCX annex ToC source with an inline link" do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "out.docx")
         build_adapter.convert(xml, path)
-        Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+        Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
       end
     end
 
@@ -91,7 +91,7 @@ RSpec.describe "DOCX annex ToC source with an inline link" do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "out.docx")
         build_adapter.convert(xml, path)
-        Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+        Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
       end
     end
     let(:math_ns) { ns.merge("m" => "http://schemas.openxmlformats.org/officeDocument/2006/math") }

@@ -27,7 +27,7 @@ RSpec.describe "rich content inside tt" do
       Zip::File.open(path) do |z|
         %w[word/document.xml word/footnotes.xml
            word/_rels/document.xml.rels].to_h do |n|
-          [n, z.find_entry(n) && Nokogiri::XML(z.read(n))]
+          [n, z.find_entry(n) && moxml_tree(z.read(n))]
         end
       end
     end

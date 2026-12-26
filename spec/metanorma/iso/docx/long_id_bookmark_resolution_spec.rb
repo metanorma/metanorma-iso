@@ -30,7 +30,7 @@ RSpec.describe "DOCX bookmarks and xrefs for ids over the bookmark limit" do
     Dir.mktmpdir do |dir|
       path = File.join(dir, "out.docx")
       build_adapter.convert(xml, path)
-      Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+      Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
     end
   end
   let(:bookmark_names) { document.xpath("//w:bookmarkStart/@w:name", ns).map(&:value) }
@@ -70,7 +70,7 @@ RSpec.describe "DOCX bookmarks and xrefs for ids over the bookmark limit" do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "out.docx")
         build_adapter.convert(xml, path)
-        Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+        Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
       end
     end
 
@@ -108,7 +108,7 @@ RSpec.describe "DOCX bookmarks and xrefs for ids over the bookmark limit" do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "out.docx")
         build_adapter.convert(xml, path)
-        Zip::File.open(path) { |z| Nokogiri::XML(z.read("word/document.xml")) }
+        Zip::File.open(path) { |z| moxml_tree(z.read("word/document.xml")) }
       end
     end
 

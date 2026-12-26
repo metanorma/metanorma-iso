@@ -724,7 +724,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
     def extract_docx(path)
       require "zip"
       Zip::File.open(path) do |zip|
-        doc = Nokogiri::XML(zip.find_entry("word/document.xml").get_input_stream.read)
+        doc = moxml_tree(zip.find_entry("word/document.xml").get_input_stream.read)
         ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
         yield doc, ns
       end
@@ -840,7 +840,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
     def extract_docx(path)
       require "zip"
       Zip::File.open(path) do |zip|
-        doc = Nokogiri::XML(zip.find_entry("word/document.xml").get_input_stream.read)
+        doc = moxml_tree(zip.find_entry("word/document.xml").get_input_stream.read)
         ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
         yield doc, ns
       end
@@ -1060,11 +1060,11 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
         adapter.convert(xml, path)
         Zip::File.open(path) do |zip|
           rels_xml = zip.find_entry("word/_rels/document.xml.rels").get_input_stream.read
-          rels = Nokogiri::XML(rels_xml)
+          rels = moxml_tree(rels_xml)
           rels_ns = { "r" => "http://schemas.openxmlformats.org/package/2006/relationships" }
 
           doc_xml = zip.find_entry("word/document.xml").get_input_stream.read
-          doc = Nokogiri::XML(doc_xml)
+          doc = moxml_tree(doc_xml)
           w_ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
 
           ref_ids = doc.xpath("//w:headerReference/@r:id | //w:footerReference/@r:id",
@@ -1144,7 +1144,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
       aggregate_failures do
         expect_dis_cover(path)
         Zip::File.open(path) do |zip|
-          settings = Nokogiri::XML(zip.read("word/settings.xml"))
+          settings = moxml_tree(zip.read("word/settings.xml"))
           variables = settings.xpath("//w:docVar[starts-with(@w:name, 'TPS_Field_ISO ')]")
           expect(variables).to be_empty
         end

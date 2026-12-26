@@ -17,7 +17,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FrontTransformer do
     XML
     context = Metanorma::Iso::Sts::Transformer::Context.new(source)
     transformer = described_class.new(context)
-    [transformer, source, Nokogiri::XML(transformer.transform(source).to_xml)]
+    [transformer, source, moxml_tree(transformer.transform(source).to_xml)]
   end
 
   let(:preface) do

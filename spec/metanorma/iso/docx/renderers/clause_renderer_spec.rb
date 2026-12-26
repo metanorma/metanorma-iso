@@ -40,7 +40,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::ClauseRenderer do
     # By namespace: an o_math serializes with a default namespace, no m: prefix.
     def math_tokens(para)
       ns = { "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
-      para.o_maths.map { |m| Nokogiri::XML(m.to_xml).xpath("//m:t", ns).map(&:text) }
+      para.o_maths.map { |m| moxml_tree(m.to_xml).xpath("//m:t", ns).map(&:text) }
     end
 
     def heading

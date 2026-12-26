@@ -2,7 +2,6 @@
 
 require_relative "../spec_helper"
 require "zip"
-require "nokogiri"
 
 RSpec.describe Metanorma::Iso::Docx::Renderers::BibliographyRenderer do
   let(:adapter) { build_adapter }
@@ -177,7 +176,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::BibliographyRenderer do
       path = File.join(dir, "output.docx")
       adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
-        doc = Nokogiri::XML(zip.find_entry("word/document.xml").get_input_stream.read)
+        doc = moxml_tree(zip.find_entry("word/document.xml").get_input_stream.read)
         ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
         names = doc.xpath("//w:bookmarkStart/@w:name", ns).map(&:value)
         expect(names).to include("myref1"),
@@ -257,7 +256,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::BibliographyRenderer do
         path = File.join(dir, "output.docx")
         adapter.convert(fn_xml, path)
         Zip::File.open(path) do |zip|
-          fn = Nokogiri::XML(
+          fn = moxml_tree(
             zip.find_entry("word/footnotes.xml").get_input_stream.read,
           )
           ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }

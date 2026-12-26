@@ -203,7 +203,7 @@ RSpec.describe Metanorma::Iso::Docx::SourcecodeRenderer, "#render" do
         build_adapter.convert(xml, path)
         Zip::File.open(path) do |zip|
           return %w[word/document.xml word/footnotes.xml]
-              .map { |name| Nokogiri::XML(zip.read(name)) }
+              .map { |name| moxml_tree(zip.read(name)) }
         end
       end
     end

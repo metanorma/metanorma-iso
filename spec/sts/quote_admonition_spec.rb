@@ -10,7 +10,7 @@ require_relative "spec_helper"
 # the whole STS output. These specs lock the current-API reads: each
 # block renders what it carries and skips what it does not declare.
 RSpec.describe "quote and admonition blocks" do
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   context "when a quote carries paragraphs" do
     let(:xml) do

@@ -20,7 +20,7 @@ RSpec.describe Metanorma::Iso::Sts do
       ),
     )
   end
-  let(:doc) { Nokogiri::XML(sts).tap(&:remove_namespaces!) }
+  let(:doc) { moxml_tree(sts).tap(&:remove_namespaces!) }
   let(:xref) { doc.at_xpath("//definition//xref") }
 
   def tally_entry

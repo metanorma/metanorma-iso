@@ -35,7 +35,7 @@ RSpec.describe "ISO front matter (std-meta)" do
     XML
   end
 
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
   let(:std_meta) { doc.at_xpath("//front/std-meta") }
 
   it "emits <std-meta> (not <iso-meta>)" do

@@ -3,7 +3,6 @@
 require_relative "../spec_helper"
 require "tmpdir"
 require "zip"
-require "nokogiri"
 require_relative "../../../../support/docx_footnote_helpers"
 
 RSpec.describe Metanorma::Iso::Docx::InlineRenderers::FootnoteRenderer do
@@ -81,7 +80,7 @@ RSpec.describe Metanorma::Iso::Docx::InlineRenderers::FootnoteRenderer do
         '<stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math><asciimath>x</asciimath></stem> here.</p></fn>',
       )
       renderer.render(element, para)
-      xml = Nokogiri::XML(doc.model.footnotes.to_xml)
+      xml = moxml_tree(doc.model.footnotes.to_xml)
 
       expect(xml.xpath("//*[local-name()='t']").map(&:text))
         .to eq([" ", "Value ", "italic", " and ", "bold", " ", "x", " here."])
@@ -130,7 +129,7 @@ RSpec.describe Metanorma::Iso::Docx::InlineRenderers::FootnoteRenderer do
 
       bodies = footnote_bodies.join(" ")
       expect(bodies).to include("The time")
-      xml = Nokogiri::XML(doc.model.footnotes.to_xml)
+      xml = moxml_tree(doc.model.footnotes.to_xml)
       expect(xml.xpath("//*[local-name()='oMath']").size).to eq(1)
       expect(xml.xpath("//*[local-name()='t']").map(&:text).join).to include("t90")
       expect(bodies).to include("18,2 min")

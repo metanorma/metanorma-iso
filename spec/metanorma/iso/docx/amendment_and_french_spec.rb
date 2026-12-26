@@ -9,7 +9,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter, "#convert" do # rubocop:disable RS
       path = File.join(dir, "rice.docx")
       build_adapter(template: template, language: language).convert(input, path)
       Zip::File.open(path) do |zip|
-        parts.map { |part| Nokogiri::XML(zip.read(part)).remove_namespaces! }
+        parts.map { |part| moxml_tree(zip.read(part)).remove_namespaces! }
       end
     end
   end

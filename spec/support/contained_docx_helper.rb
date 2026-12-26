@@ -10,7 +10,7 @@ module ContainedDocxHelper
       path = File.join(dir, "contained.docx")
       build_adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
-        Nokogiri::XML(zip.read("word/document.xml"))
+        moxml_tree(zip.read("word/document.xml"))
           .at_xpath("//w:tbl[not(ancestor::w:tbl)]", contained_ns)
       end
     end

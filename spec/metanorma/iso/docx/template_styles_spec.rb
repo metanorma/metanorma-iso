@@ -2,7 +2,6 @@
 
 require_relative "../../../spec_helper"
 require "zip"
-require "nokogiri"
 
 # Style checks on the DOCX templates the Uniword adapter renders into.
 # Kept from the legacy Word spec (word_definition_spacing_spec.rb), whose
@@ -12,7 +11,7 @@ RSpec.describe "DOCX template styles" do # rubocop:disable RSpec/DescribeClass
 
   def styles(template)
     Zip::File.open(Metanorma::Iso::DocxTemplates.template_path(template)) do |zip|
-      Nokogiri::XML(zip.find_entry("word/styles.xml").get_input_stream.read)
+      moxml_tree(zip.find_entry("word/styles.xml").get_input_stream.read)
     end
   end
 

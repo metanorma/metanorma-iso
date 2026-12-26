@@ -136,7 +136,7 @@ RSpec.describe Metanorma::Iso::Docx::InlineRenderer do
         )
         para = build_para
         renderer.render(node, para)
-        xml = Nokogiri::XML(para.model.to_xml)
+        xml = moxml_tree(para.model.to_xml)
         expect(xml.xpath("//*[local-name()='t']").map(&:text))
           .to eq(["before ", "clause", " between ", "x", " then ", "web", " after"])
         expect(xml.xpath("//*[local-name()='hyperlink']").size).to eq(2)

@@ -12,7 +12,7 @@ RSpec.describe "DOCX DIS table of contents", type: :feature do
     Dir.mktmpdir("toc-entries-") do |dir|
       output = File.join(dir, "output.docx")
       Metanorma::Iso::Processor.new.output(nil, fixture, output, :docx)
-      Zip::File.open(output) { |zip| Nokogiri::XML(zip.read("word/document.xml")) }
+      Zip::File.open(output) { |zip| moxml_tree(zip.read("word/document.xml")) }
     end
   end
 
@@ -51,8 +51,8 @@ RSpec.describe "DOCX DIS table of contents", type: :feature do
     field = entry&.at_xpath("w:hyperlink/w:r/w:instrText[contains(., 'PAGEREF')]", ns)
     target = field&.text.to_s.split[1]
     heading = document.at_xpath(
-      "//w:p[w:pPr/w:pStyle[@w:val='BiblioTitle']][w:bookmarkStart[@w:name=$name]]",
-      ns, name: target.to_s
+      "//w:p[w:pPr/w:pStyle[@w:val='BiblioTitle']][w:bookmarkStart[@w:name='#{target}']]",
+      ns
     )
     expect(heading&.xpath(".//w:t", ns)&.text.to_s.strip).to eq("Bibliography")
   end
@@ -79,7 +79,7 @@ RSpec.describe "DOCX DIS table of contents", type: :feature do
     expect(target).not_to be_nil, label
     expect(field.parent.xpath("preceding-sibling::w:r/w:tab", ns).size).to eq(1), label
     expect_field_structure(field.parent)
-    bookmark = document.at_xpath("//w:bookmarkStart[@w:name=$name]", ns, name: target.to_s)
+    bookmark = document.at_xpath("//w:bookmarkStart[@w:name='#{target}']", ns)
     expect(bookmark).not_to be_nil, "#{label}: missing heading bookmark #{target}"
     return unless bookmark
 

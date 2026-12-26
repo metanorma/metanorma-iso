@@ -3,7 +3,6 @@
 require_relative "spec_helper"
 require "tmpdir"
 require "zip"
-require "nokogiri"
 
 RSpec.describe "DOCX integration", type: :integration do
   let(:adapter) { build_adapter }
@@ -23,7 +22,7 @@ RSpec.describe "DOCX integration", type: :integration do
       entry = zip.find_entry(entry_name)
       return nil unless entry
 
-      Nokogiri::XML(entry.get_input_stream.read)
+      moxml_tree(entry.get_input_stream.read)
     end
   end
 
@@ -377,7 +376,7 @@ RSpec.describe "DOCX integration", type: :integration do
         footer_entry = zip.entries.find { |e| e.name.match?(%r{word/footer\d+\.xml}) }
         expect(footer_entry).not_to be_nil
 
-        footer_doc = Nokogiri::XML(footer_entry.get_input_stream.read)
+        footer_doc = moxml_tree(footer_entry.get_input_stream.read)
         fld_char = footer_doc.at_xpath("//w:fldChar|//w:fldSimple|//w:instrText",
                                        "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
         expect(fld_char).not_to be_nil
@@ -419,7 +418,7 @@ RSpec.describe "DOCX integration", type: :integration do
       INNER
 
       doc = extract_docx_xml(path, "word/document.xml")
-      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:to_s)
+      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:value)
       expect(num_ids.length).to be >= 2
       expect(num_ids.uniq).to include("3")
     end
@@ -438,7 +437,7 @@ RSpec.describe "DOCX integration", type: :integration do
       INNER
 
       doc = extract_docx_xml(path, "word/document.xml")
-      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:to_s)
+      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:value)
       expect(num_ids.uniq).to include("1")
     end
 
@@ -456,7 +455,7 @@ RSpec.describe "DOCX integration", type: :integration do
       INNER
 
       doc = extract_docx_xml(path, "word/document.xml")
-      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:to_s)
+      num_ids = doc.xpath("//w:numPr/w:numId/@w:val", ns).map(&:value)
       expect(num_ids.uniq).to include("1")
     end
 
@@ -779,7 +778,7 @@ RSpec.describe "DOCX integration", type: :integration do
 
       Zip::File.open(path) do |zip|
         footnotes_xml = zip.find_entry("word/footnotes.xml").get_input_stream.read
-        doc = Nokogiri::XML(footnotes_xml)
+        doc = moxml_tree(footnotes_xml)
         footnote_body = doc.at_xpath("//w:footnote[w:p/w:pPr/w:pStyle[@w:val='FootnoteText']]", ns)
         expect(footnote_body).not_to be_nil,
           "footnote body paragraph should use FootnoteText style"

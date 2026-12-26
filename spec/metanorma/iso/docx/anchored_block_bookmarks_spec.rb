@@ -34,7 +34,7 @@ RSpec.describe "DOCX bookmarks for note, list, dl, quote and term blocks" do
       path = File.join(dir, "out.docx")
       build_adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
-        Nokogiri::XML(zip.read("word/document.xml"))
+        moxml_tree(zip.read("word/document.xml"))
           .xpath("//w:bookmarkStart/@w:name", ns).map(&:value)
       end
     end

@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "zip"
-require "nokogiri"
 
 # Template metrics: the template.docx style definitions mirror the
 # iso.international-standard.xsl (PDF) layout contract, so DOCX line
@@ -21,7 +20,7 @@ RSpec.describe "template.docx XSL-aligned metrics" do
   end
   let(:styles_xml) do
     Zip::File.open(template_path) do |z|
-      Nokogiri::XML(z.find_entry("word/styles.xml").get_input_stream.read)
+      moxml_tree(z.find_entry("word/styles.xml").get_input_stream.read)
     end
   end
   let(:w_ns) { { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" } }

@@ -2,13 +2,15 @@
 
 require "bundler/setup"
 require "lutaml/model"
-require "nokogiri"
 
 require "pathname"
 
 REPO_ROOT = Pathname.new(File.expand_path("../..", __dir__))
 FIXTURES_ROOT = REPO_ROOT.join("spec", "fixtures").freeze
 
+# Loaded standalone (without the top-level spec/spec_helper.rb), so the
+# shared Moxml parse helpers come in directly.
+require_relative "../support/moxml_trees"
 require "sts"
 require "metanorma/document"
 require "metanorma/iso/document"

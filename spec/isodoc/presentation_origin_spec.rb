@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "nokogiri"
 
 RSpec.describe IsoDoc::Iso::PresentationXMLConvert do
   subject(:conv) { described_class.new({ semanticxmlinsert: "false" }) }
 
   let(:docxml) do
-    Nokogiri::XML(<<~XML)
+    moxml_tree(<<~XML)
       <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="presentation">
         <preface>
           <p id="target">first</p>

@@ -25,7 +25,7 @@ RSpec.describe "link-only footnote content" do
       build_adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
         %w[word/document.xml word/footnotes.xml word/_rels/footnotes.xml.rels].to_h do |name|
-          [name, zip.find_entry(name) && Nokogiri::XML(zip.read(name))]
+          [name, zip.find_entry(name) && moxml_tree(zip.read(name))]
         end
       end
     end

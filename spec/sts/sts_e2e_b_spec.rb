@@ -19,15 +19,15 @@ RSpec.describe "Amendment document end-to-end STS conversion" do
   let(:source_xml) { File.read(fixtures.join("widget_amd.xml")) }
   let(:expected_xml) { File.read(fixtures.join("widget_amd.expected.sts.xml")) }
   let(:sts) { Metanorma::Iso::Sts.convert(source_xml) }
-  let(:doc) { Nokogiri::XML(sts).tap(&:remove_namespaces!) }
+  let(:doc) { moxml_tree(sts).tap(&:remove_namespaces!) }
 
   def plain(xpath)
     doc.at_xpath(xpath)&.text&.tr("\u00A0", " ")
   end
 
   it "matches the checked expected STS output" do
-    expect(Nokogiri::XML(sts, &:noblanks).canonicalize)
-      .to eq(Nokogiri::XML(expected_xml, &:noblanks).canonicalize)
+    expect(Moxml::C14n::Inclusive10.new.canonicalize(moxml_tree(sts, noblanks: true)))
+      .to eq(Moxml::C14n::Inclusive10.new.canonicalize(moxml_tree(expected_xml, noblanks: true)))
   end
 
   it "carries the amendment identifier and part number into std-meta" do

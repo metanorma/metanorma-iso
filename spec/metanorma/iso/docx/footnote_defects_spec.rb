@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # Footnote hyperlinks in MHTML output, empty link targets, and nested footnotes.
 RSpec.describe "footnote link and nesting defects" do
@@ -28,7 +27,7 @@ RSpec.describe "footnote link and nesting defects" do
       build_adapter.convert(source(body), path)
       Zip::File.open(path) do |z|
         %w[word/footnotes.xml word/_rels/footnotes.xml.rels].to_h do |n|
-          [n, z.find_entry(n) && Nokogiri::XML(z.read(n))]
+          [n, z.find_entry(n) && moxml_tree(z.read(n))]
         end
       end
     end

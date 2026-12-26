@@ -59,18 +59,6 @@ RSpec.describe Metanorma::Iso::Converter do
     Metanorma::Collection.parse("#{dir}/collection.yml")
   end
 
-  def expect_collection_output(dir)
-    expect(File).not_to exist("#{dir}/collection.doc")
-    Zip::File.open("#{dir}/collection.docx") do |zip|
-      body = Nokogiri::XML(zip.read("word/document.xml")).xpath("//w:t").map(&:text)
-      expect(body.grep(/Member/)).to eq(["Member one text.", "Member two text."])
-      expect(body).to include("Test collection", "Standard one", "Standard two")
-      expect(body).not_to include("PLACEHOLDER")
-      expect(zip.read("word/header3.xml")).to include("ISO 12345")
-      expect(Nokogiri::XML(zip.read("word/footer3.xml")).text).to include("PAGE", "© ISO")
-    end
-  end
-
   def expect_member_outputs(dir)
     %w[one two].each do |name|
       Zip::File.open("#{dir}/#{name}.docx") do |zip|
@@ -79,59 +67,19 @@ RSpec.describe Metanorma::Iso::Converter do
     end
   end
 
+  # A collection has no combined Word output: the members render on their
+  # own (core warns and skips the combined document).
   def expect_rendered_collection(dir)
     expect_member_outputs(dir)
-    # Core removed the combined Word renderer (warn_no_collection_word);
-    # older cores still call it.
-    if Metanorma::Collection::Renderer.method_defined?(:warn_no_collection_word) ||
-       defined?(Metanorma::Collection::Renderer::COLLECTION_DOC_UNAVAILABLE)
-      expect(File).to exist("#{dir}/collection.presentation.xml")
-      expect(Dir["#{dir}/collection.doc*"]).to be_empty
-    else
-      expect_collection_output(dir)
-    end
+    expect(File).to exist("#{dir}/collection.presentation.xml")
+    expect(Dir["#{dir}/collection.doc*"]).to be_empty
   end
 
-  def collection_fragments(word, dir)
-    %w[one two].map.with_index do |name, index|
-      xml = member_xml(name, 1001 + index, type: "presentation")
-      word.convert_init(xml, name, false)
-      html = word.postprocess_cleanup(word.convert1(Nokogiri::XML(xml), name, dir))
-      Nokogiri::XML(html).at_xpath("/html/body").children.to_xml
-    end.join
-  end
-
-  let(:wrapper) do
-    <<~XML
-      <metanorma xmlns="https://www.metanorma.org/ns/standoc" flavor="iso" type="presentation">
-        <bibdata type="collection">
-          <title type="title-main" language="en">Test collection</title>
-          <docidentifier type="ISO" primary="true">ISO 12345</docidentifier>
-          <language>en</language>
-        </bibdata>
-        <sections><clause id="placeholder"><p>PLACEHOLDER</p></clause></sections>
-      </metanorma>
-    XML
-  end
-
-  let(:iso_word) do
-    node = Asciidoctor.load("", backend: :iso)
-    node.converter.doc_converter(node)
-  end
-
-  it "renders :doc members and combines them when core supports collection Word output", :aggregate_failures do
+  it "renders :doc members and produces no combined collection Word file", :aggregate_failures do
     Dir.mktmpdir do |dir|
       collection_in(dir).render(format: [:doc], output_folder: "#{dir}/out",
                                 compile: { install_fonts: false })
       expect_rendered_collection("#{dir}/out")
-    end
-  end
-
-  it "combines both members with the ISO collection header through doc_converter", :aggregate_failures do
-    Dir.mktmpdir do |dir|
-      iso_word.options[:collection_doc] = collection_fragments(iso_word, dir)
-      iso_word.convert("#{dir}/collection.presentation.xml", wrapper, false)
-      expect_collection_output(dir)
     end
   end
 

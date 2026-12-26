@@ -29,8 +29,8 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::FigureRenderer do
       path = File.join(dir, "output.docx")
       adapter.convert(subfigure_xml, path)
       Zip::File.open(path) do |zip|
-        document = Nokogiri::XML(zip.read("word/document.xml"))
-        relationships = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
+        document = moxml_tree(zip.read("word/document.xml"))
+        relationships = moxml_tree(zip.read("word/_rels/document.xml.rels"))
         embeds = document.xpath(
           "//a:blip/@r:embed",
           "a" => "http://schemas.openxmlformats.org/drawingml/2006/main",
@@ -107,7 +107,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::FigureRenderer do
     xml = minimal_iso_xml("<sections><clause id=\"c1\"><title>Scope</title><figure id=\"f1\">%s</figure></clause></sections>" % name)
     convert_and_extract(adapter, xml) do |pkg|
       para = pkg.document.body.paragraphs.find { |x| para_style_value(x) == "Figuretitle" }
-      omaths = Nokogiri::XML(para.to_xml).xpath("//m:oMath", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math")
+      omaths = moxml_tree(para.to_xml).xpath("//m:oMath", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math")
       text = para.runs.map { |r| run_text(r) }.join
       expect([text, omaths.map { |m| m.xpath(".//m:t", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math").map(&:text) }])
         .to eq(["Fig ", [["80", "\u2004", "km"]]]) # thickmathspace renders as U+2004

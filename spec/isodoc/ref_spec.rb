@@ -862,7 +862,7 @@ RSpec.describe IsoDoc do
          </clause>
       </sections>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     xml = xml.at("//xmlns:sections")
@@ -889,7 +889,7 @@ RSpec.describe IsoDoc do
         </bibliography>
       </iso-standard>
     INPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     bib = xml.at("//xmlns:bibitem[@id='gost_hypsometrical2']")

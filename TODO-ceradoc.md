@@ -139,6 +139,15 @@ Rules in force:
       branch `local/iso-combined`, 0.12.49) carries both #1967 and #1948.
 
 ## Remaining
+- [ ] STS golden parity (`spec/sts/golden/*.sts.xml`, byte compare) is red
+      after the Relaton bibdata migration: the output now adds
+      `<comm-ref>`/`<secretariat>` on std-meta (new reader in 37c891b7),
+      flattens notes inside paragraphs into the text
+      (`NOTENote4.1, Note…` instead of `<notes>`), and writes the real
+      std-ident `<version>` (rice-amendment: `2023-02-01`, golden `1`).
+      Review the first and third (likely intended reader fixes → recapture),
+      fix the note flattening in the body/inline transformer, then recapture
+      with `rake sts:golden:capture`.
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
       (`Metanorma::Iso::Converter`, `base.rb`, `front*.rb`, `cleanup*.rb`,
       `section.rb`, `validate.rb`, `log.rb`, `publisher_identity.rb`) and the

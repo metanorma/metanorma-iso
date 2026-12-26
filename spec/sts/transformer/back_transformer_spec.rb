@@ -21,7 +21,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BackTransformer do
   end
 
   def doc_of(back)
-    Nokogiri::XML(back.to_xml)
+    moxml_tree(back.to_xml)
   end
 
   let(:two_annexes) do

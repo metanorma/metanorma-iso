@@ -24,8 +24,8 @@ RSpec.describe "DOCX preface page breaks", type: :feature do
   end
 
   def measure_boundaries(zip)
-    document = Nokogiri::XML(zip.read("word/document.xml"))
-    styles = Nokogiri::XML(zip.read("word/styles.xml"))
+    document = moxml_tree(zip.read("word/document.xml"))
+    styles = moxml_tree(zip.read("word/styles.xml"))
     breaks = document.xpath("//w:br[@w:type='page']", ns)
     bibliography = document.xpath("//w:p[w:pPr/w:pStyle[@w:val='BiblioTitle']]", ns)
     # Bibliography uses its template style's pageBreakBefore, not w:br.

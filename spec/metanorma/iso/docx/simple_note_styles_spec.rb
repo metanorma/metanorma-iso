@@ -23,7 +23,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter, "#convert" do
       path = File.join(dir, "output.docx")
       build_adapter(template: template).convert(minimal_iso_xml(body), path)
       Zip::File.open(path) do |zip|
-        doc = Nokogiri::XML(zip.read("word/document.xml")).remove_namespaces!
+        doc = moxml_tree(zip.read("word/document.xml")).remove_namespaces!
         doc.xpath("//p").to_h do |p|
           [p.xpath(".//t").map(&:text).join, p.at_xpath("./pPr/pStyle/@val")&.value]
         end

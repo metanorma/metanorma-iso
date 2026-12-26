@@ -6,6 +6,7 @@ require "tmpdir"
 require "base64"
 require "rake"
 require "metanorma/iso/docx/mhtml_parity"
+require_relative "../../../support/moxml_trees"
 
 RSpec.describe "Metanorma::Iso::Docx::MhtmlParity" do
   let(:parity_class) { Metanorma::Iso::Docx::MhtmlParity }
@@ -111,7 +112,7 @@ RSpec.describe "Metanorma::Iso::Docx::MhtmlParity" do
   end
 
   it "aligns a missing paragraph without cascading differences" do
-    xml = Nokogiri::XML(document)
+    xml = moxml_tree(document)
     xml.at_xpath("//w:p[w:pPr/w:pStyle[@w:val='body-id']]", parity_class::W).remove
     report = parity_class.new(submitted, docx(xml.to_xml)).report
 

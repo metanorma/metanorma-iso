@@ -5,7 +5,7 @@ require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
 require "metanorma/iso/html"
-require "nokogiri"
+require_relative "../../../support/moxml_trees"
 require "tmpdir"
 require "fileutils"
 
@@ -224,7 +224,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       context "with the #{name} theme" do
         let(:page) do
           theme = Metanorma::Html::Theme.from_theme_dir(File.join(themes_dir, name))
-          Nokogiri::HTML(Metanorma::Html::Generator.generate(document, theme: theme))
+          moxml_html(Metanorma::Html::Generator.generate(document, theme: theme))
         end
 
         it "renders the ISO logo on the cover" do

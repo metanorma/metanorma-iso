@@ -2,7 +2,6 @@
 
 require "bundler/setup"
 require "lutaml/model"
-require "nokogiri"
 require "zip"
 require "rspec"
 
@@ -12,32 +11,27 @@ require "uniword"
 
 require "metanorma/iso/docx"
 
+require_relative "../../../support/moxml_trees"
+
 RSpec.configure do |config|
   config.expect_with :rspec do |c|
     c.syntax = :expect
   end
   config.disable_monkey_patching!
 
-  # Isolate the global lutaml-model XML adapter from spec-file side
-  # effects. Plurimath's mml load writes Lutaml::Model::Config.xml_adapter_type
-  # (the process-wide adapter), so examples parsed after the first math
-  # conversion see a different engine than examples parsed before it:
-  # under :ox whitespace-only text nodes vanish from element_order
-  # ("bold" + "italic" rendered without the separating space), and under
-  # the unset/leptris state lutaml-model's map_all_content drops
-  # SourcecodeBody content entirely. Pin :nokogiri — the engine that
-  # preserves both — and restore it before every example so every spec
-  # parses under the same adapter regardless of file order.
+  # Loading Plurimath writes the process-wide lutaml-model XML adapter
+  # (Plurimath.mml_adapter -> Mml::V4::Configuration.adapter=), so
+  # examples parsed after the first math conversion would otherwise see
+  # a different engine than examples parsed before it, making results
+  # depend on file order. Pin the engine and restore it before every
+  # example so every spec parses under the same adapter.
   config.before do
     Lutaml::Model::Config.xml_adapter_type = SPEC_XML_ADAPTER
   end
 end
 
-# Parse under an adapter that populates lutaml's mixed-content metadata
-# (element_order, map_all_content). lutaml-model 0.8.x's leptris adapter
-# populates neither, which makes spec results depend on whether some
-# earlier example happened to flip the engine; nokogiri is deterministic.
-# Mirrors ModelUtils#parse_model_with_ordering in lib code.
+# Parse under the pinned adapter (see the RSpec.configure block), the
+# engine lib code parses under as well (ModelUtils#parse_model_with_ordering).
 def parse_model_with_ordering(model_class, xml)
   model_class.from_xml(xml)
 end
@@ -75,7 +69,7 @@ end
 def extract_docx(path)
   require "zip"
   Zip::File.open(path) do |zip|
-    doc = Nokogiri::XML(zip.find_entry("word/document.xml").get_input_stream.read)
+    doc = moxml_tree(zip.find_entry("word/document.xml").get_input_stream.read)
     ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
     yield doc, ns
   end

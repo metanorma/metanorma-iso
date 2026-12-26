@@ -33,7 +33,7 @@ RSpec.describe "DOCX bookmarks for tables, figures and formulas" do
       path = File.join(dir, "out.docx")
       build_adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
-        Nokogiri::XML(zip.read("word/document.xml"))
+        moxml_tree(zip.read("word/document.xml"))
       end
     end
   end

@@ -36,12 +36,12 @@ RSpec.describe "Rice DOCX end-to-end" do
       Zip::File.open(path) do |zip|
         @entries = zip.map(&:name)
         @parts = zip.entries.select { |e| e.name.end_with?(".xml", ".rels") }
-          .to_h { |e| [e.name, Nokogiri::XML(zip.read(e))] }
+          .to_h { |e| [e.name, moxml_tree(zip.read(e))] }
         @media_sizes = zip.entries.select { |e| e.name.start_with?("word/media/") }
           .to_h { |e| [e.name, e.size] }
       end
     end
-    @source = Nokogiri::XML(File.read("spec/examples/rice.presentation.xml"))
+    @source = moxml_tree(File.read("spec/examples/rice.presentation.xml"))
     @source.remove_namespaces!
   end
 

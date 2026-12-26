@@ -10,7 +10,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::TermsSectionRenderer do
       fixture = File.expand_path(
         "../../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
       )
-      source = Nokogiri::XML(File.read(fixture))
+      source = moxml_tree(File.read(fixture))
       terms = source.at_xpath("//*[local-name()='sections']/*[local-name()='terms']")
       terms.element_children.take_while { |node| node.name != "term" }
     end
@@ -21,8 +21,8 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::TermsSectionRenderer do
         path = File.join(dir, "terms.docx")
         adapter.convert(xml, path)
         Zip::File.open(path) do |zip|
-          doc = Nokogiri::XML(zip.read("word/document.xml"))
-          rels = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
+          doc = moxml_tree(zip.read("word/document.xml"))
+          rels = moxml_tree(zip.read("word/_rels/document.xml.rels"))
           paragraphs = doc.xpath("//w:body/w:p").map do |paragraph|
             paragraph.xpath(".//w:t").map(&:text).join
           end

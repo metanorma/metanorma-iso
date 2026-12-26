@@ -27,7 +27,7 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
 
   def part_lines(zip, refs)
     refs.transform_values do |target, _|
-      part = Nokogiri::XML(zip.read("word/#{target}"))
+      part = moxml_tree(zip.read("word/#{target}"))
       part.xpath("//w:t | //w:instrText").map do |node|
         node.name == "instrText" ? node.text.split.first : node.text
       end
@@ -50,10 +50,10 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
   end
 
   def expect_alternating_pages(zip)
-    settings = Nokogiri::XML(zip.read("word/settings.xml"))
+    settings = moxml_tree(zip.read("word/settings.xml"))
     flag = settings.at_xpath("//w:evenAndOddHeaders[not(@w:val) or @w:val='true' or @w:val='1' or @w:val='on']")
     expect(flag).not_to be_nil
-    sections = Nokogiri::XML(zip.read("word/document.xml")).xpath("//w:sectPr")
+    sections = moxml_tree(zip.read("word/document.xml")).xpath("//w:sectPr")
     expect(sections[1].at_xpath("w:pgNumType/@w:fmt").value).to eq("lowerRoman")
     expect(sections[2].at_xpath("w:pgNumType/@w:start").value).to eq("1")
   end
@@ -87,7 +87,7 @@ RSpec.describe "ISO DOCX running headers and footers" do # rubocop:disable RSpec
     end
 
     def cover_text(zip)
-      document = Nokogiri::XML(zip.read("word/document.xml"))
+      document = moxml_tree(zip.read("word/document.xml"))
       cover = document.xpath("//w:body/w:p").take_while { |p| !p.at_xpath("w:pPr/w:sectPr") }
       cover.map(&:text)
     end

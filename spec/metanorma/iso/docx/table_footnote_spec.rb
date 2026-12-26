@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # ISO table footnotes (<fn reference="a"> in a cell) stay inside the table:
 # a superscript letter in the cell, and one full-width Tablefootnote row at the foot
@@ -34,7 +33,7 @@ RSpec.describe "table footnote rendering" do
       path = File.join(dir, "o.docx")
       adapter.convert(xml, path)
       doc = Zip::File.open(path) { |z| z.read("word/document.xml") }
-      Nokogiri::XML(doc).at_xpath("//w:tbl", ns)
+      moxml_tree(doc).at_xpath("//w:tbl", ns)
     end
   end
 

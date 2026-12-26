@@ -86,7 +86,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::RequirementTransformer do
   end
 
   describe "provision path (sibling presentation XML)" do
-    let(:doc) { Nokogiri::XML(convert_with_presentation(semantic_xml, presentation_xml)) }
+    let(:doc) { moxml_tree(convert_with_presentation(semantic_xml, presentation_xml)) }
 
     it "maps the provision table 1:1 as the parent's table-wrap" do
       wrap = wraps(doc).first
@@ -119,7 +119,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::RequirementTransformer do
   end
 
   describe "fallback path (no presentation XML)" do
-    let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(semantic_xml)) }
+    let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(semantic_xml)) }
 
     it "synthesizes one table-wrap per requirement, nested tests after the parent" do
       ids = wraps(doc).map { |w| w["id"] }

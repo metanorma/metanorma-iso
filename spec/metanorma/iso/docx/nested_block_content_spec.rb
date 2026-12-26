@@ -99,7 +99,7 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
       XML
     end
 
-    let(:document) { Nokogiri::XML(document_xml(xml)) }
+    let(:document) { moxml_tree(document_xml(xml)) }
     let(:paragraphs) { document.xpath("//w:p") }
     let(:bookmark_texts) do
       {

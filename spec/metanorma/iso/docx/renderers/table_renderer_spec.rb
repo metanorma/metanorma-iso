@@ -264,7 +264,7 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::TableRenderer do
     xml = minimal_iso_xml("<sections><clause id=\"c1\"><title>Scope</title><table id=\"t1\">%s<tbody><tr><td>x</td></tr></tbody></table></clause></sections>" % name)
     convert_and_extract(adapter, xml) do |pkg|
       para = pkg.document.body.paragraphs.find { |x| para_style_value(x) == "Tabletitle" }
-      omaths = Nokogiri::XML(para.to_xml).xpath("//m:oMath", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math")
+      omaths = moxml_tree(para.to_xml).xpath("//m:oMath", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math")
       text = para.runs.map { |r| run_text(r) }.join
       expect([text, omaths.map { |m| m.xpath(".//m:t", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math").map(&:text) }])
         .to eq(["Tab ", [["80", "\u2004", "km"]]]) # thickmathspace renders as U+2004

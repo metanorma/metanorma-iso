@@ -2,7 +2,6 @@
 
 require "tmpdir"
 require "zip"
-require "nokogiri"
 
 module IsoDoc
   module Iso
@@ -39,7 +38,7 @@ module IsoDoc
           path = File.join(@dir, relative)
           return nil unless File.exist?(path)
 
-          Nokogiri::XML(File.read(path, encoding: "utf-8"))
+          moxml_tree(File.read(path, encoding: "utf-8"))
         end
 
         def document_xml

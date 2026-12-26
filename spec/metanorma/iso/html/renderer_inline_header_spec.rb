@@ -5,6 +5,7 @@ require "metanorma/document"
 require "metanorma-iso"
 require "metanorma/iso/document"
 require "metanorma/iso/html"
+require_relative "../../../support/moxml_trees"
 
 RSpec.describe Metanorma::Iso::Html::Renderer, :aggregate_failures do
   let(:inline_header) { 'inline-header="true"' }
@@ -32,7 +33,7 @@ RSpec.describe Metanorma::Iso::Html::Renderer, :aggregate_failures do
   end
   let(:html) do
     root = Metanorma::Iso::Document::Root.from_xml(xml)
-    Nokogiri::HTML(described_class.new.generate_full_document(root))
+    moxml_html(described_class.new.generate_full_document(root))
   end
   let(:clause) { html.at_css("div#inline") }
 

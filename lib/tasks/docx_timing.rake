@@ -29,7 +29,6 @@ module DocxTiming
   end
 
   def self.run(source, mode)
-    require "nokogiri"
     require "metanorma/iso/docx"
 
     adapter = Metanorma::Iso::Docx::Adapter.new

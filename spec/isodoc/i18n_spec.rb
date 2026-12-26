@@ -572,7 +572,7 @@ RSpec.describe IsoDoc do
           </bibliography>
         </iso-standard>
       INPUT
-    expect(strip_guid(Nokogiri::XML(output)
+    expect(strip_guid(moxml_tree(output)
       .at("//xmlns:preface").to_xml))
       .to be_xml_equivalent_to <<~OUTPUT
         <preface>
@@ -2166,7 +2166,7 @@ RSpec.describe IsoDoc do
          </p>
       </foreword>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new({}).convert("test", input, true))
       .at("//xmlns:foreword").to_xml))
       .to be_xml_equivalent_to presxml

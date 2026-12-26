@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "nokogiri"
 
 # Shared examples for XML round-trip specs.
 # Use in spec files via:

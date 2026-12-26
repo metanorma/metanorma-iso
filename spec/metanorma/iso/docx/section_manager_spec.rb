@@ -21,7 +21,7 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do
   end
 
   def dis_front_matter_format(zip)
-    document = Nokogiri::XML(zip.read("word/document.xml"))
+    document = moxml_tree(zip.read("word/document.xml"))
     document.at_xpath("(//w:body/w:p/w:pPr/w:sectPr)[2]/w:pgNumType/@w:fmt")&.value
   end
 
@@ -35,7 +35,7 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do
   end
 
   def expect_dis_sections(zip)
-    document = Nokogiri::XML(zip.read("word/document.xml"))
+    document = moxml_tree(zip.read("word/document.xml"))
     body = document.at_xpath("//w:body")
     sections = body.xpath("w:p/w:pPr/w:sectPr | w:sectPr")
     expect(sections.size).to eq(3)
@@ -79,11 +79,11 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do
   end
 
   def expect_section_references(zip, sections)
-    rels = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
+    rels = moxml_tree(zip.read("word/_rels/document.xml.rels"))
     targets = sections.map do |sec|
       sec.xpath("w:headerReference | w:footerReference").map do |ref|
         id = ref.at_xpath("@r:id").value
-        rel = rels.at_xpath("/*/*[@Id = $id]", nil, id: id)
+        rel = rels.at_xpath("/*/*[@Id = '#{id}']")
         kind = ref.name.delete_suffix("Reference")
         expect(rel["Type"]).to end_with("/#{kind}")
         expect(zip.find_entry("word/#{rel['Target']}")).not_to be_nil
@@ -99,7 +99,7 @@ RSpec.describe Metanorma::Iso::Docx::SectionManager do
     end
     expect(targets.flatten(1).map(&:last).uniq.size).to eq(11)
     cover.each do |_, _, target|
-      part = Nokogiri::XML(zip.read("word/#{target}"))
+      part = moxml_tree(zip.read("word/#{target}"))
       expect(part.root.element_children.map(&:name)).to eq(["p"])
       expect(part.root.text).to be_empty
     end

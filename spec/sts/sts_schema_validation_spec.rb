@@ -2,6 +2,12 @@
 
 require_relative "spec_helper"
 
+# Still on Nokogiri: full libxml2 XSD validation. The assertions below
+# match libxml2's own error messages and expect a rejected element deep in
+# the tree; Moxml's leptris XSD engine is tier-1 (named/typed top-level
+# elements, one-level content-model descent), so it cannot carry them yet.
+require "nokogiri"
+
 # Card P3-004, task 2.25 (public part): the STS the converter writes for the
 # public end-to-end inputs validates against the NISO STS extended XSDs that
 # the sts gem ships under reference-docs/.

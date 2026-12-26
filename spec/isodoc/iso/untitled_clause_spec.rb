@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../../docx/spec_helper"
+require_relative "../../metanorma/iso/docx/spec_helper"
 require "tmpdir"
 
 # The task keeps this regression at the ISO-specific spec path.

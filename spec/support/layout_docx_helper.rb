@@ -20,7 +20,7 @@ module LayoutDocxHelper
       path = File.join(dir, "table.docx")
       build_adapter(template: template).convert(xml, path)
       Zip::File.open(path) do |zip|
-        Nokogiri::XML(zip.read("word/document.xml")).at_xpath("//w:tbl", layout_ns)
+        moxml_tree(zip.read("word/document.xml")).at_xpath("//w:tbl", layout_ns)
       end
     end
   end
@@ -50,7 +50,7 @@ module LayoutDocxHelper
   end
 
   def part_text(part)
-    Nokogiri::XML(part.content.to_xml).xpath("//w:t", layout_ns).map(&:text).join
+    moxml_tree(part.content.to_xml).xpath("//w:t", layout_ns).map(&:text).join
   end
 
   def footer_layout(part)
@@ -79,12 +79,12 @@ module LayoutDocxHelper
       path = File.join(dir, "headers.docx")
       adapter.convert(xml, path)
       Zip::File.open(path) do |zip|
-        document = Nokogiri::XML(zip.read("word/document.xml"))
-        relationships = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
+        document = moxml_tree(zip.read("word/document.xml"))
+        relationships = moxml_tree(zip.read("word/_rels/document.xml.rels"))
         texts = document.xpath("//w:headerReference[@w:type!='first']", layout_ns).map do |reference|
           id = reference["r:id"]
           target = relationships.at_xpath("//*[@Id='#{id}']")["Target"]
-          Nokogiri::XML(zip.read("word/#{target}")).xpath("//w:t", layout_ns).map(&:text).join
+          moxml_tree(zip.read("word/#{target}")).xpath("//w:t", layout_ns).map(&:text).join
         end.uniq
         identifier.empty? ? texts : texts.reject(&:empty?)
       end

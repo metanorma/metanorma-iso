@@ -2,7 +2,6 @@
 
 require_relative "spec_helper"
 require "tmpdir"
-require "nokogiri"
 
 # A NOTE following a table in the source is a table-level annotation: the
 # presentation XML makes it a direct child of <table>, a sibling of
@@ -164,7 +163,7 @@ RSpec.describe "table-attached note rendering" do
 
       package = Uniword::Mhtml::MhtmlPackage.from_file(path)
       html = package.html_part.decoded_content
-      doc = Nokogiri::HTML(html)
+      doc = moxml_html(html)
 
       core_cell = doc.at_xpath("//td[.='Core']")
       expect(core_cell).not_to be_nil,
@@ -180,8 +179,8 @@ RSpec.describe "table-attached note rendering" do
       # row after the row holding the table itself. The ancestor axis is
       # nearest-first, so the nearest table containing both cells is the
       # wrapper around the annotated table and its note.
-      wrapper = (core_cell.xpath("ancestor::table") &
-                 note_cell.xpath("ancestor::table")).first
+      wrapper = (core_cell.xpath("ancestor::table").to_a &
+                 note_cell.xpath("ancestor::table").to_a).first
       expect(wrapper).not_to be_nil,
                              "the note must render inside the annotated table's wrapper"
 

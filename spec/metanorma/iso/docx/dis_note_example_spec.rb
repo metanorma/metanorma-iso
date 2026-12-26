@@ -10,7 +10,7 @@ RSpec.describe Metanorma::Iso::Processor, "#output" do # rubocop:disable RSpec/S
       "../../../fixtures/iso/is/document-en.dis.presentation.xml", __dir__
     )
   end
-  let(:source) { Nokogiri::XML(File.read(fixture)).remove_namespaces! }
+  let(:source) { moxml_tree(File.read(fixture)).remove_namespaces! }
 
   it "renders a distinct styled paragraph for each source element" do
     expect(missing_source_paragraphs).to be_empty

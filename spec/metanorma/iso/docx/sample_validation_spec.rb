@@ -22,7 +22,7 @@ RSpec.describe "DOCX sample validation" do
   def annex_label_numbering(path)
     ns = { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
     parts = Zip::File.open(path) do |zip|
-      %w[document styles numbering].map { |part| Nokogiri::XML(zip.read("word/#{part}.xml")) }
+      %w[document styles numbering].map { |part| moxml_tree(zip.read("word/#{part}.xml")) }
     end
     num_id = parts[1].at_xpath("//w:style[@w:styleId='ANNEX']/w:pPr/w:numPr/w:numId/@w:val", ns).value
     abstract = parts[2].at_xpath("//w:num[@w:numId='#{num_id}']/w:abstractNumId/@w:val", ns).value

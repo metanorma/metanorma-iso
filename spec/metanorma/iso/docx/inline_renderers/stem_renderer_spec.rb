@@ -28,13 +28,13 @@ RSpec.describe Metanorma::Iso::Docx::InlineRenderers::StemRenderer do
 
   def omml_tokens(element)
     omml_xml(element).map do |xml|
-      Nokogiri::XML(xml).xpath("//m:t", "m" => omml_ns).map(&:text)
+      moxml_tree(xml).xpath("//m:t", "m" => omml_ns).map(&:text)
     end
   end
 
   def omml_structure(element)
     omml_xml(element).flat_map do |xml|
-      Nokogiri::XML(xml).xpath(
+      moxml_tree(xml).xpath(
         "//*[namespace-uri()='#{omml_ns}' and " \
         "(local-name()='sSup' or local-name()='sSubSup' or " \
         "local-name()='sSub' or local-name()='f')]",
