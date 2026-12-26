@@ -42,9 +42,24 @@ module Metanorma
         Regexp.new(str.gsub(/\s/, "").gsub("_", "\\s"), Regexp::IGNORECASE)
       end
 
+      # These compiled regexes depend only on the frozen *_RE_STR sources,
+      # but str_to_regexp rebuilt them on every styled node. Memoize per
+      # validator instance (the metanorma-bsi pattern).
+      def requirement_regexp
+        @requirement_regexp ||= str_to_regexp(REQUIREMENT_RE_STR)
+      end
+
+      def permission_regexp
+        @permission_regexp ||= str_to_regexp(PERMISSION_RE_STR)
+      end
+
+      def recommendation_regexp
+        @recommendation_regexp ||= str_to_regexp(RECOMMENDATION_RE_STR)
+      end
+
       def requirement_check(text)
         @lang == "en" or return
-        re = str_to_regexp(REQUIREMENT_RE_STR)
+        re = requirement_regexp
         text.gsub(/\s+/, " ").split(/\.\s+/).each { |t| return t if re.match t }
         nil
       end
@@ -52,21 +67,46 @@ module Metanorma
       def style_no_guidance(node, text, docpart, code:)
         @lang == "en" or return
         r = requirement_check(text) and style_warning(node, "#{docpart} may contain requirement", r, display: false, code: code)
-        re_perm = str_to_regexp(PERMISSION_RE_STR)
-        text.gsub(/\s+/, " ").split(/\.\s+/).each { |t| (re_perm.match(t)) and (style_warning(node, "#{docpart} may contain permission", t, display: false, code: code); break) }
-        re_rec = str_to_regexp(RECOMMENDATION_RE_STR)
-        text.gsub(/\s+/, " ").split(/\.\s+/).each { |t| (re_rec.match(t)) and (style_warning(node, "#{docpart} may contain recommendation", t, display: false, code: code); break) }
+        sentences = text.gsub(/\s+/, " ").split(/\.\s+/)
+        re_perm = permission_regexp
+        sentences.each { |t| (re_perm.match(t)) and (style_warning(node, "#{docpart} may contain permission", t, display: false, code: code); break) }
+        re_rec = recommendation_regexp
+        sentences.each { |t| (re_rec.match(t)) and (style_warning(node, "#{docpart} may contain recommendation", t, display: false, code: code); break) }
       end
 
+      # Elements the text extraction skips: cross-reference machinery and
+      # formula/source payloads are not prose.
+      EXTRACT_TEXT_SKIP = %w[link locality localityStack stem sourcecode].freeze
+
+      # Walks the node's own subtree. The previous implementation
+      # re-serialized the node and re-parsed it only to strip the
+      # EXTRACT_TEXT_SKIP elements; serialization and parsing are inverse
+      # for text content, so the collected text is the same — including the
+      # empty result for a node that is itself one of those elements.
       def extract_text(node)
         node.nil? and return ""
-        node1 = Moxml::DocumentFragment.parse(node.to_s)
-        node1.xpath(".//link | .//locality | .//localityStack | .//stem | .//sourcecode").each(&:remove)
         ret = +""
-        node1.children.each do |child|
-          child.traverse { |x| ret << x.text if x.text? }
+        extract_text_into(node, ret) unless EXTRACT_TEXT_SKIP.include?(node.name)
+        extract_text_decoder.decode(ret)
+      end
+
+      def extract_text_into(node, ret)
+        if node.text?
+          ret << node.text
+          return
         end
-        HTMLEntities.new.decode(ret)
+        node.children.each do |child|
+          next if EXTRACT_TEXT_SKIP.include?(child.name)
+          extract_text_into(child, ret)
+        end
+      end
+
+      # HTMLEntities builds its decoder (a regexp over every entity name) on
+      # first decode, and extract_text built a new one per styled node. The
+      # converter's decoder is reused when it is present (the isodoc
+      # html_entities pattern), else one is kept per validator instance.
+      def extract_text_decoder
+        @c || (@extract_text_decoder ||= HTMLEntities.new)
       end
 
       # Single legacy emission sink. +code:+ is the emitting check's own
@@ -118,9 +158,20 @@ module Metanorma
       def scope_style(node); style_no_guidance(node, extract_text(node), "Scope", code: "ISO_123"); end
       def introduction_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124"); end
       def definition_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Definition may contain requirement", r, display: false, code: "ISO_125"); end
-      def example_style(node); style_no_guidance(node, extract_text(node), "Example", code: "ISO_126"); style(node, extract_text(node)); end
-      def note_style(node); style_no_guidance(node, extract_text(node), "Note", code: "ISO_127"); style(node, extract_text(node)); end
-      def footnote_style(node); style_no_guidance(node, extract_text(node), "Footnote", code: "ISO_128"); style(node, extract_text(node)); end
+      def example_style(node)
+        text = extract_text(node)
+        style_no_guidance(node, text, "Example", code: "ISO_126"); style(node, text)
+      end
+
+      def note_style(node)
+        text = extract_text(node)
+        style_no_guidance(node, text, "Note", code: "ISO_127"); style(node, text)
+      end
+
+      def footnote_style(node)
+        text = extract_text(node)
+        style_no_guidance(node, text, "Footnote", code: "ISO_128"); style(node, text)
+      end
 
       def style_abbrev(node, text)
         style_regex(/(?:\A|\p{Zs})(?!e\.g\.|i\.e\.) (?<num>[a-z]{1,2}\.(?:[a-z]{1,2}|\.))\b/ix, "no dots in abbreviations", node, text, code: "ISO_131")
@@ -194,7 +245,17 @@ module Metanorma
       def style_units(node, text)
         style_regex(/\b(?<num>[0-9][0-9,]*\p{Zs}+[°′″])/, "space between number and degrees/minutes/seconds", node, text, code: "ISO_137")
         style_regex(/(?<![A-Za-z0-9])(?<num>[1-9][0-9,]*#{SI_UNIT})\b/o, "no space between number and SI unit", node, text, code: "ISO_137")
-        NONSTD_UNITS.each { |k, v| style_regex(/\b(?<num>[0-9][0-9,]*\p{Zs}+#{k})\b/, "non-standard unit (should be #{v})", node, text, code: "ISO_137") }
+        nonstd_unit_checks.each do |re, warning|
+          style_regex(re, warning, node, text, code: "ISO_137")
+        end
+      end
+
+      # One compiled regex per non-standard unit, built once: the
+      # interpolation rebuilt all nine on every styled node.
+      def nonstd_unit_checks
+        @nonstd_unit_checks ||= NONSTD_UNITS.map do |k, v|
+          [/\b(?<num>[0-9][0-9,]*\p{Zs}+#{k})\b/, "non-standard unit (should be #{v})"]
+        end
       end
 
       def calculate_subscript_depth(sub)
@@ -202,9 +263,19 @@ module Metanorma
         sub.xpath(".//sub").map { |n| 1 + calculate_subscript_depth(n) }.max
       end
 
+      # The list punctuation rules are bicameral-script rules; the whole
+      # pass (document scans and per-list work) is skipped elsewhere.
+      LIST_PUNCTUATION_SCRIPTS = %w[Cyrl Latn Grek].freeze
+
+      # A list is checked when it is not nested in another list; the
+      # set-difference form evaluated four document scans, the predicate
+      # form two, and both yield the same lists in the same order.
       def list_punctuation(doc)
-        ((doc.xpath("//ol") - doc.xpath("//ul//ol | //ol//ol")) + (doc.xpath("//ul") - doc.xpath("//ul//ul | //ol//ul"))).each do |list|
+        LIST_PUNCTUATION_SCRIPTS.include?(@script) or return
+        (doc.xpath("//ol[not(ancestor::ol) and not(ancestor::ul)]") +
+         doc.xpath("//ul[not(ancestor::ul) and not(ancestor::ol)]")).each do |list|
           next if skip_list_punctuation(list)
+
           prec = list.at("./preceding::text()[normalize-space(.) != ''][1]")
           list_punctuation1(list, prec&.text)
         end
@@ -214,15 +285,25 @@ module Metanorma
         return true if list.at("./ancestor::table")
         return true if list.at("./following-sibling::term")
         list.xpath(".//li").each do |entry|
-          l = entry.dup; l.xpath(".//ol | .//ul").each(&:remove)
-          return false if l.text.split.size > 2
+          return false if list_entry_word_count(entry) > 2
         end
         true
       end
 
+      # Word count of an entry, its nested lists excluded; only an entry
+      # that carries one needs the copy-and-strip.
+      def list_entry_word_count(entry)
+        return entry.text.split.size unless entry.at(".//ol | .//ul")
+
+        l = entry.dup
+        l.xpath(".//ol | .//ul").each(&:remove)
+        l.text.split.size
+      end
+
       def list_punctuation1(list, prectext)
+        return unless LIST_PUNCTUATION_SCRIPTS.include?(@script)
+
         prectext ||= ""; entries = list.xpath(".//li")
-        return unless %w[Cyrl Latn Grek].include?(@script)
         case prectext.strip[-1]
         when ":", "" then list_after_colon_punctuation(list, entries)
         when "." then entries.each { |li| list_full_sentence(li) }
