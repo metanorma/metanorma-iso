@@ -14,6 +14,8 @@ module Metanorma
       # renderer looks up the mapping from annotation element ID to comment
       # ID via the `comment_id_map` this renderer maintains.
       class CommentRenderer
+        include ModelUtils
+
         # Annotation body elements and the model attribute holding each.
         BODY_ELEMENTS = { "p" => :paragraphs, "ul" => :unordered_lists,
                           "ol" => :ordered_lists }.freeze
@@ -123,7 +125,7 @@ module Metanorma
           return node.to_s if node.is_a?(String)
           return "" unless node.is_a?(Lutaml::Model::Serializable)
 
-          Nokogiri::XML(node.to_xml).text.gsub(/\s+/, " ").strip
+          collect_all_text(node).to_s.gsub(/\s+/, " ").strip
         rescue StandardError
           ""
         end

@@ -29,9 +29,10 @@ module Metanorma
 
           # A repeated reference carries the same target; without one, the
           # same label and content (markup too: a textless link differs only
-          # by its target).
+          # by its target) — the paragraph models' own hash serialization
+          # carries structure, text and attributes alike.
           def footnote_key(note, label, paragraphs)
-            note.target || [label, paragraphs.map(&:to_xml)]
+            note.target || [label, paragraphs.map(&:to_hash)]
           end
 
           def append_footnote_label(para, label)

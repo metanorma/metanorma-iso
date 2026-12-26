@@ -66,7 +66,6 @@ module Metanorma
               # (NISO STS extended-1.2 MathML3).
               Metanorma::Iso::Sts.inject_namespaces(xml)
                 .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
-                .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
                 .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
             end,
           },
@@ -145,11 +144,7 @@ module Metanorma
                     end
         template = resolve_docx_template(xml_input, options)
         adapter = Metanorma::Iso::Docx::Adapter.new(template: template)
-        if options[:collection_doc]
-          adapter.convert_collection(xml_input, options[:collection_doc], target)
-        else
-          adapter.convert(xml_input, target)
-        end
+        adapter.convert(xml_input, target)
       end
 
       # :doc is another name for :docx: the file is always a DOCX package

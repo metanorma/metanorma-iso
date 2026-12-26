@@ -32,6 +32,7 @@ module Metanorma
       autoload :CorePropertiesBuilder, "metanorma/iso/docx/core_properties_builder"
       autoload :CoverRenderer, "metanorma/iso/docx/cover_renderer"
       autoload :CustomXmlItems, "metanorma/iso/docx/custom_xml_items"
+      autoload :CustomXmlPayloads, "metanorma/iso/docx/custom_xml_payloads"
       autoload :DocumentProperties, "metanorma/iso/docx/document_properties"
       autoload :FormulaRenderer, "metanorma/iso/docx/formula_renderer"
       autoload :HeaderFooterRenderer, "metanorma/iso/docx/header_footer_renderer"

@@ -99,14 +99,44 @@ Rules in force:
       lost `mo@rspace` → thin-space OMML). Hydrator memo moved to
       `:hydrator_attr_rows`. PR lutaml/lutaml#1967; the devel Gemfile points
       at the worktree carrying it.
+- [x] OSD customXml stores built as models (`CustomXmlPayloads`: document
+      management properties, form templates, content-type XSD subset,
+      bibliography sources) serialized once at the package boundary;
+      `CustomXmlItems` no longer builds XML through `Lutaml::Xml::Builder`.
+      Spec: `custom_xml_items_spec.rb` (reads parts through Moxml).
+- [x] Table footnotes keyed by the paragraph models' own `to_hash` (no
+      `to_xml` in the key).
+- [x] DOCX comment text read through `ModelUtils#collect_all_text` (no
+      Nokogiri reparse).
+- [x] DOCX collection bridge removed: `Adapter#convert_collection`, the
+      `members:` kwarg and `Docx::Converter`'s hand-written init are gone;
+      `convert_word` hands the presentation XML to `Processor#output(:doc)`
+      → `Adapter#convert`.
+- [x] STS `xml:lang` carried by the models: `ModelBuilder.standard` and
+      `title_wrap` set `xml_lang`; the `fix_lang_attribute` string pass is
+      deleted from `Sts.convert_inner`, `DocumentTransformer#transform_to_xml`
+      and the processor `post_process`.
+- [x] Spec helpers/support off Nokogiri: `spec/support/moxml_trees.rb`
+      (`moxml_tree`/`moxml_html`), ISO boilerplate fixtures built and read
+      through Moxml, DOCX/STS/isodoc support helpers converted; the DOCX
+      suite reads the whole package through `moxml_tree`.
+- [x] Full ISO DOCX suite: 1102 examples, 0 failures, 1 pending (107 min).
+      RSS grew to ~9 GB over the run: the growth reproduces with bare
+      `Leptris::XML::Document.parse` + GC (explicit `#free` is flat), filed
+      leptris/leptris-ruby#778; moxml's Ruby 4.0 strong wrapper registry
+      filed moxml/moxml-ruby#822 (PR #823 re-enables the weak registry on
+      4.0). lutaml serialization of a prefixed element name with no prefix
+      declaration filed lutaml/lutaml#1980.
+- [x] lutaml 0.12.44 (the locked released gem) mis-parses a document with
+      both `bibdata` and `presentation-metadata` ("undefined method
+      'mappings_for' for Relaton::Bib::ItemData") and plain `cleanup_spec`
+      fails under it; the same parse succeeds on the local lutaml branch
+      (#1967/#1948). Core specs run against that worktree through a local
+      bundle.
 - [ ] Requires the lutaml guard fix (PR lutaml/lutaml#1948) to parse
       namespaced documents with model-bound Relaton attributes on released
       gems; the local devel Gemfile (`/Users/mulgogi/src/wt/lutaml-plan-memo`,
       branch `local/iso-combined`, 0.12.49) carries both #1967 and #1948.
-- [ ] Known failures remaining in the widened suite: the full DOCX suite was
-      at 18 failures before the above fixes (thin-space OMML, xref target,
-      customXml schema, rice structural, footnote style, round_trip pending,
-      toc_hyperlinks path); rerun pending after this batch.
 
 ## Remaining
 - [ ] Delete the legacy adoc -> semantic/presentation XML converter code
@@ -141,6 +171,44 @@ Rules in force:
       i18n-derived metadata are not yet built by the ISO bibdata builder;
       relation fetch; personal authors; organization logos/addresses;
       `horizontal`/`fast-track` parity review.
+- [ ] No XML manipulation/creation anywhere in metanorma — remaining sites
+      in the model-driven code:
+      - DOCX: `RawParagraphRenderer` (unreferenced file — its `RawParagraph`
+        model does not exist; delete once the owner confirms);
+        `MathConversion#stem_mathml` serializes the Mml model only for
+        `Plurimath::Mathml::Parser` (string-only API — transitional until
+        the DOCX consumes the document model's stem source + notation via
+        `Plurimath::Math.parse`, or Plurimath takes an Mml model,
+        plurimath/plurimath#782); `RoundTripCheck` / `MhtmlParity` read the
+        produced package with Moxml (artifact QA, not model transformation
+        — re-baseline on model content).
+      - STS: `inject_namespaces` drops out once metanorma/sts-ruby#111
+        (Standard declares mml/xlink `declare: :always`) is released;
+        `inject_processing_meta` becomes a `Sts::NisoSts::ProcessingMeta`
+        model on the Standard once sts-ruby maps `processing-meta` before
+        `front` (the XSD sequence: processing-meta?, front, body, back*);
+        `inject_term_entry_type` becomes a model attribute once sts-ruby's
+        `Xref` carries `custom-type`; `NbspProcessor` applies regexes to
+        the XML string (→ typography in the text-building transformers);
+        `MathmlBuilder` wraps content in a `<math xmlns=…>` string and
+        re-parses (→ carry `Mml::V3::Math`); `Transformer::ProvisionIndex`/
+        `Context` take raw XML strings (`<fmt-provision>` regex,
+        `TableBlock.from_xml`) (→ typed provision/table content);
+        `OutputSanitizer` belongs to the mnconvert leg (goes with the
+        legacy pipeline); `Validator` runs XPath over the serialized
+        artifact (boundary check); `coerce_html_input` round-trips a model
+        through `to_xml`.
+      - Validation: `Rules::StemMath` serializes math for Plurimath (same
+        boundary as DOCX); `ModelValidator` receives XML strings from the
+        legacy pipeline (→ take the model).
+      - Specs: `spec/sts/sts_schema_validation_spec.rb` still uses
+        `Nokogiri::XML::Schema` (its assertions depend on libxml2's literal
+        error messages; the leptris XSD engine is tier-1) — needs a fuller
+        XSD validator (leptris or lutaml-xsd).
+      - `metanorma.gemspec` still carries the `nokogiri` dependency until
+        the spec conversion (core + ISO) completes and the cores drop
+        `require "nokogiri"` (core `spec/spec_helper.rb`: the `XSL`
+        constant and `stub_fetch_ref`'s builder expectation).
 - [ ] Commit with explicit paths (no `git add -A`; exclude `Gemfile.devel*`,
       `coverage/`), push to PR branch `feat/ceradoc-metadata-front-end`
       (PR #2137); update the PR body via `--body-file`.
