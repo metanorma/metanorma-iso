@@ -1,5 +1,5 @@
 module Metanorma
   module Iso
-    VERSION = "3.5.75".freeze
+    VERSION = "3.5.76".freeze
   end
 end
