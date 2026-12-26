@@ -92,7 +92,10 @@ RSpec.describe "ISO front matter (std-meta)" do
 
   it "declares the mml and xlink namespaces on <standard>" do
     root = doc.root
-    expect(root.namespaces).to include("xmlns:mml" => "http://www.w3.org/1998/Math/MathML")
-    expect(root.namespaces).to include("xmlns:xlink" => "http://www.w3.org/1999/xlink")
+    declared = root.namespaces.map { |ns| [ns.prefix, ns.href] }
+    expect(declared).to include(
+      ["mml", "http://www.w3.org/1998/Math/MathML"],
+      ["xlink", "http://www.w3.org/1999/xlink"],
+    )
   end
 end

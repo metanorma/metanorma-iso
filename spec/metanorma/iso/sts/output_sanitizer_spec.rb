@@ -136,7 +136,7 @@ RSpec.describe Metanorma::Iso::Sts::OutputSanitizer do
     end
 
     it "keeps the first occurrence under the original id" do
-      first = doc.xpath("//sec[@id='sec_scope']")
+      first = doc.at_xpath("//sec[@id='sec_scope']")
       expect(first.at_xpath("label").text).to eq("C.3.2")
     end
 

@@ -1,5 +1,12 @@
 <standard xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:tbx="urn:iso:std:iso:30042:ed-1" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en" dtd-version="1.2">
-  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
+  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx">
+    <custom-meta-group>
+      <custom-meta>
+        <meta-name>iec_iso_coding_guidelines_edition</meta-name>
+        <meta-value>2.1</meta-value>
+      </custom-meta>
+    </custom-meta-group>
+  </processing-meta>
   <front>
     <std-meta>
       <title-wrap xml:lang="en">
@@ -22,6 +29,8 @@
       <std-ref type="dated">ISO/FDPAS 23263:2019</std-ref>
       <std-ref type="undated">ISO/FDPAS 23263</std-ref>
       <doc-ref>ISO/FDPAS 23263:2019(E)</doc-ref>
+      <comm-ref>TC 28/SC 4</comm-ref>
+      <secretariat>SAC</secretariat>
       <ics>75.160.20</ics>
       <permissions>
         <copyright-statement>© 2019 International Organization for Standardization</copyright-statement>

@@ -1,5 +1,12 @@
 <standard xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en" dtd-version="1.2">
-  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
+  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx">
+    <custom-meta-group>
+      <custom-meta>
+        <meta-name>iec_iso_coding_guidelines_edition</meta-name>
+        <meta-value>2.1</meta-value>
+      </custom-meta>
+    </custom-meta-group>
+  </processing-meta>
   <front>
     <std-meta>
       <title-wrap xml:lang="en">
@@ -24,6 +31,7 @@
       <std-ref type="dated">ISO 17301-1:2016/Amd 1:2017</std-ref>
       <std-ref type="undated">ISO 17301-1:2016/Amd 1</std-ref>
       <doc-ref>ISO 17301-1:2016/Amd 1:2017(E)</doc-ref>
+      <comm-ref>TC 34/SC 4/WG 4</comm-ref>
       <ics>67.060</ics>
       <permissions>
         <copyright-statement>© 2017 International Organization for Standardization</copyright-statement>
