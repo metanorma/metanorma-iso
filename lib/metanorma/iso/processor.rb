@@ -50,27 +50,27 @@ module Metanorma
         }
       end
 
-      # Register the native metanorma-document STS transformer for the
-      # +:isosts+ leg (the OIML engine ported to Metanorma::Iso::Sts).
-      # This is the production path; METANORMA_ISO_NATIVE_STS=0 rolls back
-      # to mnconvert. NISO +:sts+ stays on mnconvert, whose emission the
-      # OutputSanitizer repairs to schema-valid NISO STS.
+      # Register the native metanorma-document STS transformer for both
+      # STS output names: +:sts+ (NISO STS, sts.xml) and +:isosts+
+      # (iso.sts.xml) are the same model-driven engine — presentation
+      # XML into Metanorma::Iso::Document::Root, sts-ruby models out
+      # (the OIML engine ported to Metanorma::Iso::Sts). There is no
+      # mnconvert path.
       def document_transformers
-        {
-          isosts: {
-            reader: Metanorma::Iso::Document::Root,
-            transformer: Metanorma::Iso::Sts::Transformer::Standard,
-            strip_default_namespace: true,
-            post_process: lambda do |xml, _transformer, _options|
-              # processing-meta is valid per the delivery-gate schema
-              # (NISO STS extended-1.2 MathML3).
-              Metanorma::Iso::Sts.inject_namespaces(xml)
-                .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
-                .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
-                .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
-            end,
-          },
+        sts_spec = {
+          reader: Metanorma::Iso::Document::Root,
+          transformer: Metanorma::Iso::Sts::Transformer::Standard,
+          strip_default_namespace: true,
+          post_process: lambda do |xml, _transformer, _options|
+            # processing-meta is valid per the delivery-gate schema
+            # (NISO STS extended-1.2 MathML3).
+            Metanorma::Iso::Sts.inject_namespaces(xml)
+              .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
+              .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
+              .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
+          end,
         }
+        { sts: sts_spec, isosts: sts_spec }
       end
 
       def use_presentation_xml(ext)
@@ -90,21 +90,8 @@ module Metanorma
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
-        when :sts
-          IsoDoc::Iso::StsConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
         when :sts_html
           output_sts_html(isodoc_node, inname, outname)
-        when :isosts
-          if Metanorma::Iso::Sts.enabled?
-            # native metanorma-document transformer via the base-class
-            # document_transformers driver (default)
-            super
-          else
-            # rollback: mnconvert (METANORMA_ISO_NATIVE_STS=0)
-            IsoDoc::Iso::IsoStsConvert.new(options)
-              .convert(inname, isodoc_node, nil, outname)
-          end
         when :presentation
           IsoDoc::Iso::PresentationXMLConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
