@@ -42,12 +42,6 @@ module Metanorma
         IsoDoc::Iso::PdfConvert.new(pdf_extract_attributes(node))
       end
 
-      def sts_converter(node)
-        return nil if node.attr("no-pdf")
-
-        IsoDoc::Iso::StsConvert.new(html_extract_attributes(node))
-      end
-
       def presentation_xml_converter(node)
         IsoDoc::Iso::PresentationXMLConvert
           .new(html_extract_attributes(node)
@@ -103,7 +97,6 @@ module Metanorma
                                      nil, false, "#{@filename}.doc")
         pdf_converter(node)&.convert("#{@filename}.presentation.xml",
                                      nil, false, "#{@filename}.pdf")
-        # sts_converter(node)&.convert(@filename + ".xml")
       end
     end
   end

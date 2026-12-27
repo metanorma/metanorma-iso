@@ -18,11 +18,8 @@ module Metanorma
     #   Metanorma::Iso::Sts.render_html(model)  # -> branded HTML
     #   Metanorma::Iso::Sts::Cli.start(argv)    # Thor CLI entry
     #
-    # The native document-model driver is the production +:isosts+ path;
-    # mnconvert (+IsoDoc::Iso::IsoStsConvert+) is retained as the rollback
-    # escape (+METANORMA_ISO_NATIVE_STS=0+ or +Metanorma::Iso::Sts.enabled
-    # = false+). NISO +:sts+ stays on mnconvert (+IsoDoc::Iso::StsConvert+,
-    # whose emission the OutputSanitizer repairs to schema-valid NISO STS).
+    # This engine serves both STS output names of the flavor (+:sts+ and
+    # +:isosts+) through the processor's document_transformers driver.
     module Sts
       autoload :Transformer, "metanorma/iso/sts/transformer"
       autoload :MathmlBuilder, "metanorma/iso/sts/mathml_builder"
@@ -31,21 +28,6 @@ module Metanorma
       autoload :Validator, "metanorma/iso/sts/validator"
       autoload :ValidationReport, "metanorma/iso/sts/validation_report"
       autoload :Cli, "metanorma/iso/sts/cli"
-      autoload :OutputSanitizer, "metanorma/iso/sts/output_sanitizer"
-
-      class << self
-        # Explicit override (true/false). When nil, falls back to the
-        # +METANORMA_ISO_NATIVE_STS+ environment variable (only "0"
-        # disables; the native driver is the default).
-        attr_writer :enabled
-
-        # @return [Boolean] whether the native STS driver serves +:isosts+.
-        def enabled?
-          return @enabled unless @enabled.nil?
-
-          ENV["METANORMA_ISO_NATIVE_STS"] != "0"
-        end
-      end
 
       # Convert a Metanorma ISO presentation XML string (or anything
       # `SourceDocument.parse` accepts) into an ISO NISO STS XML string.
