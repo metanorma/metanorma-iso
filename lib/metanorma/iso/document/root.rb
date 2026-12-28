@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "relaton/iso"
+
 module Metanorma
   module Iso::Document
     class Root < Lutaml::Model::Serializable
@@ -9,7 +11,7 @@ module Metanorma
         :iso_document
       end
 
-      attribute :bibdata, Metanorma::Iso::Document::Metadata::IsoBibliographicItem
+      attribute :bibdata, ::Relaton::Iso::Bibdata
       attribute :preface, Metanorma::Iso::Document::Sections::IsoPreface
       attribute :sections, Metanorma::Iso::Document::Sections::IsoSections
       attribute :annex, Metanorma::Iso::Document::Sections::IsoAnnexSection,

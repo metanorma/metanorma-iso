@@ -52,26 +52,4 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NbspProcessor, :aggregate_failu
       expect(described_class.process(12)).to eq(12)
     end
   end
-
-  describe ".apply_to_text" do
-    it "rewrites text nodes and keeps tags and attributes byte for byte" do
-      xml = '<p id="Table 1">See Table 1 <bold>Part 2</bold></p>'
-      expect(described_class.apply_to_text(xml))
-        .to eq("<p id=\"Table 1\">See Table#{nbsp}1 <bold>Part#{nbsp}2</bold></p>")
-    end
-
-    it "processes trailing text after the last tag" do
-      expect(described_class.apply_to_text("<a/>Annex D"))
-        .to eq("<a/>Annex#{nbsp}D")
-    end
-
-    it "processes text that has no tag at all" do
-      expect(described_class.apply_to_text("Clause 5")).to eq("Clause#{nbsp}5")
-    end
-
-    it "does not hang on an unterminated tag" do
-      expect(described_class.apply_to_text("a <b Table 1"))
-        .to eq("a <b Table#{nbsp}1")
-    end
-  end
 end

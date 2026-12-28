@@ -37,7 +37,7 @@ RSpec.describe "DefList to STS conversion" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "converts a def-list without raising" do
     expect { sts }.not_to raise_error

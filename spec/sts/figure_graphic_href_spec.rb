@@ -30,7 +30,7 @@ RSpec.describe "Figure graphic href" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "emits the image reference as xlink:href on graphic" do
     graphic = doc.at_xpath("//fig[@id='fig_1']//graphic")
@@ -40,9 +40,8 @@ RSpec.describe "Figure graphic href" do
 
   it "declares the xlink namespace on the root element" do
     root = doc.root
-    expect(root.namespaces).to include(
-      "xmlns:xlink" => "http://www.w3.org/1999/xlink",
-    )
+    expect(root.namespaces.map { |ns| [ns.prefix, ns.href] })
+      .to include(["xlink", "http://www.w3.org/1999/xlink"])
   end
 
   it "omits graphic for figures without an image reference" do

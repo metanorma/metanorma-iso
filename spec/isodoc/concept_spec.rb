@@ -985,7 +985,7 @@ RSpec.describe IsoDoc do
        <sections>
        <clause id="clause1"><title>Clause 1</title></clause>
        <terms id="A">
-       <term id="B"><preferred><expression><name>B</name></expression></preferred<
+       <term id="B"><preferred><expression><name>B</name></expression></preferred>
        <p>
        <ul>
        <li>

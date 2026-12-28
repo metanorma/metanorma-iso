@@ -22,6 +22,10 @@ module Metanorma
             model
           end
 
+          def designation_label(source, kind)
+            NbspProcessor.process(super)
+          end
+
           private
 
           def admonition_label(source)

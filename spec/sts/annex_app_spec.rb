@@ -32,7 +32,7 @@ RSpec.describe "Annex to app conversion" do
     XML
   end
 
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   it "emits one app per annex with sequential letters" do
     apps = doc.xpath("//app")

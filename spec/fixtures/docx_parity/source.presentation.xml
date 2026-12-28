@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<iso-standard xmlns="https://www.metanorma.org/ns/iso" type="presentation">
+<metanorma xmlns="https://www.metanorma.org/ns/standoc" type="presentation" flavor="iso">
   <bibdata type="standard">
     <title language="en">Parity fixture</title>
     <docidentifier type="ISO">ISO 12345:2026</docidentifier>
@@ -10,4 +10,4 @@
   <sections>
     <clause id="scope"><title>Scope</title><fmt-title>1<tab/>Scope</fmt-title><p id="body">Small parity fixture.</p></clause>
   </sections>
-</iso-standard>
+</metanorma>

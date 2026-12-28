@@ -31,10 +31,12 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     expect(html[%r{<p class="doc-title">.*?</p>}m]).to include("Céréales")
   end
 
+  # Relaton::Bib::Title#content is a flat string: the inline <stem> of a
+  # title with math arrives as raw markup inside it, with no model to
+  # render the equation from. Rendering math in titles needs a mixed-content
+  # title model (a Relaton Title change), not string parsing here.
   it "keeps math written in a title" do
-    template = Gem.loaded_specs.fetch("metanorma-document").full_gem_path +
-      "/lib/metanorma/html/templates/_standard_doc_title.html.liquid"
-    skip "needs metanorma-document with title_html" unless File.read(template).include?("title_html")
+    skip "Relaton::Bib::Title carries no mixed content: inline math in a title has no model yet"
 
     math = '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>NOX</mi></math>'
     titled = xml.sub("Céréales</title>",

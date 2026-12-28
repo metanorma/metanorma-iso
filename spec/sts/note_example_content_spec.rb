@@ -31,7 +31,7 @@ RSpec.describe "Note and example content" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "carries note paragraphs into non-normative-note" do
     note = doc.at_xpath("//non-normative-note")
@@ -79,7 +79,7 @@ RSpec.describe "note designation label position" do
 
   it "places the NOTE label before the paragraphs" do
     sts = Metanorma::Iso::Sts.convert(xml)
-    note = Nokogiri::XML(sts).at_xpath("//non-normative-note")
+    note = moxml_tree(sts).at_xpath("//non-normative-note")
     expect(note).not_to be_nil
     expect(note.element_children.first.name).to eq("label")
     expect(note.at_xpath("./label")&.text).to eq("NOTE")

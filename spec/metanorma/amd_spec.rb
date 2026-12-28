@@ -128,7 +128,7 @@ RSpec.describe Metanorma::Iso do
           </annex>
        </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     expect(strip_guid(xml.to_xml))
       .to be_xml_equivalent_to output
   end
@@ -366,7 +366,7 @@ RSpec.describe Metanorma::Iso do
           <sections> </sections>
        </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -462,7 +462,7 @@ RSpec.describe Metanorma::Iso do
          <sections/>
        </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -539,7 +539,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -615,7 +615,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -692,7 +692,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -769,7 +769,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -845,7 +845,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -938,7 +938,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -1031,7 +1031,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))
@@ -1124,7 +1124,7 @@ RSpec.describe Metanorma::Iso do
         <sections/>
       </metanorma>
     OUTPUT
-    xml = Nokogiri::XML(input)
+    xml = moxml_tree(input)
     xml.at("//xmlns:metanorma-extension")&.remove
     xml.at("//xmlns:boilerplate")&.remove
     expect(strip_guid(xml.to_xml))

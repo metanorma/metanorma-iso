@@ -7,20 +7,110 @@ module Metanorma
         # Factory methods for building sts-ruby model instances.
         # Zero Nokogiri — all models are constructed via lutaml-model.
         module ModelBuilder
+          # The <standard> root, in the ISO NISO STS interchange order.
+          #
+          # The sts gem's Sts::NisoSts::Standard maps the same attributes
+          # and elements, but in another order and scope: it lists
+          # <processing-meta> after <back>, maps @dtd-version before
+          # @xml:lang, and registers every namespace :auto (declared only
+          # where used). The delivered document (IEC/ISO Coding Guidelines
+          # ed. 2.1 interchange form) carries <processing-meta> as the
+          # first child of <standard>, @xml:lang ahead of @dtd-version,
+          # and the MathML and XLink declarations on the root whether or
+          # not the document uses them — the tbx declaration stays
+          # usage-driven. The mapping is therefore declared here in full
+          # and in that order; the attributes are the gem model's own.
+          class Standard < ::Sts::NisoSts::Standard
+            # A subclass's xml block edits a copy of the inherited
+            # mapping, whose rules keep the parent's declaration order.
+            # The delivery order needs a mapping of this class's own.
+            self.mappings = mappings.except(:xml)
+
+            xml do
+              element "standard"
+              ordered
+              namespace_scope [
+                { namespace: ::Mml::Namespace, declare: :always },
+                ::Sts::Namespaces::TbxNamespace,
+                { namespace: ::Lutaml::Xml::W3c::XlinkNamespace,
+                  declare: :always },
+              ]
+
+              map_attribute "id", to: :id
+              map_attribute "lang", to: :lang
+              map_attribute "xml:lang", to: :xml_lang
+              map_attribute "dtd-version", to: :dtd_version
+              map_attribute "xml:base", to: :xml_base
+              map_attribute "specific-use", to: :specific_use
+
+              map_element "processing-meta", to: :processing_meta
+              map_element "front", to: :front
+              map_element "body", to: :body
+              map_element "back", to: :back
+            end
+          end
+
+          # The <processing-meta> coding profile, in the delivered
+          # attribute order: the sts gem maps @math-representation
+          # ahead of @mathml-version; the ISO interchange form lists
+          # @mathml-version first. As with Standard, the mapping is its
+          # own so that the declaration order is the delivery order.
+          class ProcessingMeta < ::Sts::NisoSts::ProcessingMeta
+            self.mappings = mappings.except(:xml)
+
+            xml do
+              element "processing-meta"
+
+              map_attribute "id", to: :id
+              map_attribute "tagset-family", to: :tagset_family
+              map_attribute "base-tagset", to: :base_tagset
+              map_attribute "table-model", to: :table_model
+              map_attribute "mathml-version", to: :mathml_version
+              map_attribute "math-representation", to: :math_representation
+              map_attribute "terminology-model", to: :terminology_model
+              map_attribute "xml:base", to: :xml_base
+
+              map_element "restricted-by", to: :restricted_by
+              map_element "extended-by", to: :extended_by
+              map_element "custom-meta-group", to: :custom_meta_group
+            end
+          end
+
           module_function
 
           # NISO STS 1.0 fixed the attribute; from 1.2 (ANSI/NISO
           # Z39.102-2022) it enumerates "1.0", "1.1d1" and "1.2", and 1.2
           # is the version the legs declare.
           def standard(lang:, dtd_version: "1.2", front: nil, body: nil, back: nil)
-            ::Sts::NisoSts::Standard.new(
-              lang: lang,
+            Standard.new(
+              xml_lang: lang,
               dtd_version: dtd_version
             ).tap do |std|
+              std.processing_meta = [processing_meta]
               std.front = front if front
               std.body = body if body
               std.back = back if back
             end
+          end
+
+          # <processing-meta> per the IEC/ISO Coding Guidelines ed. 2.1
+          # §4.3.2: the coding profile plus the custom-meta-group naming
+          # the guidelines edition.
+          def processing_meta
+            ProcessingMeta.new(
+              tagset_family: "sts",
+              base_tagset: "interchange",
+              table_model: "xhtml",
+              mathml_version: "3.0",
+              math_representation: "mathml",
+              terminology_model: "tbx",
+              custom_meta_group: ::Sts::NisoSts::CustomMetaGroup.new(
+                custom_meta: [::Sts::NisoSts::CustomMeta.new(
+                  meta_name: "iec_iso_coding_guidelines_edition",
+                  meta_value: "2.1",
+                )]
+              )
+            )
           end
 
           def front(std_meta: nil, iso_meta: nil, sec: [])
@@ -353,7 +443,7 @@ module Metanorma
 
           def title_wrap(lang: nil)
             ::Sts::NisoSts::TitleWrap.new do |tw|
-              tw.lang = lang if lang
+              tw.xml_lang = lang if lang
               yield tw if block_given?
             end
           end
@@ -434,8 +524,9 @@ module Metanorma
             )
           end
 
-          def xref(rid: nil, ref_type: "other", value: nil)
-            ::Sts::TbxIsoTml::Xref.new(rid: rid, ref_type: ref_type, value: value)
+          def xref(rid: nil, ref_type: "other", custom_type: nil, value: nil)
+            ::Sts::TbxIsoTml::Xref.new(rid: rid, ref_type: ref_type,
+                                       custom_type: custom_type, value: value)
           end
 
           def fn(id: nil, value: nil)

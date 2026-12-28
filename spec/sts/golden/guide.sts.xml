@@ -1,5 +1,12 @@
 <standard xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:tbx="urn:iso:std:iso:30042:ed-1" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en" dtd-version="1.2">
-  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
+  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx">
+    <custom-meta-group>
+      <custom-meta>
+        <meta-name>iec_iso_coding_guidelines_edition</meta-name>
+        <meta-value>2.1</meta-value>
+      </custom-meta>
+    </custom-meta-group>
+  </processing-meta>
   <front>
     <std-meta>
       <title-wrap xml:lang="en">
@@ -13,15 +20,16 @@
         <doc-type>GUIDE</doc-type>
         <doc-number>99999</doc-number>
         <edition>1</edition>
-        <version>1</version>
+        <version>2020-07-10</version>
       </std-ident>
       <std-org std-org-type="sdo">
         <std-org-abbrev>ISO</std-org-abbrev>
       </std-org>
       <content-language>en</content-language>
-      <std-ref type="dated">ISO/FDGuide 99999.2:2020</std-ref>
-      <std-ref type="undated">ISO/FDGuide 99999.2</std-ref>
-      <doc-ref>ISO/FDGuide 99999.2:2020(E)</doc-ref>
+      <std-ref type="dated">ISO FDGuide 99999.2:2020</std-ref>
+      <std-ref type="undated">ISO FDGuide 99999.2</std-ref>
+      <doc-ref>ISO FDGuide 99999.2:2020(E)</doc-ref>
+      <secretariat>SAC</secretariat>
       <ics>01.120</ics>
       <ics>13.020.01</ics>
       <permissions>

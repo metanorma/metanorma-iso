@@ -2,9 +2,8 @@
 
 require_relative "spec_helper"
 
-# Tests NBSP post-processing through the public API
-# (Metanorma::Iso::Sts.convert), not by calling the private
-# apply_nbsp_to_text method via send(:.
+# Tests NBSP typography through the public API
+# (Metanorma::Iso::Sts.convert).
 RSpec.describe "NBSP processing via public API" do
   let(:xml) do
     <<~XML

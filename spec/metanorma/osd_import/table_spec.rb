@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 require "tmpdir"
-require "isodoc/iso/docx"
+require "metanorma/iso/docx"
 require File.expand_path("../../support/osd_docx_builder", __dir__)
 
-RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePathFormat
   subject(:importer) { described_class.new }
 
   let(:table) { import_table.sections.clause.first.tables.first }

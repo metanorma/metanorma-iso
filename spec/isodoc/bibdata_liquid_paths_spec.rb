@@ -77,7 +77,7 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
     c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
-    c.info(Nokogiri::XML(bibdata_xml(**opts)), nil)
+    c.info(moxml_tree(bibdata_xml(**opts)), nil)
     c
   end
 
@@ -119,7 +119,7 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
     it "renders the copyright year from bibdata in the #{lang} boilerplate" do
       hdr = ASCIIDOC_BLANK_HDR
         .sub(":nodoc:", ":nodoc:\n:copyright-year: 2001\n:language: #{lang}")
-      xml = Nokogiri::XML(Asciidoctor.convert(<<~INPUT, *OPTIONS))
+      xml = moxml_tree(Asciidoctor.convert(<<~INPUT, *OPTIONS))
         #{hdr}
         text
       INPUT

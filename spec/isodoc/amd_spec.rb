@@ -66,7 +66,7 @@ RSpec.describe IsoDoc do
           </annex>
         </iso-standard>
       INPUT
-    xml = Nokogiri::XML(output)
+    xml = moxml_tree(output)
     xml = xml.at("//xmlns:foreword")
     output = <<~OUTPUT
       <foreword displayorder="1" id="_">
@@ -239,7 +239,7 @@ RSpec.describe IsoDoc do
           </bibliography>
         </iso-standard>
       INPUT
-    xml = Nokogiri::XML(output)
+    xml = moxml_tree(output)
     xml = xml.at("//xmlns:foreword")
     output = <<~OUTPUT
       <foreword obligation="informative" displayorder="1" id="_">
@@ -1391,7 +1391,7 @@ RSpec.describe IsoDoc do
     pres_output = IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true)
-    pres_output = Nokogiri::XML(pres_output).at("//xmlns:semx[@element='amend']")
+    pres_output = moxml_tree(pres_output).at("//xmlns:semx[@element='amend']")
     expect(strip_guid(pres_output.to_xml))
       .to be_xml_equivalent_to presxml
   end

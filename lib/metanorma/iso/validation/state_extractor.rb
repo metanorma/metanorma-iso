@@ -52,11 +52,7 @@ module Metanorma
           end
 
           def extract_doctype(bibdata)
-            ext = bibdata.ext if bibdata.class.method_defined?(:ext)
-            return nil unless ext
-
-            doctypes = Array(ext.doctype_element) if ext.class.method_defined?(:doctype_element)
-            first_value(doctypes)
+            ::Metanorma::Iso::Document::Doctype.code(bibdata)
           end
 
           def extract_vocab(bibdata)

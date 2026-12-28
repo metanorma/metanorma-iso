@@ -33,7 +33,7 @@ RSpec.describe IsoDoc do
     edn = <<~OUTPUT
       <edition language="fr">deuxi&#xE8;me &#xE9;dition</edition>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     expect(xml.at("//xmlns:localized-string[@key = 'reference_number']").to_xml)
@@ -47,7 +47,7 @@ RSpec.describe IsoDoc do
     edn = <<~OUTPUT
       <edition language="fr">2<sup>e</sup> &#xC9;DITION</edition>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input.sub("2024", "1951"), true))
     expect(xml.at("//xmlns:localized-string[@key = 'reference_number']").to_xml)
@@ -157,7 +157,7 @@ RSpec.describe IsoDoc do
             <description>Subcommittee</description>
          </role></x>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     expect("<x>#{xml.xpath('//xmlns:bibdata/xmlns:contributor/xmlns:role')
@@ -195,7 +195,7 @@ RSpec.describe IsoDoc do
     edn = <<~OUTPUT
       <edn-replacement>Cette deuxi&#xE8;me &#xE9;dition annule et remplace la premi&#xE8;re &#xE9;dition</edn-replacement>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     expect(xml.at("//xmlns:edn-replacement").to_xml).to be_xml_equivalent_to edn
@@ -203,26 +203,26 @@ RSpec.describe IsoDoc do
     edn = <<~OUTPUT
       <edn-replacement>Настоящее второе издание заменяет первое издание</edn-replacement>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input
         .sub("<language>fr</language>", "<language>ru</language>")
         .sub("<script>Latn</script>", "<script>Cyrl</script>"), true))
     expect(xml.at("//xmlns:edn-replacement").to_xml).to be_xml_equivalent_to edn
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input.sub("1951", "2024"), true))
     expect(xml.at("//xmlns:edn-replacement")).to be_nil
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input
         .sub("<edition>2</edition>", "<edition>1</edition>"), true))
     expect(xml.at("//xmlns:edn-replacement"))
       .to be_nil
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input
       .sub("<edition>2</edition>", "<edition>2.1</edition>"), true))
@@ -255,20 +255,20 @@ RSpec.describe IsoDoc do
       </iso-standard>
     INPUT
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input, true))
     expect(xml.at("//xmlns:date-printing").to_xml)
       .to be_xml_equivalent_to "<date-printing>Date of the second printing</date-printing>"
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input
         .sub("<language>en</language>", "<language>fr</language>"), true))
     expect(xml.at("//xmlns:date-printing").to_xml)
       .to be_xml_equivalent_to "<date-printing>Date de la deuxi&#xE8;me impression</date-printing>"
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new(presxml_options)
       .convert("test", input
         .sub("<language>en</language>", "<language>ru</language>")
@@ -276,7 +276,7 @@ RSpec.describe IsoDoc do
     expect(xml.at("//xmlns:date-printing").to_xml)
       .to be_xml_equivalent_to "<date-printing>&#x414;&#x430;&#x442;&#x430; &#x432;&#x442;&#x43E;&#x440;&#x43E;&#x439; &#x43F;&#x435;&#x447;&#x430;&#x442;&#x438;</date-printing>"
 
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert
      .new(presxml_options)
      .convert("test", input
        .sub("<language>en</language>", "<language>ja</language>")
@@ -325,7 +325,7 @@ RSpec.describe IsoDoc do
           </ext>
        </bibdata>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new({}).convert("test", input, true))
       .at("//xmlns:bibdata").to_xml))
       .to be_xml_equivalent_to presxml
@@ -349,7 +349,7 @@ RSpec.describe IsoDoc do
          </ext>
       </bibdata>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new({}).convert("test", input.sub("<language>en</language>",
                                          "<language>fr</language>"), true))
       .at("//xmlns:bibdata").to_xml))
@@ -374,7 +374,7 @@ RSpec.describe IsoDoc do
          </ext>
       </bibdata>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new({}).convert("test", input.sub("<language>en</language>",
                                          "<language>de</language>"), true))
       .at("//xmlns:bibdata").to_xml))

@@ -26,7 +26,7 @@ RSpec.describe "Document shell" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "declares NISO STS 1.2" do
     expect(doc.root["dtd-version"]).to eq("1.2")

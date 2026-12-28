@@ -37,7 +37,7 @@ RSpec.describe "Sub-figure graphics" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(xml) }
-  let(:doc) { Nokogiri::XML(sts) }
+  let(:doc) { moxml_tree(sts) }
 
   it "emits no <fig> without a <graphic>" do
     expect(doc.xpath("//fig[not(graphic)]").size).to eq(0)

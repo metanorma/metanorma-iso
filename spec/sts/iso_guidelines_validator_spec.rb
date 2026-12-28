@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "spec_helper"
-require "nokogiri"
 
 # ISO NISO STS coding-guidelines validator (ed 2.1): the Ruby rule ids map
 # 1:1 to the vendored schematron ids, errors fail the gate, warnings only
@@ -120,7 +119,7 @@ RSpec.describe Metanorma::Iso::Sts::Validator do # ISO guidelines ed 2.1
       REPO_ROOT.join("lib/metanorma/iso/schematron/iso-sts.sch")
     end
     let(:sch_ids) do
-      doc = Nokogiri::XML(sch_path.read)
+      doc = moxml_tree(sch_path.read)
       doc.remove_namespaces!
       doc.xpath("//assert[@id] | //report[@id]").map { |n| n["id"] }.uniq.sort
     end

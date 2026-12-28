@@ -2,6 +2,11 @@ source "https://rubygems.org"
 
 gemspec
 
+# The mxg stack: the metanorma gems this branch works with are carried as
+# one PR per repository, cross-linked — the set is listed in
+# metanorma/mxg (MXG-STACK.md). Nothing is released for it.
+gem "metanorma", github: "metanorma/metanorma", branch: "feat/mxg-stack"
+
 gem "canon"
 gem "debug"
 gem "guard", "~> 2.14"

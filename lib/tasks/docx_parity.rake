@@ -2,7 +2,7 @@
 
 require "json"
 require "tmpdir"
-require_relative "../isodoc/iso/docx/mhtml_parity"
+require_relative "../metanorma/iso/docx/mhtml_parity"
 
 # Run with bundle exec rake -f lib/tasks/docx_parity.rake docx:parity
 # DOCX_PARITY_CASES is a JSON array; see spec/fixtures/docx_parity/README.md.
@@ -24,21 +24,20 @@ task "docx:parity" do
       output = entry["output"] && File.expand_path(entry["output"])
       unless output
         require "metanorma-iso"
-        require "isodoc/iso/docx"
-        require "moxml"
+        require "metanorma/iso/docx"
         source = File.expand_path(entry.fetch("source"))
         format = entry.fetch("format", "docx")
         raise ArgumentError, "format must be doc or docx" unless formats.include?(format)
 
         # doc is another name for docx: both write a .docx package.
         output = File.join(dir, "output.docx")
-        xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
+        xml = Moxml.new(:leptris).parse(File.read(source), strict: true)
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
         # Use the normal processor's template selection and Uniword adapter.
         Metanorma::Iso::Processor.new.output(xml, source, output, format.to_sym, options)
         puts "Source: #{source}"
       end
-      puts IsoDoc::Iso::Docx::MhtmlParity.new(submitted, output).report
+      puts Metanorma::Iso::Docx::MhtmlParity.new(submitted, output).report
     end
   end
 end

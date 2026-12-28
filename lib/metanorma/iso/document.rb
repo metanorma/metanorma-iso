@@ -5,6 +5,15 @@
 # model classes should require metanorma/iso/document/models instead.
 require_relative "document/models"
 
+module Metanorma
+  module Iso
+    module Document
+      # Builds the ISO document model from the parsed source document.
+      autoload :Builder, "metanorma/iso/document/builder"
+    end
+  end
+end
+
 require "metanorma/iso/registers"
 Metanorma::Iso::Registers.setup
 

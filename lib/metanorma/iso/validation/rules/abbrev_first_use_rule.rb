@@ -173,14 +173,7 @@ module Metanorma
           end
 
           def title_strings(root)
-            titles = root.bibdata&.titles
-            return [] unless titles
-
-            items = titles.respond_to?(:items) ? Array(titles.items) : Array(titles)
-            items
-              .select { |t| t.class.method_defined?(:value) }
-              .map { |t| t.value.to_s }
-              .uniq
+            Array(root.bibdata&.title).map(&:content).map(&:to_s).uniq
           end
 
           # Scope: expanded within the Scope itself; abbreviated alone is

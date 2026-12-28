@@ -10,7 +10,7 @@ require_relative "spec_helper"
 # the whole STS output. These specs lock the current-API reads: each
 # block renders what it carries and skips what it does not declare.
 RSpec.describe "quote and admonition blocks" do
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   context "when a quote carries paragraphs" do
     let(:xml) do
@@ -297,7 +297,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::NoteTransformer do
   it "keeps the autonumber for classes that declare the slot" do
     note = Metanorma::Document::Components::Blocks::NoteBlock
            .from_xml('<note id="n1" autonum="3"><p id="np1">Noted.</p></note>')
-    expect(transformer.designation_label(note, "NOTE")).to eq("NOTE 3")
+    expect(transformer.designation_label(note, "NOTE")).to eq("NOTE 3")
   end
 
   # extract_paragraphs / extract_lists are private: their contract is

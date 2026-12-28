@@ -16,6 +16,7 @@ module Metanorma
       autoload :TermOrigin, "#{__dir__}/terms/term_origin"
       autoload :TermNote, "#{__dir__}/terms/term_note"
       autoload :TermExample, "#{__dir__}/terms/term_example"
+      autoload :TermParagraph, "#{__dir__}/terms/term_paragraph"
     end
   end
 end

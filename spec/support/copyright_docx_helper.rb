@@ -17,8 +17,8 @@ module CopyrightDocxHelper
   end
 
   def copyright_template_styles(template)
-    Zip::File.open(IsoDoc::Iso::DocxTemplates.template_path(template)) do |zip|
-      Nokogiri::XML(zip.read("word/styles.xml"))
+    Zip::File.open(Metanorma::Iso::DocxTemplates.template_path(template)) do |zip|
+      moxml_tree(zip.read("word/styles.xml"))
     end
   end
 
@@ -28,7 +28,7 @@ module CopyrightDocxHelper
       build_adapter(template: template).convert(xml, path)
       Zip::File.open(path) do |zip|
         %w[word/document.xml word/styles.xml].map do |part|
-          Nokogiri::XML(zip.read(part))
+          moxml_tree(zip.read(part))
         end
       end
     end

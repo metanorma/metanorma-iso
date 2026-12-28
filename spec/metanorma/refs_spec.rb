@@ -28,7 +28,7 @@ RSpec.describe Metanorma::Iso do
     INPUT
   end
   let(:withdrawn_xml) do
-    Nokogiri::XML(Asciidoctor.convert(withdrawn_input, *OPTIONS))
+    moxml_tree(Asciidoctor.convert(withdrawn_input, *OPTIONS))
       .tap(&:remove_namespaces!)
   end
 
@@ -412,7 +412,7 @@ RSpec.describe Metanorma::Iso do
       * [[[iso5,ISO/IEEE 32675]]]
       * [[[iso6,ISO/IEC 646]]]
     INPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input, *OPTIONS))
     expect(xml.xpath("//xmlns:bibliography//xmlns:docidentifier").map(&:text))
       .to be_xml_equivalent_to ["ISO 9", "ISO 8000-8", "ISO 8000-61",
                             "ISO 8000-110", "ISO/IEC 646", "ISO/IEEE 32675"]
@@ -437,7 +437,7 @@ RSpec.describe Metanorma::Iso do
       * [[[iso1,ISO 9]]]
       * [[[iec1,IEC 60050]]]
     INPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input, *OPTIONS))
     expect(xml.xpath("//xmlns:bibliography//xmlns:docidentifier").map(&:text))
       .to be_xml_equivalent_to ["IEC 60050", "ISO 9"]
   end
@@ -788,7 +788,7 @@ RSpec.describe Metanorma::Iso do
 
       * [[[iso2,ISO 31-0]]]
     INPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input, *OPTIONS))
     xml.remove_namespaces!
     note = xml.at("//bibitem[@anchor='iso2']/note[@type='Unpublished-Status']")
     expect(note).to be_nil
@@ -804,7 +804,7 @@ RSpec.describe Metanorma::Iso do
 
       * [[[iso2,ISO 31-0]]]
     INPUT
-    xml = Nokogiri::XML(Asciidoctor.convert(input, *OPTIONS))
+    xml = moxml_tree(Asciidoctor.convert(input, *OPTIONS))
     xml.remove_namespaces!
     note = xml.at("//bibitem[@anchor='iso2']/note[@type='Unpublished-Status']")
     expect(note&.text).to include("Withdrawn")

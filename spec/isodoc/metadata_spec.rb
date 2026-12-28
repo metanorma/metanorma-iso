@@ -1,5 +1,4 @@
 require "spec_helper"
-require "nokogiri"
 
 RSpec.describe IsoDoc::Iso::Metadata do
   it "processes IsoXML metadata" do
@@ -276,7 +275,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
         tc_docnumber: ["17301", "17302"],
         unpublished: true,
         wg: "WG 62A1" }
-    expect(metadata(c.info(Nokogiri::XML(input),
+    expect(metadata(c.info(moxml_tree(input),
                            nil))).to be_xml_equivalent_to output
   end
 
@@ -382,7 +381,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
         substage_int: "92",
         tc_docnumber: ["17301"],
         unpublished: false }
-    expect(metadata(c.info(Nokogiri::XML(input),
+    expect(metadata(c.info(moxml_tree(input),
                            nil))).to be_xml_equivalent_to output
   end
 
@@ -500,7 +499,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
         substage_int: "92",
         tc_docnumber: ["17301"],
         unpublished: false }
-    expect(metadata(c.info(Nokogiri::XML(input),
+    expect(metadata(c.info(moxml_tree(input),
                            nil))).to be_xml_equivalent_to output
   end
 
@@ -729,7 +728,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
         tc_docnumber: ["17301"],
         unpublished: false,
         wg: "WG 62A1" }
-    expect(metadata(c.info(Nokogiri::XML(input), nil)))
+    expect(metadata(c.info(moxml_tree(input), nil)))
       .to be_xml_equivalent_to output
   end
 
@@ -827,7 +826,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
           </annotation-container>
        </iso-standard>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true))
     xml.at("//xmlns:localized-strings")&.remove
     expect(strip_guid(xml.to_xml))
@@ -923,7 +922,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
           </annotation-container>
        </iso-standard>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true))
     xml.at("//xmlns:localized-strings")&.remove
     expect(strip_guid(xml.to_xml))
@@ -1019,7 +1018,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
           </annotation-container>
        </iso-standard>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true))
     xml.at("//xmlns:localized-strings")&.remove
     expect(strip_guid(xml.to_xml))
@@ -1081,7 +1080,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
          </sections>
       </iso-standard>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true))
     xml.at("//xmlns:localized-strings")&.remove
     expect(strip_guid(xml.to_xml))
@@ -1141,7 +1140,7 @@ RSpec.describe IsoDoc::Iso::Metadata do
          </sections>
       </iso-standard>
     OUTPUT
-    xml = Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    xml = moxml_tree(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
       .convert("test", input, true))
     xml.at("//xmlns:localized-strings")&.remove
     expect(strip_guid(xml.to_xml))

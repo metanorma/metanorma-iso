@@ -10,7 +10,7 @@ module Metanorma
   module Iso
     class Converter < Standoc::Converter
       XML_ROOT_TAG = "iso-standard".freeze
-      XML_NAMESPACE = "https://www.metanorma.org/ns/iso".freeze
+      XML_NAMESPACE = "https://www.metanorma.org/ns/standoc".freeze
 
       def requirements_processor
         ::Metanorma::Requirements::Iso
@@ -33,7 +33,7 @@ module Metanorma
       end
 
       def doc_converter(node)
-        IsoDoc::Iso::Docx::Converter.new(doc_extract_attributes(node))
+        Metanorma::Iso::Docx::Converter.new(doc_extract_attributes(node))
       end
 
       def pdf_converter(node)

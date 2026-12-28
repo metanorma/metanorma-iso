@@ -1,5 +1,12 @@
 <standard xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:tbx="urn:iso:std:iso:30042:ed-1" xmlns:xlink="http://www.w3.org/1999/xlink" xml:lang="en" dtd-version="1.2">
-  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx"><custom-meta-group><custom-meta><meta-name>iec_iso_coding_guidelines_edition</meta-name><meta-value>2.1</meta-value></custom-meta></custom-meta-group></processing-meta>
+  <processing-meta tagset-family="sts" base-tagset="interchange" table-model="xhtml" mathml-version="3.0" math-representation="mathml" terminology-model="tbx">
+    <custom-meta-group>
+      <custom-meta>
+        <meta-name>iec_iso_coding_guidelines_edition</meta-name>
+        <meta-value>2.1</meta-value>
+      </custom-meta>
+    </custom-meta-group>
+  </processing-meta>
   <front>
     <std-meta>
       <title-wrap xml:lang="en">
@@ -14,7 +21,7 @@
         <doc-type>TR</doc-type>
         <doc-number>29166</doc-number>
         <edition>1</edition>
-        <version>1</version>
+        <version>2011-12</version>
       </std-ident>
       <std-org std-org-type="sdo">
         <std-org-abbrev>ISO</std-org-abbrev>
@@ -23,6 +30,8 @@
       <std-ref type="dated">ISO/FDTR 29166:2011</std-ref>
       <std-ref type="undated">ISO/FDTR 29166</std-ref>
       <doc-ref>ISO/FDTR 29166:2011(E)</doc-ref>
+      <comm-ref>JTC 1/SC 34</comm-ref>
+      <secretariat>SAC</secretariat>
       <ics>35.060</ics>
       <permissions>
         <copyright-statement>© 2011 International Organization for Standardization</copyright-statement>

@@ -13,7 +13,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::FormulaTransformer do
     XML
     context = Metanorma::Iso::Sts::Transformer::Context.new(source)
     model = described_class.new(context).transform(source.sections.first.formulas.first)
-    Nokogiri::XML(model.to_xml).root
+    moxml_tree(model.to_xml).root
   end
 
   let(:mathml_ns) { "http://www.w3.org/1998/Math/MathML" }

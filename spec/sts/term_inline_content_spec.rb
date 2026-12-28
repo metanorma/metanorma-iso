@@ -12,7 +12,7 @@ require_relative "spec_helper"
 # the class lacks it, and NISO STS <term> carries its dt's inline
 # content the way the schema models it.
 RSpec.describe "inline dispatch onto STS targets" do
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
 
   context "when a definition-list term carries inline content" do
     let(:xml) do

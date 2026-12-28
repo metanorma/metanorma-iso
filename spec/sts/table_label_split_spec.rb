@@ -32,7 +32,7 @@ RSpec.describe "table label split" do
     XML
   end
 
-  let(:doc) { Nokogiri::XML(Metanorma::Iso::Sts.convert(xml)) }
+  let(:doc) { moxml_tree(Metanorma::Iso::Sts.convert(xml)) }
   let(:label) { doc.at("//body//table-wrap/label")&.text }
   let(:title) { doc.at("//body//table-wrap/caption/title")&.text }
 

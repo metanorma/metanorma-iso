@@ -17,6 +17,7 @@ require "relaton/iso"
 Canon::Config.instance.profile = :metanorma
 
 require "isodoc/spec_helpers/canon_html_input_guard"
+require_relative "support/moxml_trees"
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
@@ -153,8 +154,7 @@ def boilerplate_read(file, xmldoc)
   cl = Metanorma::Iso::Cleanup.new(conv)
   x = cl.boilerplate_isodoc(xmldoc).populate_template(file, nil)
   ret = cl.boilerplate_file_restructure(x)
-  ret.to_xml(encoding: "UTF-8", indent: 2,
-             save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+  ret.to_xml(encoding: "UTF-8", indent: 2)
     .gsub(/<(\/)?sections>/, "<\\1boilerplate>")
     .gsub(/ id="_[^"]+"/, " id='_'")
 end
@@ -163,12 +163,11 @@ def boilerplate(xmldoc, lang: "en")
   lang = if lang == "en" then "" else "-#{lang}" end
   file = File.join(File.dirname(__FILE__), "..", "lib", "metanorma", "iso",
                    "boilerplate#{lang}.adoc")
-  ret = Nokogiri::XML(boilerplate_read(
-                        File.read(file, encoding: "utf-8"), xmldoc
-                      ))
+  ret = moxml_tree(boilerplate_read(
+                     File.read(file, encoding: "utf-8"), xmldoc
+                   ))
   ret.xpath("//passthrough").each(&:remove)
-  strip_guid(ret.root.to_xml(encoding: "UTF-8", indent: 2,
-                             save_with: Nokogiri::XML::Node::SaveOptions::AS_XML))
+  strip_guid(ret.root.to_xml(encoding: "UTF-8", indent: 2))
 end
 
 BLANK_HDR1 = <<~"HDR".freeze
@@ -291,17 +290,17 @@ HDR
 
 BLANK_HDR = <<~"HDR".freeze
   #{BLANK_HDR1}
-  #{boilerplate(Nokogiri::XML("#{BLANK_HDR1}</metanorma>"))}
+  #{boilerplate(moxml_tree("#{BLANK_HDR1}</metanorma>"))}
 HDR
 
 BLANK_HDR_2 = <<~"HDR".freeze
   #{BLANK_HDR2}
-  #{boilerplate(Nokogiri::XML("#{BLANK_HDR2}</metanorma>"))}
+  #{boilerplate(moxml_tree("#{BLANK_HDR2}</metanorma>"))}
 HDR
 
 BLANK_HDR_FR = <<~"HDR".freeze
   #{BLANK_HDR1.sub(%r{<language>en</language>}, '<language>fr</language>')}
-  #{boilerplate(Nokogiri::XML("#{BLANK_HDR1.sub(%r{<language>en</language>}, '<language>fr</language>')}</metanorma>"), lang: 'fr')}
+  #{boilerplate(moxml_tree("#{BLANK_HDR1.sub(%r{<language>en</language>}, '<language>fr</language>')}</metanorma>"), lang: 'fr')}
 HDR
 
 TERM_BOILERPLATE = <<~TERM.freeze

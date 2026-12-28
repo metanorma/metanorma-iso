@@ -61,11 +61,11 @@ module Metanorma
             return [] unless bibdata
 
             title_items(bibdata).filter_map do |item|
-              next unless %w[title-main title-intro].include?(item._type)
+              next unless %w[title-main title-intro].include?(item.type)
               next unless item.language == "en"
-              next unless WRONG_TITLES.include?(item.value.to_s.strip)
+              next unless WRONG_TITLES.include?(item.content.to_s.strip)
 
-              build_warning(item, format(TITLE_LABEL, item.value.to_s.strip))
+              build_warning(item, format(TITLE_LABEL, item.content.to_s.strip))
             end
           end
 
@@ -83,12 +83,7 @@ module Metanorma
 
           # Mirrors TitleNamesDoctypeRule#title_items.
           def title_items(bibdata)
-            titles = bibdata.titles if bibdata.class.method_defined?(:titles)
-            return [] unless titles
-
-            return Array(titles) unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-
-            Array(titles.items)
+            Array(bibdata.title)
           end
         end
       end

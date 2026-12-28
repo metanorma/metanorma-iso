@@ -44,9 +44,12 @@ module Metanorma
           end
 
           def docid_value(docid)
-            return docid.value unless docid.class.method_defined?(:value)
-
-            docid.value
+            value = if docid.class.method_defined?(:value)
+                      docid.value
+                    else
+                      docid.content
+                    end
+            value.to_s
           end
         end
       end

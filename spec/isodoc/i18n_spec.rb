@@ -572,7 +572,7 @@ RSpec.describe IsoDoc do
           </bibliography>
         </iso-standard>
       INPUT
-    expect(strip_guid(Nokogiri::XML(output)
+    expect(strip_guid(moxml_tree(output)
       .at("//xmlns:preface").to_xml))
       .to be_xml_equivalent_to <<~OUTPUT
         <preface>
@@ -2166,7 +2166,7 @@ RSpec.describe IsoDoc do
          </p>
       </foreword>
     OUTPUT
-    expect(strip_guid(Nokogiri::XML(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
       .new({}).convert("test", input, true))
       .at("//xmlns:foreword").to_xml))
       .to be_xml_equivalent_to presxml
@@ -2190,7 +2190,7 @@ RSpec.describe IsoDoc do
   end
 end
 
-RSpec.describe IsoDoc::Iso::I18n do
+RSpec.describe Metanorma::Iso::I18n do
   # yaml_lang names the ISO pack this gem ships; a language without an ISO
   # pack carries none, and load_yaml1 falls back to the shared engine's
   # pack for it (the en-merge path in load_yaml1).

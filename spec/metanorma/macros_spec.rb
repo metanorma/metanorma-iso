@@ -95,7 +95,7 @@ RSpec.describe Metanorma::Standoc do
               </sections>
       </standard-standard>
     OUTPUT
-    xml = Nokogiri::XML(Asciidoctor
+    xml = moxml_tree(Asciidoctor
       .convert(input, backend: :standoc, header_footer: true))
     xml.at("//xmlns:metanorma-extension")&.remove
     expect(strip_guid(xml.to_xml))

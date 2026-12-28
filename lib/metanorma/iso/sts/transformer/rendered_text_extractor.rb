@@ -31,13 +31,13 @@ module Metanorma
 
           def self.text_of(node)
             return "" if node.nil?
-            return node if node.is_a?(String)
+            return NbspProcessor.process(node) if node.is_a?(String)
             return "" if stem_type?(node)
             return "" unless walkable?(node)
 
             walker = new
             walker.collect(node)
-            walker.to_text
+            NbspProcessor.process(walker.to_text)
           end
 
           def self.stem_type?(node)

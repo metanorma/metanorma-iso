@@ -13,6 +13,10 @@ module Metanorma
       # assets/ and templates/ under themes/iso/.
       THEMES_DIR = File.expand_path("themes", __dir__).freeze
       THEME_DIR = File.join(THEMES_DIR, "iso").freeze
+      # The flavor this gem is: a derived flavor's renderer subclass serves
+      # ISO documents with its own theme dir, while a taste over ISO
+      # resolves to its own theme.
+      BASE_FLAVOR = "iso"
 
       # The ISO flavor owns its presentation theme: register it so
       # metanorma-document resolves Theme.load(:iso) to this gem's copy.

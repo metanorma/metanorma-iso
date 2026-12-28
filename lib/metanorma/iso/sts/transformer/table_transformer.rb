@@ -46,9 +46,12 @@ module Metanorma
           # "Table 2" from the presentation XML autonum attribute; a legacy
           # presentation table with no autonum names itself "Table 2 — …".
           def table_label(source_table)
-            return "Table #{source_table.autonum}" if source_table.autonum
-
-            legacy_split(caption_text(source_table)).first
+            label = if source_table.autonum
+                      "Table #{source_table.autonum}"
+                    else
+                      legacy_split(caption_text(source_table)).first
+                    end
+            NbspProcessor.process(label)
           end
 
           # Provision-table captions prefer the fully-rendered fmt-name

@@ -48,8 +48,8 @@ module TransformerUnitSupport
     id ? found.find { |n| n.id == id } : found.first
   end
 
-  # Serialized model as a namespace-free Nokogiri document.
+  # Serialized model as a namespace-free Moxml document.
   def xml_of(model)
-    Nokogiri::XML(model.to_xml).remove_namespaces!
+    moxml_tree(model.to_xml).remove_namespaces!
   end
 end

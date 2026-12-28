@@ -43,7 +43,7 @@ RSpec.describe "Normative citations as inline std" do
   end
 
   let(:sts) { Metanorma::Iso::Sts.convert(source_xml) }
-  let(:doc) { Nokogiri::XML(sts).tap(&:remove_namespaces!) }
+  let(:doc) { moxml_tree(sts).tap(&:remove_namespaces!) }
   let(:scope_p) { doc.at_xpath("//sec[@id='scope']/p") }
 
   def rule_ids

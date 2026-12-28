@@ -38,7 +38,7 @@ module DocxFootnoteHelpers
 
   def docx_entry_xml(path, entry_name)
     Zip::File.open(path) do |zip|
-      Nokogiri::XML(zip.find_entry(entry_name).get_input_stream.read)
+      moxml_tree(zip.find_entry(entry_name).get_input_stream.read)
     end
   end
 
