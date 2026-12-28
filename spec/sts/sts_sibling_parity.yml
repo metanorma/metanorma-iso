@@ -54,14 +54,6 @@ files:
   mathml_builder.rb:
     iso: 9e89ed7b3dfe3e27724efaac326c816c0fb1436b1d30f9770f27ab0527ec53a0
     oiml: 5c412d2b5e4d3f02bd58cd0c5c9d9b98499d13efd8b1f622016c53b05e35d8b4
-  output_sanitizer.rb:
-    iso: '0820bbcfbbc3bda768469021e468b1db5d5d91dfff6f15ce667990cfcb5111cd'
-  output_sanitizer/front_leak_sanitizer.rb:
-    iso: cef62d03d0e6ee4d99fa89b7433182cfdedc14a3b5ff338825648fe9eca9db37
-  output_sanitizer/inline_identifier_sanitizer.rb:
-    iso: 02315f9cc9d4c3a1d0084f35fe159dafa52f8adc56963d41c9602c39fb8213ac
-  output_sanitizer/unique_id_sanitizer.rb:
-    iso: 305c514e0bd9d281dbfe165420724940adc8ff80e61ef19ac532bc2875765a16
   parity_validator.rb:
     iso: d4918533fe9923b9deca419fa0bfbb52f862cb28d09679bb3ded29834f7efa98
     oiml: d4918533fe9923b9deca419fa0bfbb52f862cb28d09679bb3ded29834f7efa98

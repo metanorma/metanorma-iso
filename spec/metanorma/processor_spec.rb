@@ -364,29 +364,22 @@ RSpec.describe "Metanorma::Iso::Processor" do
     end
   end
 
-  context "with the native STS gate disabled" do
-    before do
-      Metanorma::Iso::Sts.enabled = false
-      FileUtils.rm_f "test.xml"
-      FileUtils.rm_f "test.sts.xml"
-      FileUtils.rm_f "test.iso.sts.xml"
-      File.write("test.xml", inputxml)
-      processor.output(inputxml, "test.xml", "test.sts.xml", :sts)
-      processor.output(inputxml, "test.xml", "test.iso.sts.xml", :isosts)
-    end
-
-    after { Metanorma::Iso::Sts.enabled = nil }
-
-    it "generates STS from Metanorma XML via mnconvert (native gate off)", :aggregate_failures do
-      expect(File.exist?("test.sts.xml")).to be true
-      expect(File.exist?("test.iso.sts.xml")).to be true
-    end
+  # Both STS output names go through the native document-model driver:
+  # presentation XML into the typed document root, sts-ruby models out.
+  # The transformer itself is covered end-to-end in spec/sts; here we
+  # assert the routing and that both legs emit NISO STS XML.
+  it "routes :sts and :isosts through the native STS driver", :aggregate_failures do
+    transformers = processor.document_transformers
+    expect(transformers).to include(:sts, :isosts)
+    expect(transformers[:sts]).to equal(transformers[:isosts])
   end
 
-  # Native document-model routing is the default; the transformer itself is
-  # covered end-to-end in spec/sts. Here we assert the routing decision only.
-  it "routes :isosts through the native driver by default (gate on)", :aggregate_failures do
-    expect(Metanorma::Iso::Sts.enabled?).to be(true)
-    expect(processor.document_transformers).to have_key(:isosts)
+  { sts: "test.sts.xml", isosts: "test.iso.sts.xml" }.each do |format, out|
+    it "generates NISO STS XML for :#{format}" do
+      FileUtils.rm_f out
+      File.write("test.xml", inputxml)
+      processor.output(inputxml, "test.xml", out, format)
+      expect(File.read(out)).to include("<standard")
+    end
   end
 end

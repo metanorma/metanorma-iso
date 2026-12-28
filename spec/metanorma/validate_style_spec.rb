@@ -380,6 +380,27 @@ RSpec.describe Metanorma::Iso, type: :validation do
     expect(errors).to include("non-standard unit")
   end
 
+  it "Style checks read the note text but not its stem" do
+    errors = convert_and_capture_errors(<<~"INPUT")
+      #{VALIDATING_BLANK_HDR}
+
+      == Clause
+
+      NOTE: The value is stem:[10 sec] here.
+    INPUT
+    expect(errors).not_to include("non-standard unit")
+
+    FileUtils.rm_rf("test.err.html")
+    errors2 = convert_and_capture_errors(<<~"INPUT")
+      #{VALIDATING_BLANK_HDR}
+
+      == Clause
+
+      NOTE: The value is 10 sec here.
+    INPUT
+    expect(errors2).to include("non-standard unit")
+  end
+
   it "Style warning if and/or used" do
     errors = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -539,6 +560,23 @@ RSpec.describe Metanorma::Iso, type: :validation do
       . B list
       . C
     INPUT
+    expect(errors).not_to include("All lists must be preceded by colon or full stop")
+  end
+
+  it "Nested lists are not read as top-level lists" do
+    errors = convert_and_capture_errors(<<~"INPUT")
+      #{VALIDATING_BLANK_HDR}
+
+      == Clause
+
+      X:
+
+      * this is;
+      ** nested list;
+      * another broken up;
+      * Sentence.
+    INPUT
+    expect(errors).to include("List entry of broken up sentence must start with lowercase letter: Sentence.")
     expect(errors).not_to include("All lists must be preceded by colon or full stop")
   end
 

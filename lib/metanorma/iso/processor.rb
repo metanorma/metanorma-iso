@@ -50,19 +50,21 @@ module Metanorma
         }
       end
 
-      # Register the native metanorma-document STS transformer for the
-      # +:isosts+ leg (the OIML engine ported to Metanorma::Iso::Sts).
-      # This is the production path; METANORMA_ISO_NATIVE_STS=0 rolls back
-      # to mnconvert. NISO +:sts+ stays on mnconvert, whose emission the
-      # OutputSanitizer repairs to schema-valid NISO STS.
+      # Register the native metanorma-document STS transformer for both
+      # STS output names: +:sts+ (NISO STS, sts.xml) and +:isosts+
+      # (iso.sts.xml) are the same model-driven engine — presentation
+      # XML into Metanorma::Iso::Document::Root, sts-ruby models out
+      # (the OIML engine ported to Metanorma::Iso::Sts). There is no
+      # mnconvert path.
       def document_transformers
-        {
-          isosts: {
-            reader: Metanorma::Iso::Document::Root,
-            transformer: Metanorma::Iso::Sts::Transformer::Standard,
-            strip_default_namespace: true,
-          },
+        # processing-meta, namespaces and term-entry custom-type are built
+        # on the STS models (ModelBuilder.standard); no string post-pass.
+        sts_spec = {
+          reader: Metanorma::Iso::Document::Root,
+          transformer: Metanorma::Iso::Sts::Transformer::Standard,
+          strip_default_namespace: true,
         }
+        { sts: sts_spec, isosts: sts_spec }
       end
 
       def use_presentation_xml(ext)
@@ -82,21 +84,8 @@ module Metanorma
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
-        when :sts
-          IsoDoc::Iso::StsConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
         when :sts_html
           output_sts_html(isodoc_node, inname, outname)
-        when :isosts
-          if Metanorma::Iso::Sts.enabled?
-            # native metanorma-document transformer via the base-class
-            # document_transformers driver (default)
-            super
-          else
-            # rollback: mnconvert (METANORMA_ISO_NATIVE_STS=0)
-            IsoDoc::Iso::IsoStsConvert.new(options)
-              .convert(inname, isodoc_node, nil, outname)
-          end
         when :presentation
           IsoDoc::Iso::PresentationXMLConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
