@@ -693,14 +693,18 @@ module Metanorma
           )
           anchor = node.id.to_s
           paragraph.anchor = anchor unless anchor.empty?
+          align = attribute_value(node, "align")
+          paragraph.alignment = align if align
           boilerplate_inline(paragraph, node, path)
           paragraph
         end
 
         SPAN_MACRO = /span:([\w-]+)\[([^\]]*)\]/
+        EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
 
         # The boilerplate template's inline content: the XML entity
-        # references and the `span:class[text]` macro the template uses.
+        # references, the `span:class[text]` macro and bare e-mail
+        # addresses the template uses.
         def boilerplate_inline(paragraph, node, path)
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::TextContent)
@@ -713,16 +717,37 @@ module Metanorma
 
         def boilerplate_text(paragraph, text)
           rest = text
-          while (match = SPAN_MACRO.match(rest))
+          loop do
+            match = boilerplate_inline_match(rest)
+            break unless match
+
             before = rest[0, match.begin(0)]
             append(paragraph, "#text", decode_entities(before)) unless before.empty?
+            boilerplate_inline_element(paragraph, match)
+            rest = rest[match.end(0)..].to_s
+          end
+          append(paragraph, "#text", decode_entities(rest)) unless rest.empty?
+        end
+
+        def boilerplate_inline_match(text)
+          span = SPAN_MACRO.match(text)
+          email = EMAIL_PATTERN.match(text)
+          return span if email.nil?
+          return email if span.nil?
+
+          span.begin(0) <= email.begin(0) ? span : email
+        end
+
+        def boilerplate_inline_element(paragraph, match)
+          if match.regexp == SPAN_MACRO
             span = C::Inline::SpanElement.new(class_attr: match[1])
             inner = decode_entities(match[2])
             append(span, "#text", inner) unless inner.empty?
             append(paragraph, "span", span)
-            rest = rest[match.end(0)..].to_s
+          else
+            append(paragraph, "link",
+                   C::Inline::LinkElement.new(target: "mailto:#{match[0]}"))
           end
-          append(paragraph, "#text", decode_entities(rest)) unless rest.empty?
         end
 
         def decode_entities(text)
