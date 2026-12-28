@@ -159,6 +159,9 @@ module Metanorma
                      "document/references/empty"
                    ))
           end
+          if !normative && sort_biblio?
+            references.references = sort_references(references.references)
+          end
           append(root.bibliography, "references", references)
         end
 
@@ -168,11 +171,15 @@ module Metanorma
 
         def prefetch_bibliography(nodes)
           Array(nodes).each do |node|
-            if node.is_a?(CORE::BibliographyEntry)
+            case node
+            when CORE::BibliographyEntry
               resolve_entry(node)
-            elsif node.respond_to?(:children)
-              prefetch_bibliography(node.children)
+            when CORE::Bibliography
+              Array(node.entries).each { |entry| resolve_entry(entry) }
             end
+            next unless node.respond_to?(:children)
+
+            prefetch_bibliography(node.children)
           end
         end
 
@@ -180,9 +187,134 @@ module Metanorma
           @resolved_entries ||= {}
           @resolved_entries[entry.anchor_name.to_s] ||= begin
             item = bibliography.resolve(entry)
-            bibitems[item.id.to_s] = item
+            smartformat_item(item)
+            bibitems[entry.anchor_name.to_s] = item
             item
           end
+        end
+
+        # The legacy bibliography renderer applies the typography smart format
+        # to the record's text nodes.
+        def smartformat_item(item)
+          Array(item.title).each do |title|
+            content = title.content
+            next unless content.is_a?(String)
+
+            formatted = Metanorma::Utils.smartformat(content)
+            title.content = formatted unless formatted == content
+          end
+          item
+        end
+
+        ISO_PUBLISHER_SORT = [
+          { abbrev: "ISO",
+            name: "International Organization for Standardization", rank: 1 },
+          { abbrev: "IEC",
+            name: "International Electrotechnical Commission", rank: 2 },
+        ].freeze
+
+        SKIP_DOCID_TYPES = %w[DOI doi ISSN issn ISBN isbn].freeze
+
+        def sort_biblio?
+          @node&.attr("sort-biblio") != "false"
+        end
+
+        def sort_references(references)
+          references.sort_by { |item| bibliography_sort_key(item) }
+        end
+
+        # The ISO bibliography sort key (legacy `sort_biblio_key`): publisher
+        # class, second publisher, identifier type, docnumber, part, id,
+        # title.
+        def bibliography_sort_key(item)
+          pubclass = publisher_sort_rank(item)
+          second = publisher_sort_second(item)
+          num = item.docnumber.to_s
+          num = nil if num.empty?
+          id = reference_identifier(item)
+          metaid = identifier_of_type(item, "metanorma")
+          abbrid = metaid unless metaid.to_s.match?(/\A\[\d+\]\z/)
+          partid = id&.content.to_s[/\d-(\d+)/, 1]
+          title = reference_title(item)
+          "#{pubclass} :: #{second} :: #{id&.type} :: " \
+            "#{num.nil? ? abbrid : format('%09d', num.to_i)} :: " \
+            "#{format('%09d', partid.to_i)} :: #{id&.content} :: #{title}"
+        end
+
+        def publisher_sort_rank(item)
+          entry = publisher_sort_match(item)
+          return entry[:rank] if entry
+
+          maxrank = ISO_PUBLISHER_SORT.map { |e| e[:rank] }.max
+          standards_reference?(item) ? maxrank + 1 : maxrank + 2
+        end
+
+        def publisher_sort_match(item)
+          orgs = publisher_organizations(item)
+          ISO_PUBLISHER_SORT.sort_by { |e| e[:rank] }.find do |entry|
+            orgs.any? { |org| publisher_org_match?(org, entry) }
+          end
+        end
+
+        def publisher_sort_second(item)
+          entry = publisher_sort_match(item) or return ""
+          publisher_organizations(item)
+            .reject { |org| publisher_org_match?(org, entry) }
+            .filter_map do |org|
+              (org.abbreviation&.content || Array(org.name).first&.content)
+                &.to_s&.strip
+            end.reject(&:empty?).min || ""
+        end
+
+        def publisher_organizations(item)
+          Array(item.contributor).select do |contributor|
+            Array(contributor.role).any? { |role| role.type.to_s == "publisher" }
+          end.filter_map(&:organization)
+        end
+
+        def publisher_org_match?(org, entry)
+          abbr = org.abbreviation&.content&.to_s&.strip
+          name = Array(org.name).first&.content&.to_s&.strip
+          names = Array(entry[:name]).map { |n| n.to_s.strip }.reject(&:empty?)
+          (!entry[:abbrev].to_s.empty? && abbr&.casecmp?(entry[:abbrev])) ||
+            (!name.to_s.empty? && names.include?(name))
+        end
+
+        # Whether a reference is a standards reference: a typed docidentifier
+        # outside the DOI/ISSN/ISBN/metanorma classes, or an untyped one.
+        def standards_reference?(item)
+          Array(item.docidentifier).any? do |docid|
+            type = docid.type.to_s
+            if type.empty?
+              true
+            else
+              !SKIP_DOCID_TYPES.include?(type) && type != "metanorma" &&
+                !type.match?(/\A(?:ISSN|ISBN|issn|isbn)\./)
+            end
+          end
+        end
+
+        def reference_identifier(item)
+          docids = Array(item.docidentifier)
+          docids.find(&:primary) ||
+            docids.find do |docid|
+              type = docid.type.to_s
+              !type.empty? &&
+                !SKIP_DOCID_TYPES.include?(type) && type != "metanorma" &&
+                !type.match?(/\A(?:ISSN|ISBN|issn|isbn)\./)
+            end
+        end
+
+        def identifier_of_type(item, type)
+          docid = Array(item.docidentifier).find { |d| d.type.to_s == type }
+          docid&.content&.to_s
+        end
+
+        def reference_title(item)
+          titles = Array(item.title)
+          main = titles.find { |t| t.type.to_s == "main" } ||
+            titles.first
+          main&.content&.to_s || item.formattedref&.content&.to_s
         end
 
         # The prescribed terms section. A terms section holding nested terms
