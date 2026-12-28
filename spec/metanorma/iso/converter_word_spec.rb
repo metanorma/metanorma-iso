@@ -142,7 +142,7 @@ RSpec.describe Metanorma::Iso::Converter do
       end
     end
 
-    let(:word) { instance_spy(IsoDoc::Iso::Docx::Converter) }
+    let(:word) { instance_spy(Metanorma::Iso::Docx::Converter) }
     let(:converter) { flavor.new("iso", {}) }
 
     before do
