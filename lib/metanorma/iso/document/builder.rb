@@ -641,9 +641,11 @@ module Metanorma
         end
 
         def boilerplate_model(rendered)
+          rendered, aligns = strip_align_directives(rendered)
           core = ::Metanorma::Document::Builder::Source.parse(
             rendered, format: :asciidoc, resolve_includes: false,
           )
+          @boilerplate_align = align_paragraphs(core, aligns)
           boilerplate = ::Metanorma::Standoc::Document::Boilerplate.new
           Array(core.children).each_with_index do |node, index|
             next unless node.is_a?(CORE::SectionElement)
@@ -656,6 +658,50 @@ module Metanorma
             append(boilerplate, element, statement)
           end
           boilerplate
+        end
+
+        # Ceradoc's AsciiDoc CoreModel does not carry a paragraph's block
+        # attribute list ([align=left]); the boilerplate directive is read
+        # off the template and paired with its paragraph by its first line.
+        def strip_align_directives(rendered)
+          aligns = []
+          lines = rendered.lines
+          lines.each_with_index do |line, i|
+            match = /\A\[align=([A-Za-z]+)\]\s*\z/.match(line) or next
+            following = lines[(i + 1)..].find do |l|
+              stripped = l.strip
+              !stripped.empty? && !stripped.start_with?("[", "=")
+            end
+            aligns << [match[1], following.to_s.strip] unless following.nil?
+            lines[i] = ""
+          end
+          [lines.join, aligns]
+        end
+
+        def align_paragraphs(core, aligns)
+          map = {}.compare_by_identity
+          return map if aligns.empty?
+
+          paragraphs = []
+          collect_paragraphs(core, paragraphs)
+          aligns.each do |align, start_text|
+            paragraph = paragraphs.find do |para|
+              para.content.to_s.strip.start_with?(start_text)
+            end
+            map[paragraph] = align if paragraph
+          end
+          map
+        end
+
+        def collect_paragraphs(node, out)
+          return unless node
+
+          if node.is_a?(CORE::ParagraphBlock)
+            out << node
+            return
+          end
+          children = node.respond_to?(:children) ? node.children : nil
+          Array(children).each { |child| collect_paragraphs(child, out) }
         end
 
         def boilerplate_statement(node, path)
@@ -697,7 +743,8 @@ module Metanorma
           )
           anchor = node.id.to_s
           paragraph.anchor = anchor unless anchor.empty?
-          align = attribute_value(node, "align")
+          align = attribute_value(node, "align") ||
+            (@boilerplate_align || {})[node]
           paragraph.alignment = align if align
           boilerplate_inline(paragraph, node, path)
           paragraph
