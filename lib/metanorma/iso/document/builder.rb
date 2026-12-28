@@ -185,6 +185,7 @@ module Metanorma
           terms = ISO::Sections::IsoTermsSection.new
           section_identity(terms, node, obligation: "normative")
           terms.title = title_element(node.title)
+          insert_terms_boilerplate(terms) if terms_entries?(node)
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::SectionElement)
               add_terms_child(terms, child)
@@ -193,6 +194,48 @@ module Metanorma
             end
           end
           terms
+        end
+
+        # The boilerplate a terms entries section opens with: the internal
+        # terms statement and the terminology databases note, from the
+        # document language's label pack. The label text is AsciiDoc snippet
+        # markup and is parsed by the document builder's own source front end.
+        def insert_terms_boilerplate(terms)
+          [
+            document_label("internal_terms_boilerplate"),
+            document_label("term_def_boilerplate"),
+          ].each_with_index do |text, i|
+            next if text.nil? || text.empty?
+
+            snippet_blocks(text).each_with_index do |block_node, j|
+              block(terms, block_node, "document/terms/boilerplate/#{i}/#{j}")
+            end
+          end
+        end
+
+        def snippet_blocks(text)
+          core = ::Metanorma::Document::Builder::Source.parse(
+            text, format: :asciidoc, resolve_includes: false,
+          )
+          Array(core.children)
+        end
+
+        # A terms section holding term entries of its own (not terms or
+        # definitions subclauses) is the section the boilerplate opens.
+        def terms_entries?(node)
+          Array(node.children).any? do |child|
+            child.is_a?(CORE::SectionElement) && term_entry?(child)
+          end
+        end
+
+        def term_entry?(node)
+          style = attribute_value(node, "style")
+          return false if %w[.nonterm .terms .boilerplate].include?(style)
+
+          type = clause_type(node)
+          return false if %w[terms definitions].include?(type&.type)
+
+          !term_contains_subclauses?(node)
         end
 
         # A subsection of a terms section is a nested terms section when it
@@ -236,8 +279,12 @@ module Metanorma
                            type: type || clause_type(node)&.variant,
                            obligation: "normative")
           definitions.title = title_element(node.title)
+          previous = @in_definitions
+          @in_definitions = true
           add_section_content(definitions, node)
           definitions
+        ensure
+          @in_definitions = previous
         end
 
         def build_clause(node, type: nil, obligation: nil)
@@ -270,6 +317,7 @@ module Metanorma
         # sources.
         def build_term(node)
           term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
+          term.anchor = unique_anchor("term", node.title.to_s)
           append(term, "preferred", term_designation(node.title))
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
@@ -280,7 +328,7 @@ module Metanorma
             elsif term_source?(child)
               append(term, "source", build_term_source(child, at))
             elsif child.is_a?(CORE::ParagraphBlock)
-              append(term, "p", term_paragraph(child, at))
+              term_paragraph_block(term, child, at)
             else
               block(term, child, at)
             end
@@ -289,21 +337,32 @@ module Metanorma
         end
 
         # A paragraph of a term entry: a designation or domain macro alone in
-        # the paragraph is the designation it names, in place.
-        def term_paragraph(node, path)
-          paragraph = ISO::Terms::TermParagraph.new(id: id(node, path))
+        # the paragraph is the designation it names, lifted onto the term; a
+        # definition paragraph becomes the term's definition.
+        def term_paragraph_block(term, node, path)
           children = Array(node.children).reject { |child| whitespace_text?(child) }
           macro = children.size == 1 && children.first.is_a?(CORE::TermElement) &&
                     DESIGNATION_MACROS[children.first.format_type.to_s]
           if macro == "domain"
-            append(paragraph, "domain",
+            append(term, "domain",
                    ISO::Terms::TermDomainElement.new(text: children.first.content.to_s))
           elsif macro
-            append(paragraph, macro, term_designation(children.first.content.to_s))
+            append(term, macro, term_designation(children.first.content.to_s))
           else
-            inline_content(paragraph, node, path)
+            append(term, "definition", build_term_definition(node, path))
           end
-          paragraph
+        end
+
+        def build_term_definition(node, path)
+          definition = ISO::Terms::TermDefinition.new(
+            id: "_#{Metanorma::Utils.random_uuid}"
+          )
+          verbal = ISO::Terms::VerbalDefinition.new(
+            id: "_#{Metanorma::Utils.random_uuid}"
+          )
+          append(verbal, "p", paragraph(node, "#{path}/p", authored: false))
+          definition.verbal_definition = verbal
+          definition
         end
 
         # A term source paragraph (the `[.source]` role): a cross-reference,
