@@ -12,26 +12,6 @@ module Metanorma
       class Builder < ::Metanorma::Document::Builder
         ISO = ::Metanorma::Iso::Document
 
-        # Section titles the flavor recognises as the prescribed clause
-        # types, with the synonyms it streamlines to them.
-        SECTION_TYPES = {
-          "terms and definitions" => %w[
-            terms, definitions, symbols and abbreviated terms
-            terms, definitions, symbols and abbreviations
-            terms, definitions and symbols
-            terms, definitions and abbreviations
-            terms, definitions and abbreviated terms
-            terms and definitions
-          ],
-          "symbols and abbreviated terms" => %w[
-            symbols and abbreviated terms
-            symbols
-            abbreviated terms
-            abbreviations
-            symbols and abbreviations
-          ],
-        }.freeze
-
         # The term macros that designate a term (the paragraph holding the
         # macro becomes a designation of the term entry).
         DESIGNATION_MACROS = {
@@ -89,26 +69,27 @@ module Metanorma
         end
 
         def add_iso_section(root, node)
-          title = node.title.to_s.strip
+          type = clause_type(node)
           style = attribute_value(node, "style")
           obligation = attribute_value(node, "obligation") || "normative"
 
           if style == "appendix" && node.level == 1
             add_annex(root, node, obligation)
-          elsif title.casecmp("Foreword").zero?
+          elsif type&.type == "foreword"
             add_foreword(root, Array(node.children))
-          elsif title.casecmp("Introduction").zero?
+          elsif type&.type == "introduction"
             add_introduction(root, node, obligation)
-          elsif title.casecmp("Scope").zero?
+          elsif type&.type == "scope"
             append(root.sections, "clause",
                    build_clause(node, type: "scope", obligation: obligation))
-          elsif title.downcase.include?("normative references")
+          elsif type&.type == "normative-references"
             add_references(root, node, normative: true)
-          elsif section_type(node) == "terms and definitions"
-            append(root.sections, "terms", build_terms(node))
-          elsif section_type(node) == "symbols and abbreviated terms"
-            append(root.sections, "definitions", build_definitions_section(node))
-          elsif title.casecmp("Bibliography").zero?
+          elsif type&.type == "terms"
+            add_terms(root, node)
+          elsif type&.type == "definitions"
+            append(root.sections, "definitions",
+                   build_definitions_section(node, type.variant))
+          elsif type&.type == "bibliography"
             add_references(root, node, normative: false)
           else
             append(root.sections, "clause", build_clause(node, obligation: obligation))
@@ -163,8 +144,31 @@ module Metanorma
           @bibliography ||= ::Metanorma::Document::Builder::Bibliography.new(@converter, @node)
         end
 
-        # The prescribed terms section: the terms and the symbols subsections
-        # it holds, or the term entries themselves.
+        # The prescribed terms section. A terms section holding nested terms
+        # sections and no term entry of its own is the outer terms clause
+        # (legacy `terms_terms_cleanup` renames <terms>[terms][not(term)]
+        # to <clause type="terms">).
+        def add_terms(root, node)
+          terms = build_terms(node)
+          if terms.terms.any? && terms.term.empty?
+            append(root.sections, "clause", terms_to_clause(terms))
+          else
+            append(root.sections, "terms", terms)
+          end
+        end
+
+        def terms_to_clause(terms)
+          clause = ISO::Sections::IsoClauseSection.new
+          clause.clause = []
+          clause.id = terms.id
+          clause.obligation = terms.obligation
+          clause.type = "terms"
+          clause.title = terms.title
+          clause.terms = terms.terms
+          clause.definitions = terms.definitions
+          clause
+        end
+
         def build_terms(node)
           terms = ISO::Sections::IsoTermsSection.new
           section_identity(terms, node, obligation: "normative")
@@ -180,23 +184,25 @@ module Metanorma
         end
 
         # A subsection of a terms section is a nested terms section when it
-        # holds subclauses of its own, a definitions section by its title, a
-        # clause when titled as the terms section itself, and a term entry
-        # otherwise.
+        # holds subclauses of its own, a definitions section by its declared
+        # clause type, a clause when titled as the terms section itself, and
+        # a term entry otherwise.
         def add_terms_child(terms, node)
           style = attribute_value(node, "style")
+          type = clause_type(node)
           if style == ".nonterm"
             append(terms, "clause", build_clause(node))
           elsif style == ".terms"
             append(terms, "terms", build_terms(node))
           elsif style == ".boilerplate"
             append(terms, "clause", build_clause(node, type: "boilerplate"))
-          elsif section_type(node) == "symbols and abbreviated terms"
-            append(terms, "definitions", build_definitions_section(node))
-          elsif section_type(node) == "terms and definitions"
-            append(terms, "clause", build_clause(node))
           elsif term_contains_subclauses?(node) && style != ".term"
             append(terms, "terms", build_terms(node))
+          elsif type&.type == "definitions"
+            append(terms, "definitions",
+                   build_definitions_section(node, type.variant))
+          elsif type&.type == "terms"
+            append(terms, "clause", build_clause(node))
           else
             append(terms, "term", build_term(node))
           end
@@ -212,21 +218,14 @@ module Metanorma
             attribute_value(node, "style") == ".grouping"
         end
 
-        def build_definitions_section(node)
+        def build_definitions_section(node, type = nil)
           definitions = ::Metanorma::Standoc::Document::Sections::DefinitionSection.new
-          section_identity(definitions, node, type: definitions_type(node),
-                                            obligation: "normative")
+          section_identity(definitions, node,
+                           type: type || clause_type(node)&.variant,
+                           obligation: "normative")
           definitions.title = title_element(node.title)
           add_section_content(definitions, node)
           definitions
-        end
-
-        # Symbols sections are typed by their (unstreamlined) title.
-        def definitions_type(node)
-          case section_title(node)
-          when "symbols" then "symbols"
-          when "abbreviated terms", "abbreviations" then "abbreviated_terms"
-          end
         end
 
         def build_clause(node, type: nil, obligation: nil)
@@ -400,16 +399,23 @@ module Metanorma
           entry&.value&.to_s
         end
 
+        # The section title as written: the declarative clause-type table
+        # normalizes markup, case, whitespace and a trailing period.
         def section_title(node)
-          node.title.to_s.gsub(/<[^<>]+>/, "").strip.downcase.sub(/\.\z/, "")
+          node.title.to_s.gsub(/<[^<>]+>/, "").strip
         end
 
-        def section_type(node)
-          title = section_title(node)
-          SECTION_TYPES.each do |type, titles|
-            return type if titles.include?(title)
-          end
-          title
+        # The clause type of a section, resolved from its authored title
+        # through the declarative clause-type declarations (any language
+        # the i18n label packs carry); nil is a plain clause.
+        def clause_type(node)
+          ::Metanorma::Document::ClauseTypes.default.type_for(
+            section_title(node), language: document_language
+          )
+        end
+
+        def document_language
+          @node&.respond_to?(:attr) ? @node.attr("language") : nil
         end
       end
     end
