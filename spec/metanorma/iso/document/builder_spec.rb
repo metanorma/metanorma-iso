@@ -31,6 +31,7 @@ RSpec.describe Metanorma::Iso::Document::Builder do
     expect(bibdata.title.map(&:content)).to eq(
       ["Guidelines for addressing climate change in standards"] * 2,
     )
+    expect(bibdata.schema_version).to be_nil
   end
 
   it "renders every document identifier from the Pubid identifier" do
@@ -41,6 +42,7 @@ RSpec.describe Metanorma::Iso::Document::Builder do
     expect(identifiers["ISO"]).to eq("ISO FDGuide 99999.2:2020")
     expect(identifiers["URN"]).to eq("urn:iso:std:iso:guide:99999:stage-50.00.v2:en")
     expect(identifiers["iso-undated"]).to eq("ISO FDGuide 99999.2")
+    expect(identifiers["iso-with-lang"]).to eq("ISO FDGuide 99999.2:2020(en)")
     expect(bibdata.docidentifier.find(&:primary).type).to eq("ISO")
     expect(bibdata.docnumber).to eq("99999")
   end
@@ -66,7 +68,8 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       .to eq("International Organization for Standardization")
     expect(publisher.organization.abbreviation.content).to eq("ISO")
     committee = bibdata.contributor.find { |c| c.role.first.description.any? }
-    expect(committee.organization.subdivision.first.type).to eq("technical-committee")
+    expect(committee.organization.subdivision.first.type).to eq("Technical committee")
+    expect(committee.organization.subdivision.first.subtype).to eq("TC")
     expect(committee.organization.subdivision.first.name.first.content)
       .to eq("Technical Management Board - groups")
   end
@@ -85,7 +88,7 @@ RSpec.describe Metanorma::Iso::Document::Builder do
     expect(bibdata.ext.stagename.content).to eq("Final Draft Guide")
     expect(bibdata.ext.stagename.abbreviation).to eq("FDGUIDE")
     expect(bibdata.ext.ics.map(&:code)).to eq(["01.120"])
-    expect(bibdata.ext.structuredidentifier.project_number.content).to eq("99999")
+    expect(bibdata.ext.structuredidentifier.project_number.content).to eq("ISO 99999")
   end
 
   it "is the document model's bibdata, serialized by the document" do

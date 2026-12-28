@@ -46,6 +46,13 @@ module Metanorma
             "workgroup" => "WG",
           }.freeze
 
+          # The ISO extension renders without a schema-version attribute in
+          # legacy ISO bibdata (the flavor's schema version belongs to the
+          # relaton index, not the document's semantic XML).
+          class IsoExt < ::Relaton::Iso::Ext
+            def get_schema_version = nil
+          end
+
           RELATION_TYPES = %w(
             part-of translated-from obsoletes successor-of manifestation-of
             related annotation-of has-draft
@@ -61,7 +68,9 @@ module Metanorma
           end
 
           def build
-            ::Relaton::Iso::ItemData.new(
+            ext = extension
+            ext.schema_version = nil
+            item = ::Relaton::Iso::ItemData.new(
               type: "standard",
               title: titles,
               docidentifier: identifiers,
@@ -77,8 +86,12 @@ module Metanorma
               version: version,
               keyword: keywords,
               relation: relations,
-              ext: extension,
+              ext: ext,
             )
+            # ItemData #initialize assigns the model schema version; legacy
+            # ISO bibdata carries no schema-version attribute.
+            item.schema_version = nil
+            item
           end
 
           private
@@ -115,7 +128,7 @@ module Metanorma
             return unless text && !text.empty?
 
             list << B::Title.new(type: type, content: text.to_s,
-                                 language: language, script: script_for(language))
+                                 language: language)
           end
 
           # The full main title: the title components joined with " -- ".
@@ -144,10 +157,6 @@ module Metanorma
                 .grep(/\Atitle-(?:intro|main|part|complementary)-/)
                 .map { |a| a.sub(/\Atitle-(?:intro|main|part|complementary)-/, "") }
                 .uniq
-          end
-
-          def script_for(language)
-            Metanorma::Utils.default_script(language)
           end
 
           # ---- identifiers ----
@@ -179,7 +188,7 @@ module Metanorma
                     docidentifier(pubid, "URN")]
             unless amendment?
               list << docidentifier(pubid, "iso-undated")
-              list << docidentifier(pubid, "iso-with-lang")
+              list << docidentifier(with_lang_pubid_identifier, "iso-with-lang")
             end
             list
           end
@@ -208,20 +217,25 @@ module Metanorma
             @pubid_identifier ||= build_pubid
           end
 
-          def build_pubid
-            klass = Pubid::Iso.locate_type(type_code) ||
-                    Pubid::Iso::Identifiers::InternationalStandard
-            klass.new(**pubid_attributes)
+          # The long-form language rendering ("(en)") used by iso-with-lang.
+          def with_lang_pubid_identifier
+            @with_lang_pubid_identifier ||= build_pubid(:long)
           end
 
-          def pubid_attributes
+          def build_pubid(lang_form = :short)
+            klass = Pubid::Iso.locate_type(type_code) ||
+                    Pubid::Iso::Identifiers::InternationalStandard
+            klass.new(**pubid_attributes(lang_form))
+          end
+
+          def pubid_attributes(lang_form = :short)
             attrs = {}
             attrs[:number] = attr("docnumber") if attr("docnumber")
             attrs[:part] = partnumber if partnumber
             attrs[:date] = Pubid::Components::Date.new(year: year) if year
             attrs[:publisher] = publisher_component
             attrs[:copublishers] = copublisher_components unless copublisher_components.empty?
-            attrs[:languages] = pubid_languages
+            attrs[:languages] = pubid_languages(lang_form)
             attrs[:typed_stage] = typed_stage if typed_stage
             if attr("iteration")
               attrs[:stage_iteration] = Pubid::Components::Iteration.new(number: attr("iteration").to_s)
@@ -276,12 +290,14 @@ module Metanorma
             end
           end
 
-          def pubid_languages
+          def pubid_languages(lang_form = :short)
             language = attr("language") || "en"
-            [Pubid::Components::Language.new(
-              code: language,
-              original_code: LANGUAGE_SINGLE_CHAR[language] || language,
-            )]
+            original = if lang_form == :long
+                         language
+                       else
+                         LANGUAGE_SINGLE_CHAR[language] || language
+                       end
+            [Pubid::Components::Language.new(code: language, original_code: original)]
           end
 
           def cen?
@@ -444,13 +460,28 @@ module Metanorma
 
           def committee_subdivision(type)
             kind = type.sub(/\Aapproval-/, "")
-            number = attr("#{type}-number")
-            code = number && "#{attr("#{type}-type") || COMMITTEE_CODES[kind]} #{number}".strip
             B::Subdivision.new(
-              type: kind,
+              type: kind.tr("-", " ").capitalize,
+              subtype: committee_subtype(type, kind),
               name: [B::TypedLocalizedString.new(content: attr(type).to_s)],
-              identifier: code ? [B::OrganizationType::Identifier.new(content: code)] : [],
+              identifier: committee_identifier(type, kind),
             )
+          end
+
+          def committee_subtype(type, kind)
+            subtype = attr("#{type}-type")
+            subtype.nil? ? COMMITTEE_CODES[kind] : subtype
+          end
+
+          def committee_identifier(type, kind)
+            number = attr("#{type}-number")
+            return [] if number.nil? || number.empty?
+
+            prefix = attr("#{type}-type")
+            prefix = COMMITTEE_CODES[kind] if prefix.nil?
+            prefix = "" if prefix == "Other"
+            code = "#{prefix} #{number}".strip
+            code.empty? ? [] : [B::OrganizationType::Identifier.new(content: code)]
           end
 
           def contributor(role, organization: nil, description: nil)
@@ -579,7 +610,7 @@ module Metanorma
           # ---- extension ----
 
           def extension
-            ::Relaton::Iso::Ext.new(
+            IsoExt.new(
               doctype: ::Relaton::Iso::Doctype.new(content: doctype),
               subdoctype: attr("docsubtype"),
               flavor: "iso",
@@ -625,15 +656,25 @@ module Metanorma
             return nil unless attr("docnumber")
 
             ::Relaton::Iso::StructuredIdentifier.new(
-              type: publishers.first,
               project_number: ::Relaton::Iso::ProjectNumber.new(
-                content: attr("docnumber"),
+                content: prefixed_project_number,
                 part: partnumber,
                 amendment: attr("amendment-number"),
                 corrigendum: attr("corrigendum-number"),
                 origyr: attr("created-date"),
               ),
             )
+          end
+
+          # Legacy ISO cleanup prefixes the project number with the publisher
+          # abbreviations ("ISO 99999") unless an amendment-family document.
+          def prefixed_project_number
+            number = attr("docnumber").to_s
+            return number if amendment? || %w(addendum supplement extract).include?(doctype)
+
+            prefix = publishers.join("/")
+            separator = number.start_with?("/") ? "" : " "
+            "#{prefix}#{separator}#{number}"
           end
 
           def split_csv(value)

@@ -128,7 +128,9 @@ module Metanorma
           section_identity(references, node, obligation: "informative")
           references.normative = normative
           references.references = []
-          references.title = title_element(node.title)
+          references.title = title_element(
+            document_label(normative ? "normref" : "bibliography") || node.title
+          )
           if node.is_a?(CORE::Bibliography)
             Array(node.entries).each do |entry|
               track_refid(entry.anchor_name)
@@ -136,6 +138,16 @@ module Metanorma
             end
           else
             add_section_content(references, node)
+          end
+          if normative && references.references.empty? &&
+              Array(references.subsections).empty?
+            append(references, "p",
+                   paragraph(
+                     CORE::ParagraphBlock.new(
+                       content: document_label("norm_empty_pref").to_s
+                     ),
+                     "document/references/empty"
+                   ))
           end
           append(root.bibliography, "references", references)
         end
