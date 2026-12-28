@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "relaton/iso"
+require "liquid"
 
 # The ISO i18n label pack (i18n-<tag>.yaml) layers over the core packs for
 # document labels (references titles, terms boilerplate, ...).
@@ -57,6 +58,7 @@ module Metanorma
               add_references(root, node, normative: false)
             end
           end
+          add_boilerplate(root)
           root
         end
 
@@ -576,6 +578,156 @@ module Metanorma
           ::Metanorma::Document::ClauseTypes.default.type_for(
             section_title(node), language: document_language
           )
+        end
+
+        # ---- boilerplate ----------------------------------------------------
+
+        # The flavor's boilerplate: the AsciiDoc template in the document
+        # language, Liquid-expanded from the model (document scheme, stage,
+        # agency, copyright years), parsed by the document builder's own
+        # source front end, and built into the boilerplate model.
+        def add_boilerplate(root)
+          return unless root.class.attributes.key?(:boilerplate)
+
+          path = boilerplate_template_path or return
+          rendered = Liquid::Template.parse(
+            File.read(path, encoding: "UTF-8"),
+          ).render(boilerplate_template_vars(root))
+          root.boilerplate = boilerplate_model(rendered)
+        end
+
+        def boilerplate_template_path
+          file = case document_language
+                 when "fr" then "boilerplate-fr.adoc"
+                 when "ru" then "boilerplate-ru.adoc"
+                 else "boilerplate.adoc"
+                 end
+          path = File.expand_path("../#{file}", __dir__)
+          File.file?(path) ? path : nil
+        end
+
+        def boilerplate_template_vars(root)
+          bibdata = root.bibdata
+          copyright = Array(bibdata&.copyright).map do |entry|
+            { "from" => entry.from.to_s }
+          end
+          {
+            "document_scheme" => @converter&.document_scheme(@node)&.to_s,
+            "stage_int" => bibdata_stage(bibdata),
+            "agency" => boilerplate_agency(bibdata),
+            "bibdata" => { "copyright" => copyright },
+            "blank" => "",
+          }
+        end
+
+        def bibdata_stage(bibdata)
+          stage = bibdata&.status&.stage
+          content = stage.respond_to?(:content) ? stage.content : stage
+          content.to_s.to_i
+        end
+
+        def boilerplate_agency(bibdata)
+          contrib = Array(bibdata&.contributor).find do |c|
+            Array(c.role).any? { |r| r.type.to_s == "publisher" }
+          end
+          abbreviation = contrib&.organization&.abbreviation
+          content = abbreviation.respond_to?(:content) ? abbreviation.content : abbreviation
+          value = content.to_s.strip
+          value.empty? ? "ISO" : value
+        end
+
+        def boilerplate_model(rendered)
+          core = ::Metanorma::Document::Builder::Source.parse(
+            rendered, format: :asciidoc, resolve_includes: false,
+          )
+          boilerplate = ::Metanorma::Standoc::Document::Boilerplate.new
+          Array(core.children).each_with_index do |node, index|
+            next unless node.is_a?(CORE::SectionElement)
+
+            element = node.title.to_s.strip
+            attr_name = element.tr("-", "_").to_sym
+            next unless boilerplate.class.attributes.key?(attr_name)
+
+            statement = boilerplate_statement(node, "document/boilerplate/#{index}")
+            append(boilerplate, element, statement)
+          end
+          boilerplate
+        end
+
+        def boilerplate_statement(node, path)
+          statement = ::Metanorma::Standoc::Document::Sections::ContentSection.new
+          Array(node.children).each_with_index do |child, index|
+            if child.is_a?(CORE::SectionElement)
+              append(statement, "clause",
+                     boilerplate_clause(child, "#{path}/#{index}"))
+            elsif child.is_a?(CORE::ParagraphBlock)
+              append(statement, "p", boilerplate_paragraph(child, "#{path}/#{index}"))
+            else
+              block(statement, child, "#{path}/#{index}")
+            end
+          end
+          statement
+        end
+
+        def boilerplate_clause(node, path)
+          clause = ::Metanorma::Standoc::Document::Sections::ContentSection.new(
+            id: "_#{Metanorma::Utils.random_uuid}",
+            obligation: "normative", inline_header: false,
+          )
+          anchor = node.id.to_s
+          clause.anchor = anchor unless anchor.empty?
+          clause.title = title_element(node.title)
+          Array(node.children).each_with_index do |child, index|
+            if child.is_a?(CORE::ParagraphBlock)
+              append(clause, "p", boilerplate_paragraph(child, "#{path}/#{index}"))
+            else
+              block(clause, child, "#{path}/#{index}")
+            end
+          end
+          clause
+        end
+
+        def boilerplate_paragraph(node, path)
+          paragraph = C::Paragraphs::ParagraphBlock.new(
+            id: "_#{Metanorma::Utils.random_uuid}"
+          )
+          anchor = node.id.to_s
+          paragraph.anchor = anchor unless anchor.empty?
+          boilerplate_inline(paragraph, node, path)
+          paragraph
+        end
+
+        SPAN_MACRO = /span:([\w-]+)\[([^\]]*)\]/
+
+        # The boilerplate template's inline content: the XML entity
+        # references and the `span:class[text]` macro the template uses.
+        def boilerplate_inline(paragraph, node, path)
+          Array(node.children).each_with_index do |child, index|
+            if child.is_a?(CORE::TextContent)
+              boilerplate_text(paragraph, child.text.to_s)
+            else
+              inline(paragraph, child, "#{path}/#{index}")
+            end
+          end
+        end
+
+        def boilerplate_text(paragraph, text)
+          rest = text
+          while (match = SPAN_MACRO.match(rest))
+            before = rest[0, match.begin(0)]
+            append(paragraph, "#text", decode_entities(before)) unless before.empty?
+            span = C::Inline::SpanElement.new(class_attr: match[1])
+            inner = decode_entities(match[2])
+            append(span, "#text", inner) unless inner.empty?
+            append(paragraph, "span", span)
+            rest = rest[match.end(0)..].to_s
+          end
+          append(paragraph, "#text", decode_entities(rest)) unless rest.empty?
+        end
+
+        def decode_entities(text)
+          require "htmlentities"
+          HTMLEntities.new.decode(text)
         end
 
         def document_language
