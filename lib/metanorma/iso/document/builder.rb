@@ -36,6 +36,10 @@ module Metanorma
           root.bibliography ||= ::Metanorma::Standoc::Document::Sections::BibliographySection.new
           root.bibliography.references ||= []
 
+          # Resolve the bibliography entries before the body is built, so a
+          # term source can read the cited item's identifier.
+          prefetch_bibliography(body)
+
           leading = []
           body.each do |node|
             if node.is_a?(CORE::SectionElement) || node.is_a?(CORE::Bibliography)
@@ -140,9 +144,7 @@ module Metanorma
           if node.is_a?(CORE::Bibliography)
             Array(node.entries).each do |entry|
               track_refid(entry.anchor_name)
-              item = bibliography.resolve(entry)
-              bibitems[item.id.to_s] = item
-              references.references << item
+              references.references << resolve_entry(entry)
             end
           else
             add_section_content(references, node)
@@ -162,6 +164,25 @@ module Metanorma
 
         def bibliography
           @bibliography ||= ::Metanorma::Document::Builder::Bibliography.new(@converter, @node)
+        end
+
+        def prefetch_bibliography(nodes)
+          Array(nodes).each do |node|
+            if node.is_a?(CORE::BibliographyEntry)
+              resolve_entry(node)
+            elsif node.respond_to?(:children)
+              prefetch_bibliography(node.children)
+            end
+          end
+        end
+
+        def resolve_entry(entry)
+          @resolved_entries ||= {}
+          @resolved_entries[entry.anchor_name.to_s] ||= begin
+            item = bibliography.resolve(entry)
+            bibitems[item.id.to_s] = item
+            item
+          end
         end
 
         # The prescribed terms section. A terms section holding nested terms
