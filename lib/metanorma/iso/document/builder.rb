@@ -150,7 +150,7 @@ module Metanorma
         # to <clause type="terms">).
         def add_terms(root, node)
           terms = build_terms(node)
-          if terms.terms.any? && terms.term.empty?
+          if Array(terms.terms).any? && Array(terms.term).empty?
             append(root.sections, "clause", terms_to_clause(terms))
           else
             append(root.sections, "terms", terms)
@@ -164,8 +164,8 @@ module Metanorma
           clause.obligation = terms.obligation
           clause.type = "terms"
           clause.title = terms.title
-          clause.terms = terms.terms
-          clause.definitions = terms.definitions
+          clause.terms = Array(terms.terms) if terms.terms
+          clause.definitions = Array(terms.definitions) if terms.definitions
           clause
         end
 
