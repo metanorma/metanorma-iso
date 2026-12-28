@@ -559,6 +559,10 @@ module Metanorma
         end
 
         def attribute_value(node, name)
+          if node.respond_to?(:attr)
+            value = node.attr(name.to_s)
+            return value.to_s unless value.nil?
+          end
           return unless node.respond_to?(:attributes) && node.attributes
 
           entry = Array(node.attributes.entries).find { |item| item.key.to_s == name.to_s }
