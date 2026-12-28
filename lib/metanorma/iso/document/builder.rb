@@ -672,7 +672,7 @@ module Metanorma
               stripped = l.strip
               !stripped.empty? && !stripped.start_with?("[", "=")
             end
-            aligns << [match[1], following.to_s.strip] unless following.nil?
+            aligns << [match[1], following.to_s.strip.sub(/\s+\+\z/, "")] unless following.nil?
             lines[i] = ""
           end
           [lines.join, aligns]
