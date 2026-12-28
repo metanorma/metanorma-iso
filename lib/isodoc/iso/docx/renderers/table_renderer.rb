@@ -23,6 +23,10 @@ module IsoDoc
               build_table_sections(table, tbl)
             end
             append_collected_footnotes(tbl, footnotes)
+            unless table.fmt_name || table.name
+              first = Anchoring.table_paragraph(tbl.model)
+              anchor_paragraph(table, first) if first
+            end
             nested = doc.is_a?(TableCellElement::CellTarget)
             ensure_table_structure(tbl.model, table.width, colgroup_weights(table), nested: nested)
 
@@ -84,7 +88,13 @@ module IsoDoc
             title_para = Uniword::Builder::ParagraphBuilder.new
             title_para.style = @resolver.table_title_style
             with_bookmark(table, title_para) do
-              @inline_renderer.render(name, title_para)
+              # The simple template numbers captions in English. Keep the
+              # presentation label and cancel the inherited Word number.
+              if @inline_renderer.heading_number_text(name)
+                @inline_renderer.render_source_numbered(name, title_para)
+              else
+                @inline_renderer.render(name, title_para)
+              end
             end
             doc << title_para
           end
@@ -113,7 +123,7 @@ module IsoDoc
           TABLE_ATTACHMENT_ATTRS = %i[note example sourcecode dl key].freeze
 
           NESTED_TABLE = Metanorma::Document::Components::Tables::TableBlock
-          CELL_BLOCK_ELEMENTS = %w[note example p ol ul dl sourcecode quote table figure].freeze
+          CELL_BLOCK_ELEMENTS = %w[note example p ol ul dl sourcecode quote table figure formula key].freeze
 
           # OOXML default table look val 04A0: first-row + first-column
           # special formatting on, no banding. Matches Word's "Table Grid".

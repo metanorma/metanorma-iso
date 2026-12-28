@@ -55,11 +55,12 @@ module IsoDoc
         # date, one-paragraph title, then the stage badge.
         def render_early_stage(bibdata, doc)
           [doc_number(bibdata), early_project_identifier(bibdata),
-           early_committee(bibdata), edition_text(bibdata),
-           date_text(bibdata)].each do |line|
+           early_committee(bibdata), secretariat_line(bibdata),
+           edition_text(bibdata), date_text(bibdata)].each do |line|
             render_cover_line(doc, line) if line && !line.empty?
           end
           render_cover_title(doc, full_title(bibdata))
+          render_cover_subtitle(doc, amendment_title(document_title(bibdata)))
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
           render_cover_line(doc, "")
@@ -77,6 +78,7 @@ module IsoDoc
           render_cover_line(doc, "")
           render_cover_title(doc, main_title(bibdata))
           render_cover_subtitle(doc, subtitle(bibdata))
+          render_cover_subtitle(doc, amendment_title(document_title(bibdata)))
           render_translated_subtitle(doc, bibdata)
           render_cover_line(doc, "")
           render_cover_line(doc, stage_label(bibdata))
@@ -147,7 +149,14 @@ module IsoDoc
         # title in the other ISO language (FR for EN documents, EN for FR)
         # as an italic cover line under the main title (docsubtitle).
         def render_translated_subtitle(doc, bib)
-          text = translated_title(bib)
+          title = translated_title(bib)
+          return unless title
+
+          render_translation(doc, compose_localized_title(title))
+          render_translation(doc, amendment_title(title)) if title.title_main
+        end
+
+        def render_translation(doc, text)
           return if text.nil? || text.empty?
 
           para = Uniword::Builder::ParagraphBuilder.new
@@ -340,11 +349,7 @@ module IsoDoc
         def translated_title(bib)
           doc_lang = language_code(bib)
           other = doc_lang == "fr" ? "en" : "fr"
-          localized = localized_title_in(bib, other) ||
-            other_language_title(bib, doc_lang)
-          return nil unless localized
-
-          compose_localized_title(localized)
+          localized_title_in(bib, other) || other_language_title(bib, doc_lang)
         end
 
         def localized_title_in(bib, lang)
@@ -375,7 +380,8 @@ module IsoDoc
         def compose_localized_title(localized)
           parts = []
           parts << typed_text(localized.title_intro.value) if localized.title_intro
-          parts << typed_text(localized.title_main.value) if localized.title_main
+          main = localized.title_main || localized.title_full
+          parts << typed_text(main.value) if main
           if localized.title_part && !localized.title_part.value.to_s.empty?
             prefix = typed_text(localized.title_part_prefix&.value).to_s.strip
             part = typed_text(localized.title_part.value).to_s
@@ -526,7 +532,7 @@ module IsoDoc
         end
 
         def main_title(bib)
-          localized = find_en_title(bib)
+          localized = document_title(bib)
           return nil unless localized
 
           parts = []
@@ -536,8 +542,16 @@ module IsoDoc
           parts.empty? ? nil : parts.join(" — ")
         end
 
+        def amendment_title(localized)
+          return unless localized&.title_amd
+
+          label = typed_text(localized.title_amendment_prefix&.value)
+          description = typed_text(localized.title_amd.value)
+          [label, description].compact.join(": ")
+        end
+
         def subtitle(bib)
-          localized = find_en_title(bib)
+          localized = document_title(bib)
           return nil unless localized&.title_part
 
           prefix = localized.title_part_prefix&.value.to_s.strip
@@ -561,17 +575,15 @@ module IsoDoc
 
         # ── Extraction helpers ──
 
-        def find_en_title(bib)
+        def document_title(bib)
           return nil unless bib.class.attributes.key?(:titles)
 
           titles = bib.titles
           return nil unless titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
 
-          localized = titles.for_language("en")
-          return localized unless localized.nil? || localized.to_s.empty?
-
-          # Fallback: try any language
-          bib.titles.per_language&.first
+          # The title in the document's own language, then English, then any.
+          localized_title_in(bib, language_code(bib)) ||
+            localized_title_in(bib, "en") || titles.per_language&.first
         end
 
         def extract_stage_number(bib)
@@ -602,19 +614,11 @@ module IsoDoc
           return nil unless bib
           return nil unless bib.class.attributes.key?(:date)
 
-          dates = Array(bib.date)
-          return nil if dates.empty?
-
-          updated = dates.find { |d| d.type == "updated" if d.class.attributes.key?(:type) }
-          updated ||= dates.find { |d| d.type == "published" if d.class.attributes.key?(:type) }
-          updated ||= dates.first
-
-          return nil unless updated
-
-          on = updated.on if updated.class.attributes.key?(:on)
-          return extract_value(on) if on
-
-          nil
+          # An empty updated date must not mask a usable publication date.
+          dates = Array(bib.date).select { |date| attribute_value(date, :on) }
+          selected = dates.find { |date| attribute_value(date, :type) == "updated" } ||
+            dates.find { |date| attribute_value(date, :type) == "published" } || dates.first
+          extract_value(selected.on) if selected
         end
 
         def extract_value(node)

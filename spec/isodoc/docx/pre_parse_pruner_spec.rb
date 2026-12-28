@@ -26,6 +26,97 @@ RSpec.describe IsoDoc::Iso::Docx::PreParsePruner do # rubocop:disable RSpec/Spec
       .to eq(["formula"])
   end
 
+  describe "amends with a presentation form" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso"><sections>
+          <clause id="c1"><amend id="a1"/><semx element="amend" source="a1"/></clause>
+          <clause id="c2"><amend id="a2"/></clause>
+          <clause id="c3"><amend id="a3"/><semx element="tt" source="a3"/></clause>
+        </sections></iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "drops only the semantic amend whose semx element=amend sits beside it" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a2 a3])
+    end
+
+    it "keeps every semx" do
+      expect(amends.xpath("//*[local-name()='semx']").size).to eq(2)
+    end
+  end
+
+  describe "amends whose semx parent the model may not read" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso">
+          <sections><clause id="c1"><amend id="a0"><newcontent>
+            <clause id="nc"><amend id="a1"/><semx element="amend" source="a1"/></clause>
+          </newcontent></amend></clause></sections>
+          <annex id="an"><amend id="a2"/><semx element="amend" source="a2"/>
+            <clause id="ac"><clause id="acc"><amend id="a3"/><semx element="amend" source="a3"/></clause></clause>
+            <appendix id="ap"><amend id="a4"/><semx element="amend" source="a4"/></appendix>
+          </annex>
+          <bibliography><references id="r"><amend id="a5"/><semx element="amend" source="a5"/></references></bibliography>
+        </iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "prunes only inside clauses parsed as IsoClauseSection" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a0 a1 a2 a5])
+    end
+  end
+
+  describe "amends in the preface's clause-like sections" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso"><preface>
+          <abstract id="ab"><amend id="a1"/><semx element="amend" source="a1"/></abstract>
+          <foreword id="fw"><amend id="a2"/><semx element="amend" source="a2"/></foreword>
+          <introduction id="i0"><amend id="a3"/><semx element="amend" source="a3"/>
+            <clause id="ic"><amend id="a4"/><semx element="amend" source="a4"/>
+              <clause id="icc"><amend id="a5"/><semx element="amend" source="a5"/></clause>
+            </clause>
+          </introduction>
+        </preface>
+        <sections><clause id="c"><introduction id="ci"><amend id="a6"/><semx element="amend" source="a6"/></introduction></clause></sections>
+        </iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "prunes in abstract, introduction and its subclauses, which parse as IsoClauseSection" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a2 a6])
+    end
+  end
+
+  describe "amends in bibliography and colophon clauses" do
+    let(:amends) do
+      Nokogiri::XML(<<~XML)
+        <iso-standard xmlns="https://www.metanorma.org/ns/iso">
+          <bibliography>
+            <clause id="bc"><amend id="a1"/><semx element="amend" source="a1"/>
+              <clause id="bcc"><amend id="a2"/><semx element="amend" source="a2"/></clause>
+            </clause>
+            <references id="r"><amend id="a3"/><semx element="amend" source="a3"/></references>
+          </bibliography>
+          <colophon><clause id="cc"><amend id="a4"/><semx element="amend" source="a4"/></clause></colophon>
+        </iso-standard>
+      XML
+    end
+
+    before { described_class.prune(amends) }
+
+    it "prunes in their clauses, which parse as IsoClauseSection, but not in references" do
+      expect(amends.xpath("//*[local-name()='amend']").map { |n| n["id"] }).to eq(%w[a3])
+    end
+  end
+
   it "reduces the element count on rice" do
     xml = Nokogiri::XML(File.read(rice))
     before = xml.xpath("//*").size

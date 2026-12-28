@@ -3,7 +3,7 @@
 require "uniword"
 require "metanorma/document"
 require "plurimath"
-require "nokogiri"
+require "moxml"
 
 module IsoDoc
   module Iso
@@ -72,6 +72,9 @@ module IsoDoc
         end
 
         def render_heading_content(node, para)
+          return render_source_numbered(node, para) if
+            @context.source_heading_numbers?
+
           unless strip_autonum_for?(para)
             render(node, para)
             return
@@ -88,6 +91,14 @@ module IsoDoc
           ensure
             @strip_autonum = was_stripping
           end
+        end
+
+        # The number stays as written, so Word must not add its own.
+        def render_source_numbered(node, para)
+          style = para.style
+          para.numbering(0) if
+            style && @resolver.auto_numbered_style?(style.value)
+          render(node, para)
         end
 
         # Whether autonum carriers should be stripped for this paragraph.
@@ -373,6 +384,20 @@ module IsoDoc
           end.compact
         end
 
+        # The presentation stage replaces a number stem's MathML with the
+        # formatted number as text ("2,345 6"): ISO decimal comma and digit
+        # grouping. Its asciimath copy keeps the source form ("2.3456"), so
+        # the semx text wins whenever the semx carries no MathML.
+        def formatted_semx_text(element)
+          Array(attribute_value(element, :semx)).each do |child|
+            next unless Array(attribute_value(child, :math)).empty?
+
+            text = collect_text(child).to_s.strip
+            return text unless text.empty?
+          end
+          nil
+        end
+
         # Whether +element+ is a semantic stem whose presentation
         # fmt-stem twin (matched via the twin's semx source id) is
         # present on the same node. Such semantic elements are skipped:
@@ -385,6 +410,9 @@ module IsoDoc
         end
 
         def stem_fallback_text(element)
+          formatted = formatted_semx_text(element)
+          return formatted if formatted
+
           text = stem_asciimath_text(element)
           # UnitsML macros are source notation; the MathML carries the
           # rendered unit in both heading and body stems.
@@ -504,7 +532,7 @@ module IsoDoc
         # Keep unit scripts and fraction grouping while omitting style markup.
         # Invisible multiplication separates the value from its unit.
         def unit_mathml_text(xml)
-          unit_mathml_node_text(Nokogiri::XML(xml).root)
+          unit_mathml_node_text(Moxml.new.parse(xml, strict: false).root)
             .tr("\u2062", " ").gsub(/[[:space:]]+/, " ").strip
         end
 
@@ -557,7 +585,7 @@ module IsoDoc
           return unless identity
 
           bodies = Array(element.p).map do |paragraph|
-            xml = Nokogiri::XML(paragraph.to_xml)
+            xml = Moxml.new.parse(paragraph.to_xml, strict: false)
             xml.xpath("//@id | //@semx-id | //@original-id | //@source").remove
             xml.root.to_xml
           end
@@ -770,7 +798,8 @@ module IsoDoc
             case type
             when :text then add_text(para, obj)
             when :element
-              next if fmt_twin_of_stem?(obj, twins)
+              next if fmt_twin_of_stem?(obj, twins) ||
+                unpresented_designation?(node, obj)
 
               dispatch_inline(obj, para)
             end
@@ -783,6 +812,13 @@ module IsoDoc
             else dispatch_inline(child, para)
             end
           end
+        end
+
+        # A designation quoted beside its <fmt-preferred> presentation is
+        # source data, held as raw XML: only the presentation is text.
+        def unpresented_designation?(node, child)
+          child.is_a?(Metanorma::Document::Components::Inline::SemxChildElement) &&
+            Array(attribute_value(node, :fmt_preferred)).any?
         end
 
         # Fallback: render typed attribute collections when no ordering

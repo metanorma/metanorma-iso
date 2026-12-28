@@ -179,4 +179,56 @@ RSpec.describe IsoDoc::Iso::Docx::PrefaceRenderer do
                            "non-toc preface clause body should render"
     end
   end
+
+  it "renders related designations from their presentation only" do
+    xml = minimal_iso_xml(<<~INNER)
+      <sections><clause id="c1"><title>Scope</title>
+        <p>See: <semx element="related" source="r"><preferred id="p"><expression><name>raw term</name></expression></preferred><fmt-preferred><semx element="preferred" source="p"><strong>shown term</strong></semx></fmt-preferred></semx>.</p>
+      </clause></sections>
+    INNER
+
+    convert_and_extract(adapter, xml) do |pkg|
+      text = pkg.document.body.paragraphs
+        .flat_map { |p| p.runs.map { |r| r.text.to_s } }.join
+      expect(text).to include("shown term")
+      expect(text).not_to include("<expression")
+    end
+  end
+
+  describe "a preface section added by a flavor's root_class" do
+    let(:flavor_adapter) do
+      preface = Class.new(Metanorma::Iso::Document::Sections::IsoPreface) do
+        attribute :acknowledgements,
+                  Metanorma::Standoc::Document::Sections::ContentSection
+        xml do
+          element "preface"
+          ordered
+          map_element "acknowledgements", to: :acknowledgements
+        end
+      end
+      root = Class.new(Metanorma::Iso::Document::Root) do
+        attribute :preface, preface
+      end
+      Class.new(IsoDoc::Iso::Docx::Adapter) do
+        define_method(:root_class) { root }
+        private :root_class
+      end.new
+    end
+
+    it "renders acknowledgements" do
+      xml = minimal_iso_xml(<<~INNER)
+        <preface>
+          <acknowledgements id="ack"><title>Acknowledgements</title><p>Special thanks.</p></acknowledgements>
+        </preface>
+        <sections><clause id="c1"><title>Scope</title><p>Body.</p></clause></sections>
+      INNER
+
+      convert_and_extract(flavor_adapter, xml) do |pkg|
+        texts = pkg.document.body.paragraphs
+          .map { |p| [para_style_value(p), p.runs.map { |r| run_text(r) }.join] }
+        expect(texts).to include(["IntroTitle", "Acknowledgements"])
+        expect(texts.map(&:last)).to include("Special thanks.")
+      end
+    end
+  end
 end

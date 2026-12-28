@@ -77,7 +77,8 @@ module Metanorma
         # not by the stage; the updated date is appended only when it
         # differs from the draft identifier.
         def cover_draftinfo
-          draft = version&.content.to_s
+          draft = version&.draft.to_s.strip
+          draft = version&.content.to_s.strip if draft.empty?
           return nil if draft.empty?
 
           info = " (#{draft_label} #{draft}"

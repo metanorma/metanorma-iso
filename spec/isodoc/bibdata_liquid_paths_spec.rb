@@ -11,10 +11,6 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
     File.join(File.dirname(__FILE__), "..", "..", "lib", *path)
   end
 
-  def template(file)
-    File.read(lib_dir("isodoc", "iso", "html", file), encoding: "UTF-8")
-  end
-
   def ics_xml(ics)
     { true => "<ics><code>67.060</code></ics><ics><code>01.040</code></ics>",
       false => "",
@@ -76,8 +72,8 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
     INPUT
   end
 
-  def converter(klass, **opts)
-    c = klass.new({})
+  def converter(**opts)
+    c = IsoDoc::Iso::XrefHost.new({})
     c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
@@ -111,40 +107,11 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
                      "{% if bibdata.ext.fast_track == true %}Y{% endif %}"],
   }.each do |name, (flat, path)|
     it "renders #{name} from bibdata as the flat key does" do
-      expect(render(converter(IsoDoc::Iso::WordConvert), flat)).not_to be_empty
+      expect(render(converter, flat)).not_to be_empty
       variants.each do |v|
-        c = converter(IsoDoc::Iso::WordConvert, **v)
+        c = converter(**v)
         expect(render(c, path)).to eq(render(c, flat)), "variant #{v}"
       end
-    end
-  end
-
-  %w(header.html header-dis.html).each do |file|
-    it "uses bibdata paths in the Word header #{file}" do
-      t = template(file)
-      expect(t).not_to match(/\{\{\s*(docyear|ics)\s*\}\}|\{%\s*if ics\s*%\}/)
-      out = render(converter(IsoDoc::Iso::WordConvert), t)
-      expect(out).to include("ISO&nbsp;2016&nbsp;– All rights reserved")
-      expect(out).to include("ICS 67.060, 01.040")
-      out = render(converter(IsoDoc::Iso::WordConvert, ics: :nocode), t)
-      expect(out).not_to include("ICS ")
-    end
-  end
-
-  %w(word_iso_titlepage.html
-     word_iso_titlepage-dis.html word_iso_titlepage-prf.html).each do |file|
-    it "uses bibdata paths in the title page #{file}" do
-      t = template(file)
-      expect(t).not_to match(
-        /\{\{\s*(ics|docnumber_undated)\s*\}\}|\{%\s*if (ics|fast_track)\b(?!_)/,
-      )
-      klass = IsoDoc::Iso::WordConvert
-      out = render(converter(klass), t)
-      expect(out).to include("Fast track procedure")
-      file.include?("prf") or expect(out).to match(/ISO 17301-1(?!:)/)
-      out = render(converter(klass, ics: false, fast_track: "false"), t)
-      expect(out).not_to include("Fast track procedure")
-      expect(out).not_to include("<b>ICS:</b>")
     end
   end
 

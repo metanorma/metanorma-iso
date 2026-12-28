@@ -40,7 +40,7 @@ module IsoDoc
       def bracket_eref_style(elem)
         semx = bracket_eref_original(elem) or return
         if semx["style"] == "superscript"
-          elem.children.wrap("<sup></sup>")
+          elem.children.each { |c| c.wrap("<sup></sup>") }
           remove_preceding_space(elem)
         else
           r = @i18n.reference
@@ -73,7 +73,7 @@ module IsoDoc
             e.name == "span" and e.remove
             e.text.strip.empty? and e.remove
           end
-          elem.children.wrap("<sup></sup>")
+          elem.children.each { |c| c.wrap("<sup></sup>") }
           remove_preceding_space(elem)
         else
           r = @i18n.inflect(@i18n.reference, number: "pl")

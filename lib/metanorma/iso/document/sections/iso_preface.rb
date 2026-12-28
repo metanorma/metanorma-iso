@@ -9,11 +9,8 @@ module Metanorma
       # Tastes add national and regional forewords as sibling <foreword>
       # elements, so foreword is a collection.
       #
-      # This class deliberately does NOT inherit StandardDocument::Preface:
-      # lutaml-model deep-duplicates a parent's XML mappings into subclasses,
-      # so inheriting would keep the isodoc-level acknowledgements and
-      # executivesummary mappings that the ISO grammar forbids. Attributes
-      # are composed directly instead.
+      # Flavors using the ISO adapter can also supply acknowledgements
+      # and an executive summary in their presentation XML.
       #
       # The `clause` mapping is a documented extension required by real ISO
       # presentation output, which emits front-matter clauses such as
@@ -25,6 +22,8 @@ module Metanorma
         attribute :abstract, IsoAbstractSection
         attribute :foreword, IsoForewordSection, collection: true
         attribute :introduction, IsoClauseSection
+        attribute :acknowledgements, IsoClauseSection
+        attribute :executivesummary, IsoClauseSection
 
         # Presentation front-matter clauses (e.g. table of contents placeholder)
         attribute :clause, IsoClauseSection, collection: true
@@ -42,6 +41,8 @@ module Metanorma
           map_element "abstract",     to: :abstract
           map_element "foreword",     to: :foreword
           map_element "introduction", to: :introduction
+          map_element "acknowledgements", to: :acknowledgements
+          map_element "executivesummary", to: :executivesummary
           map_element "clause",       to: :clause
           map_element "clause",       to: :content
 

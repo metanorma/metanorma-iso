@@ -18,9 +18,14 @@ module IsoDoc
       class BoilerplateRenderer
         include ModelUtils
 
-        def initialize(resolver, inline_renderer)
+        BODY_ATTRS = %i[paragraphs tables].freeze
+        private_constant :BODY_ATTRS
+
+        # +render_block+ renders a non-paragraph block (a table).
+        def initialize(resolver, inline_renderer, &render_block)
           @resolver = resolver
           @inline = inline_renderer
+          @render_block = render_block
         end
 
         # Render license/warning statements for the cover page.
@@ -64,11 +69,11 @@ module IsoDoc
           end
         end
 
-        # Render a ContentSection: title paragraph, block paragraphs, then
+        # Render a ContentSection: title paragraph, paragraphs and tables, then
         # any nested subsections (the boilerplate <clause> wrapper).
         def render_section(section, doc, title_style_key, body_style_key)
           render_title(section, doc, title_style_key)
-          first = render_paragraphs(section, doc, body_style_key).first
+          first = render_body(section, doc, body_style_key)
           anchor(section, first) if first
 
           return unless section.class.attributes.key?(:subsection)
@@ -99,29 +104,52 @@ module IsoDoc
           :copyright_address
         end
 
-        def render_paragraphs(section, doc, style_key)
-          return [] unless section.class.attributes.key?(:paragraphs)
-
-          Array(section.paragraphs).map do |content|
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = @resolver.paragraph_style(
-              paragraph_style_key(content, style_key),
-            )
-
-            case content
-            when String
-              para << content
-            when Lutaml::Model::Serializable
-              @inline.render(content, para)
-              trim_after_breaks(para) if address_paragraph?(content)
-              anchor(content, para)
+        # Returns the first paragraph rendered, if any.
+        def render_body(section, doc, style_key)
+          first = nil
+          body_blocks(section).each do |block|
+            if block.is_a?(Metanorma::Document::Components::Tables::TableBlock)
+              @render_block.call(block, doc)
             else
-              para << content.to_s
+              para = render_paragraph(block, doc, style_key)
+              first ||= para
             end
-
-            doc << para
-            para
           end
+          first
+        end
+
+        def body_blocks(section)
+          attrs = BODY_ATTRS.select { |a| section.class.attributes.key?(a) }
+          unless ordered?(section)
+            return attrs.flat_map { |a| Array(section.public_send(a)) }
+          end
+
+          blocks = []
+          each_ordered_element(section, allow_filter: attrs) do |type, obj|
+            blocks << obj if type == :element
+          end
+          blocks
+        end
+
+        def render_paragraph(content, doc, style_key)
+          para = Uniword::Builder::ParagraphBuilder.new
+          para.style = @resolver.paragraph_style(
+            paragraph_style_key(content, style_key),
+          )
+
+          case content
+          when String
+            para << content
+          when Lutaml::Model::Serializable
+            @inline.render(content, para)
+            trim_after_breaks(para) if address_paragraph?(content)
+            anchor(content, para)
+          else
+            para << content.to_s
+          end
+
+          doc << para
+          para
         end
 
         # The source writes each address line as "<br/> line"; Word already

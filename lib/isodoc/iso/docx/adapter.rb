@@ -2,6 +2,7 @@
 
 require "uniword"
 require "metanorma/document"
+require "moxml"
 # Resolves to the canonical copy in lib/metanorma/iso/document.rb (this gem's
 # lib precedes metanorma-document's lib in $LOAD_PATH).
 require "metanorma/iso/document"
@@ -31,6 +32,11 @@ module IsoDoc
         NUMBER_MATH_WRAPPERS = %w[mstyle mrow].freeze
         # Text forms a stem may carry next to its MathML.
         NUMBER_STEM_COPIES = %w[asciimath latexmath].freeze
+        EXAMPLE_BLOCKS = %w[
+          p list ul ol dl table note example sourcecode figure formula quote
+          requirement recommendation permission admonition fmt-source
+        ].freeze
+        EXAMPLE_LABELS = %w[name fmt-name fmt-xref-label].freeze
 
         include ModelUtils
 
@@ -77,6 +83,8 @@ module IsoDoc
            Renderers::BibliographyRenderer],
           [Metanorma::Standoc::Document::Blocks::AmendBlock,
            Renderers::AmendRenderer],
+          [Metanorma::Iso::Document::Blocks::AmendPresentation,
+           Renderers::AmendRenderer],
         ].freeze
 
         # (model_class, renderer_class) pairs for renderers with a no-arg
@@ -110,20 +118,25 @@ module IsoDoc
 
         # Convert an XML string or file path to DOCX (.docx) or MHTML (.doc).
         def convert(xml_input, output_path)
-          doc_model = parse_xml(xml_input)
-          doc = create_document
-          reset_state(doc)
-          visit_root(doc_model, doc)
-          apply_custom_properties(doc_model, doc)
-          apply_core_properties(doc_model, doc)
-          apply_custom_xml(doc) unless mhtml_output?(output_path)
-          save_document(doc.model, output_path)
+          convert_model(parse_xml(xml_input), output_path)
+        end
+
+        # Core interleaves the member roots with HTML section breaks. The
+        # adapter inserts native Word page breaks between the same members.
+        def convert_collection(wrapper, fragments, output_path)
+          body = Nokogiri::XML("<body>#{fragments}</body>") { |cfg| cfg.strict.huge.nonet }
+          roots = %w[metanorma iso-standard]
+          members = body.root.element_children.select { |node| roots.include?(node.name) }
+          raise ArgumentError, "No ISO collection members" if members.empty?
+
+          convert_model(parse_xml(wrapper), output_path, members: members)
         end
 
         # Convert an already-parsed model to DOCX or MHTML.
-        def convert_model(model, output_path)
+        def convert_model(model, output_path, members: nil)
           doc = create_document
           reset_state(doc)
+          @collection_members = members
           visit_root(model, doc)
           apply_custom_properties(model, doc)
           apply_core_properties(model, doc)
@@ -144,6 +157,7 @@ module IsoDoc
 
         def build_core_state(doc)
           @context = Context.new
+          @context.amendment_source_numbers = amendment_source_numbers?
           @resolver = StyleResolver.new(@style_mapping, @context)
           @inline_renderer = InlineRenderer.new(@context, @resolver, doc)
         end
@@ -151,7 +165,9 @@ module IsoDoc
         def build_top_level_renderers
           @cover_renderer = CoverRenderer.new(@resolver, @context)
           @boilerplate_renderer =
-            BoilerplateRenderer.new(@resolver, @inline_renderer)
+            BoilerplateRenderer.new(@resolver, @inline_renderer) do |block, doc|
+              dispatch(block, doc)
+            end
           @header_footer_renderer = HeaderFooterRenderer.new(@resolver)
           @section_manager =
             SectionManager.new(@resolver, @header_footer_renderer)
@@ -382,8 +398,19 @@ module IsoDoc
                 else
                   source.to_s
                 end
-          parse_model_with_ordering(Metanorma::Iso::Document::Root,
-                                    flatten_number_stems(xml))
+          parse_model_with_ordering(root_class, flatten_number_stems(xml))
+        end
+
+        # Whether an amendment's headings carry the numbers written in the
+        # source ("2.", "Annex A"), with Word list numbering off. ISO
+        # amendments leave headings unnumbered outside <newcontent>.
+        def amendment_source_numbers?
+          false
+        end
+
+        # Flavors that add sections to the ISO model override this.
+        def root_class
+          Metanorma::Iso::Document::Root
         end
 
         # TtElement models only text and semx, so bold, italic, links,
@@ -393,7 +420,7 @@ module IsoDoc
         def wrap_rich_monospace(document)
           document.xpath("//*[local-name()='tt']" \
                          "[*[not(local-name()='semx')]]").each do |tt|
-            semx = Nokogiri::XML::Node.new("semx", document)
+            semx = document.create_element("semx")
             semx.namespace = tt.namespace
             semx["element"] = "tt"
             semx.children = tt.children
@@ -401,15 +428,34 @@ module IsoDoc
           end
         end
 
+        # ExampleBlock does not map inline markup. Keep the caption on the
+        # example and let the paragraph model read the mixed content in order.
+        def wrap_inline_cell_examples(document)
+          cells = "//*[local-name()='td' or local-name()='th']"
+          document.xpath("#{cells}/*[local-name()='example']").each do |example|
+            next if example.element_children.any? { |child| EXAMPLE_BLOCKS.include?(child.name) }
+
+            body = example.children.reject { |child| EXAMPLE_LABELS.include?(child.name) }
+            next unless body.any?(&:element?)
+
+            paragraph = Nokogiri::XML::Node.new("p", document)
+            paragraph.namespace = example.namespace
+            body.each { |child| paragraph.add_child(child) }
+            example.add_child(paragraph)
+          end
+        end
+
         # Numeric table cells need a Stem run, not a tree of MathML models.
         # Keep block formulas intact: their renderer emits OMML, not text.
         def flatten_number_stems(xml)
-          document = Nokogiri::XML(xml, &:huge)
-          return xml if document.errors.any? { |e| e.error? || e.fatal? }
+          document = Moxml.new.parse(xml, strict: false)
+          # A failed parse answers a rootless document; leave the input alone.
+          return xml if document.parse_errors.any? || document.root.nil?
 
           PreParsePruner.prune(document)
           prune_stem_twins(document)
           wrap_rich_monospace(document)
+          wrap_inline_cell_examples(document)
           document.xpath("//*[local-name()='stem' or local-name()='fmt-stem']" \
                          "[not(ancestor::*[local-name()='formula'])]").each do |stem|
             container = number_stem_container(stem)
@@ -420,13 +466,13 @@ module IsoDoc
               container.content = number
             else
               # The stem renderer reads a semx's asciimath, not its text.
-              text = Nokogiri::XML::Node.new("asciimath", document)
+              text = document.create_element("asciimath")
               text.namespace = stem.namespace
               text.content = number
               container.children = text
             end
           end
-          document.to_xml(save_with: Nokogiri::XML::Node::SaveOptions::AS_XML)
+          document.to_xml
         end
 
         # Collapses each semantic <stem> / <fmt-stem> twin pair (the
@@ -684,26 +730,29 @@ module IsoDoc
         #   Index
         #   [SECTPR — body section, arabic page numbers]
 
-        def start_front_matter(doc)
+        def start_front_matter(doc, running_text)
           @section_manager.template_margins = @template_margins || {}
           @section_manager.template_references = @template_references || {}
+          @section_manager.cover_text = running_text
           @section_manager.insert_cover_section(doc)
           @context.text_width = @section_manager.text_width(:front)
         end
 
+        # Flavors override this with the same two arguments, so collection
+        # members travel in @collection_members.
         def visit_root(model, doc)
+          members = @collection_members
           @context.in_amendment = AmendmentDoctype.amendment?(model)
 
           # ── Render annotations (comments) before body traversal ──
-          if model.annotation_container
-            @comment_renderer.render(model.annotation_container, 
-                                     doc)
-          end
+          @comment_renderer.render(model.annotation_container, doc) unless members
 
           # ── Section 1: Cover page ──
           @cover_renderer.render(model.bibdata, doc)
           @boilerplate_renderer.render_license(model.boilerplate, doc)
-          start_front_matter(doc)
+          bib_text = BibDataText.new(model)
+          running_text = { header_text: bib_text.header, copyright_text: bib_text.copyright }
+          start_front_matter(doc, running_text)
 
           # ── Copyright page (still cover section's next page) ──
           @boilerplate_renderer.render_copyright(model.boilerplate, doc)
@@ -718,12 +767,7 @@ module IsoDoc
 
           @preface_renderer.render(model.preface, doc) if model.preface
 
-          bib_text = BibDataText.new(model)
-          header_text = bib_text.header
-          copyright_text = bib_text.copyright
-          @section_manager.insert_front_matter_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
+          @section_manager.insert_front_matter_section(doc, **running_text)
 
           # ── Section 3: Body (arabic page numbers) ──
           # The reference DOCX layout places the document title on a
@@ -732,15 +776,34 @@ module IsoDoc
           # styles. Delegated to MiddleTitleRenderer.
           @context.text_width = @section_manager.text_width(:body)
           @middle_title_renderer.render(model, doc)
+          if members
+            members.each_with_index do |member, index|
+              doc.page_break unless index.zero?
+              visit_member(parse_xml(member.to_xml), doc)
+            end
+          elsif model.sections
+            visit_sections(model.sections, doc)
+          end
+          visit_back_matter(model, doc)
+          @section_manager.apply_body_section(doc, **running_text)
+          lines = bib_text.colophon
+          @section_manager.apply_colophon_section(doc, running_text[:copyright_text], **lines) if lines
+        end
+
+        def visit_member(model, doc)
+          @context.in_amendment = AmendmentDoctype.amendment?(model)
+          @comment_renderer.render(model.annotation_container, doc)
+          @middle_title_renderer.render(model, doc)
+          @preface_renderer.render(model.preface, doc) if model.preface
           visit_sections(model.sections, doc) if model.sections
+          visit_back_matter(model, doc)
+        end
+
+        def visit_back_matter(model, doc)
           model.annex&.each { |a| dispatch(a, doc) }
           visit_bibliography(model.bibliography, doc) if model.bibliography
           @colophon_renderer.render(model.colophon, doc) if model.colophon
           @indexsect_renderer.render(model.indexsect, doc) if model.indexsect
-
-          @section_manager.apply_body_section(
-            doc, header_text: header_text, copyright_text: copyright_text
-          )
         end
 
         def visit_sections(sections, doc)

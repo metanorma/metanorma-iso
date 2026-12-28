@@ -40,7 +40,7 @@ module IsoDoc
       # large vocabularies. Walk parents directly instead.
       def in_concept_container?(node)
         parent = node.parent
-        while parent.is_a?(Nokogiri::XML::Element)
+        while parent&.element?
           return true if %w[definition source related].include?(parent.name)
 
           parent = parent.parent

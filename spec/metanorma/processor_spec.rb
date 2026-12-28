@@ -183,7 +183,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
+      [[:doc, "docx"], [:docx, "docx"], [:html, "html"], [:isosts, "iso.sts.xml"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:sts, "sts.xml"], [:sts_html, "sts.html"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_xml_equivalent_to output.chop
   end
@@ -192,7 +192,7 @@ RSpec.describe "Metanorma::Iso::Processor" do
     expect(processor.version.to_s).to match(%r{^Metanorma::Iso })
   end
 
-  describe "DOCX rollout ladder routing (metanorma-iso#1728)" do
+  describe "Word output routing" do
     let(:dir) { Dir.mktmpdir }
     let(:probe_input) do
       <<~XML
@@ -222,36 +222,105 @@ RSpec.describe "Metanorma::Iso::Processor" do
 
     after { FileUtils.remove_entry(dir) }
 
+    it "has no legacy isodoc Word (MHTML) converter" do
+      expect([defined?(IsoDoc::Iso::WordConvert),
+              defined?(IsoDoc::Iso::WordDISConvert)]).to all(be_nil)
+    end
+
     context "with the adapter stubbed" do
-      let(:out) { File.join(dir, "out.doc") }
+      let(:adapter) { instance_double(IsoDoc::Iso::Docx::Adapter) }
 
       before do
-        adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
-        allow(IsoDoc::Iso::WordConvert).to receive(:new).and_call_original
         allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
         allow(adapter).to receive(:convert) { |_xml, path| File.binwrite(path, "PK") }
-        processor.output(nil, File.join(dir, "in.xml"), out, :doc)
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.doc"), :doc)
       end
 
       it "routes :doc through the uniword adapter" do
         expect(IsoDoc::Iso::Docx::Adapter).to have_received(:new).once
       end
 
-      it "never instantiates the legacy WordConvert for :doc" do
-        expect(IsoDoc::Iso::WordConvert).not_to have_received(:new)
+      it "renders a .doc output name as .docx" do
+        expect(adapter).to have_received(:convert)
+          .with(anything, File.join(dir, "out.docx"))
+      end
+
+      it "writes no .doc file" do
+        expect(Dir.children(dir)).to contain_exactly("in.xml", "out.docx")
+      end
+
+      it "converts again for :docx even when the input and target are unchanged" do
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
+        expect(adapter).to have_received(:convert).twice
+      end
+
+      it "converts again when the presentation XML changes" do
+        File.utime(Time.now + 60, Time.now + 60, File.join(dir, "in.xml"))
+        processor.output(nil, File.join(dir, "in.xml"), File.join(dir, "out.docx"), :docx)
+        expect(adapter).to have_received(:convert).twice
       end
     end
 
-    context "with a real :doc run" do
-      let(:doc_out) { File.join(dir, "out.doc") }
+    context "with :doc and :docx run concurrently" do
+      let(:writes) { [] }
+
+      before do
+        adapter = instance_double(IsoDoc::Iso::Docx::Adapter)
+        lock = described_class.word_output_lock(File.join(dir, "out.docx"))
+        allow(IsoDoc::Iso::Docx::Adapter).to receive(:new).and_return(adapter)
+        allow(adapter).to receive(:convert) do |_xml, path|
+          writes << [path, lock.owned?]
+          File.binwrite(path, "PK")
+        end
+        %w[doc docx].map do |f|
+          Thread.new do
+            described_class.new.output(nil, File.join(dir, "in.xml"),
+                                       File.join(dir, "out.#{f}"), f.to_sym)
+          end
+        end.each(&:join)
+      end
+
+      it "performs both conversions while holding the shared target lock" do
+        target = File.join(dir, "out.docx")
+        expect(writes).to eq([[target, true], [target, true]])
+      end
+    end
+
+    def expect_docx_package(path)
+      Zip::File.open(path) do |zip|
+        expect(zip.read("word/document.xml")).to include("Test body.")
+        expect(zip.read("[Content_Types].xml")).to include("wordprocessingml.document.main+xml")
+      end
+    end
+
+    %i[doc docx].each do |format|
+      it "renders :#{format} from a presentation XML string without a source file" do
+        processor.output(probe_input, File.join(dir, "missing.presentation.xml"), File.join(dir, "out.#{format}"),
+                         format)
+        expect_docx_package(File.join(dir, "out.docx"))
+      end
+    end
+
+    it "preserves a non-XML source when the converter infers its output", :aggregate_failures do
+      source = File.join(dir, "source.docx")
+      File.binwrite(source, "Original document")
+      IsoDoc::Iso::Docx::Converter.new({}).convert(source, probe_input)
+      expect(File.binread(source)).to eq("Original document")
+      expect_docx_package("#{source}.docx")
+    end
+
+    describe ":doc output" do
+      let(:doc_out) { File.join(dir, "out.docx") }
 
       def convert_doc
         processor.output(nil, File.join(dir, "in.xml"), doc_out, :doc)
       end
 
-      it "writes a real DOCX zip for :doc" do
+      it "writes a DOCX package with a .docx name" do
         convert_doc
-        expect(File.binread(doc_out)).to start_with("PK")
+        content = File.binread(doc_out)
+        expect(content).to start_with("PK"),
+                           ":doc must produce a DOCX package, got: #{content.bytes[0, 16].inspect}"
       end
 
       it "does not print the EXPERIMENTAL marker for :doc" do
@@ -295,29 +364,22 @@ RSpec.describe "Metanorma::Iso::Processor" do
     end
   end
 
-  context "with the native STS gate disabled" do
-    before do
-      Metanorma::Iso::Sts.enabled = false
-      FileUtils.rm_f "test.xml"
-      FileUtils.rm_f "test.sts.xml"
-      FileUtils.rm_f "test.iso.sts.xml"
-      File.write("test.xml", inputxml)
-      processor.output(inputxml, "test.xml", "test.sts.xml", :sts)
-      processor.output(inputxml, "test.xml", "test.iso.sts.xml", :isosts)
-    end
-
-    after { Metanorma::Iso::Sts.enabled = nil }
-
-    it "generates STS from Metanorma XML via mnconvert (native gate off)", :aggregate_failures do
-      expect(File.exist?("test.sts.xml")).to be true
-      expect(File.exist?("test.iso.sts.xml")).to be true
-    end
+  # Both STS output names go through the native document-model driver:
+  # presentation XML into the typed document root, sts-ruby models out.
+  # The transformer itself is covered end-to-end in spec/sts; here we
+  # assert the routing and that both legs emit NISO STS XML.
+  it "routes :sts and :isosts through the native STS driver", :aggregate_failures do
+    transformers = processor.document_transformers
+    expect(transformers).to include(:sts, :isosts)
+    expect(transformers[:sts]).to equal(transformers[:isosts])
   end
 
-  # Native document-model routing is the default; the transformer itself is
-  # covered end-to-end in spec/sts. Here we assert the routing decision only.
-  it "routes :isosts through the native driver by default (gate on)", :aggregate_failures do
-    expect(Metanorma::Iso::Sts.enabled?).to be(true)
-    expect(processor.document_transformers).to have_key(:isosts)
+  { sts: "test.sts.xml", isosts: "test.iso.sts.xml" }.each do |format, out|
+    it "generates NISO STS XML for :#{format}" do
+      FileUtils.rm_f out
+      File.write("test.xml", inputxml)
+      processor.output(inputxml, "test.xml", out, format)
+      expect(File.read(out)).to include("<standard")
+    end
   end
 end

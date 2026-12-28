@@ -29,7 +29,6 @@ module DocxTiming
   end
 
   def self.run(source, mode)
-    require "nokogiri"
     require "isodoc/iso/docx"
 
     adapter = IsoDoc::Iso::Docx::Adapter.new

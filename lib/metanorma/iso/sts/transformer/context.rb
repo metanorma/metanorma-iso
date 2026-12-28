@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "moxml"
 require "metanorma/iso/sts/profile"
 
 module Metanorma
@@ -17,7 +18,7 @@ module Metanorma
 
           # ISO overrides: the provision lookup reads the sibling
           # presentation XML through the ISO ProvisionIndex streaming
-          # scan (Nokogiri byte-preserving), which keeps the U+00A0
+          # scan (Moxml::Reader, byte-preserving), which keeps the U+00A0
           # label bytes the engine's parse path normalizes away.
           def provision_for(source_requirement)
             return nil unless provision_index

@@ -166,4 +166,26 @@ RSpec.describe IsoDoc::Iso::Docx::Renderers::FigureRenderer do
 
     expect(key_paragraphs(bare_dl_figure_xml(lists))).to eq(expected)
   end
+
+  # The presentation stage moves a figure footnote into the key: the dt holds
+  # the footnote mark, the dd a <fmt-fn-body> with the footnote's paragraph.
+  def footnote_key_figure_xml
+    bare_dl_figure_xml(<<~DL)
+      <key><name>Key</name><dl>
+        <dt><p><fmt-fn-label><sup>a</sup></fmt-fn-label></p></dt>
+        <dd><fmt-fn-body id="fb1" reference="a"><semx element="fn" source="fn9"><p id="fp1">FOOTNOTE BODY TEXT</p></semx></fmt-fn-body></dd>
+        <dt>P</dt><dd><p>point of the curve</p></dd>
+      </dl></key>
+    DL
+  end
+
+  it "keeps the footnote body of a figure key as KeyText" do
+    expect(key_paragraphs(footnote_key_figure_xml).map(&:last))
+      .to include("FOOTNOTE BODY TEXT")
+  end
+
+  it "keeps the other entries of a key that has a footnote" do
+    expect(key_paragraphs(footnote_key_figure_xml).map(&:last))
+      .to include("point of the curve")
+  end
 end

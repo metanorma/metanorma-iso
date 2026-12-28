@@ -14,6 +14,10 @@ module IsoDoc
       # renderer looks up the mapping from annotation element ID to comment
       # ID via the `comment_id_map` this renderer maintains.
       class CommentRenderer
+        # Annotation body elements and the model attribute holding each.
+        BODY_ELEMENTS = { "p" => :paragraphs, "ul" => :unordered_lists,
+                          "ol" => :ordered_lists }.freeze
+
         attr_reader :comment_id_map
 
         def initialize(resolver, inline_renderer)
@@ -32,7 +36,7 @@ module IsoDoc
           annotations = annotation_container.annotations
           return nil if annotations.nil? || annotations.empty?
 
-          comments_part = Uniword::CommentsPart.new
+          comments_part = doc.model.comments || Uniword::CommentsPart.new
 
           annotations.each do |ann|
             comment_id = next_comment_id
@@ -45,14 +49,9 @@ module IsoDoc
               date: ann.date.to_s,
             )
 
-            Array(ann.paragraphs).each do |para|
-              next if para.nil?
-              text = paragraph_text(para)
-              next if text.nil? || text.strip.empty?
-
+            comment_texts(ann).each do |text|
               p = Uniword::Wordprocessingml::Paragraph.new
-              r = Uniword::Wordprocessingml::Run.new(text: text)
-              p.runs << r
+              p.runs << Uniword::Wordprocessingml::Run.new(text: text)
               comment.paragraphs << p
             end
 
@@ -75,14 +74,58 @@ module IsoDoc
           @comment_counter.to_s
         end
 
-        def paragraph_text(para)
-          return "" unless para.is_a?(Lutaml::Model::Serializable)
+        # One comment paragraph per annotation paragraph and per list item
+        # (prefixed with its list marker), in the annotation's order.
+        def comment_texts(ann)
+          body_nodes(ann).flat_map do |node|
+            node.respond_to?(:listitem) ? list_item_texts(node) : [node_text(node)]
+          end.reject { |t| t.nil? || t.strip.empty? }
+        end
 
-          texts = []
-          if para.class.attributes.key?(:text)
-            Array(para.text).each { |t| texts << t if t.is_a?(String) }
+        # The body's p/ul/ol models in source order (element_order), or in
+        # attribute order when the model records none.
+        def body_nodes(ann)
+          attrs = BODY_ELEMENTS.select { |_, a| ann.class.attributes.key?(a) }
+          order = ann.respond_to?(:element_order) ? Array(ann.element_order) : []
+          names = order.map { |e| e.name if e.respond_to?(:name) }
+            .select { |n| attrs.key?(n) }
+          if names.empty?
+            return attrs.values.flat_map { |a| Array(ann.public_send(a)) }
           end
-          texts.compact.join
+
+          seen = Hash.new(0)
+          names.filter_map do |n|
+            Array(ann.public_send(attrs[n]))[(seen[n] += 1) - 1]
+          end
+        end
+
+        # nested lists inside a list item
+        def list_attrs(node)
+          %i[unordered_lists ordered_lists]
+            .select { |a| node.class.attributes.key?(a) }
+        end
+
+        def list_item_texts(list)
+          Array(list.listitem).flat_map do |li|
+            marker = li.fmt_name ? node_text(li.fmt_name) : nil
+            body = Array(li.paragraphs).map { |p| node_text(p) }
+              .reject(&:empty?)
+            first = [marker, body.shift].compact.reject(&:empty?).join(" ")
+            [first, *body] + list_attrs(li)
+              .flat_map { |a| Array(li.public_send(a)) }
+              .flat_map { |l| list_item_texts(l) }
+          end
+        end
+
+        # All text of a model node, whitespace collapsed (comments are plain
+        # text runs; inline markup such as erefs and links keeps its text).
+        def node_text(node)
+          return node.to_s if node.is_a?(String)
+          return "" unless node.is_a?(Lutaml::Model::Serializable)
+
+          Nokogiri::XML(node.to_xml).text.gsub(/\s+/, " ").strip
+        rescue StandardError
+          ""
         end
       end
     end

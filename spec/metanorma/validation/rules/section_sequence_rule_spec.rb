@@ -57,11 +57,11 @@ RSpec.describe Metanorma::Iso::Validation::Rules::SectionSequenceRule do
   describe "#check with a BSI-shaped document" do
     # metanorma-bsi#664: BSI bibliographies nest the bibliography clause
     # (carrying its references) inside <bibliography>. The standoc
-    # BibliographySection mapping is not `ordered`, so XML adapters that
-    # only record element_order for ordered mappings (leptris, the
-    # lutaml-model default) parse that node with element_order == nil.
-    # The walk used to call `nil.filter_map` there and crash the whole
-    # validation run; a missing order must skip the subtree instead.
+    # metanorma-bsi#664: BSI bibliographies nest the bibliography clause
+    # (carrying its references) inside <bibliography>.
+    # Core records the order of the bibliography (metanorma/metanorma#2022),
+    # so the walk reaches the normative references. A section with no recorded
+    # order must be skipped, not crash the whole validation run.
     let(:bsi_shaped) do
       <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="bsi">
@@ -87,22 +87,22 @@ RSpec.describe Metanorma::Iso::Validation::Rules::SectionSequenceRule do
       XML
     end
 
-    it "parses with a nil bibliography element_order under the leptris adapter" do
-      root = Lutaml::Model::AdapterScope.with(xml: :leptris) do
-        Metanorma::IsoDocument::Root.from_xml(bsi_shaped)
-      end
-      expect(root.bibliography.element_order).to be_nil
-    end
-
-    it "does not raise; the unordered bibliography subtree is skipped" do
-      ctx = Lutaml::Model::AdapterScope.with(xml: :leptris) do
+    let(:bsi_context) do
+      Lutaml::Model::AdapterScope.with(xml: :leptris) do
         context_with(bsi_shaped)
       end
-      issues = rule.check(ctx)
+    end
+
+    it "finds the normative references after the body clauses" do
+      expect(rule.check(bsi_context)).to be_empty
+    end
+
+    it "does not raise; a bibliography with no recorded order is skipped" do
+      bsi_context.root.bibliography.element_order = nil
       # The bibliography contributes no sequenced items, so the walk ends
       # after the body clauses and ISO_36 flags the missing annex/refs
       # tail: a finding, never a crash.
-      expect(issues.map(&:code)).to eq(["ISO_36"])
+      expect(rule.check(bsi_context).map(&:code)).to eq(["ISO_36"])
     end
   end
 

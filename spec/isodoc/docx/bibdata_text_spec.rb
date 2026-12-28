@@ -6,6 +6,21 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
   let(:model) { parse_iso_document(minimal_iso_xml(body)) }
 
   describe "#header" do
+    context "with an ISO reference and no iso-with-lang identifier" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <docidentifier type="ISO" primary="true">ISO 123:2025/Amd 1:2026</docidentifier>
+            <docidentifier type="iso-reference">ISO 123:2025/Amd 1:2026(E)</docidentifier>
+          </bibdata>
+        XML
+      end
+
+      it "retains the language suffix from the reference" do
+        expect(described_class.new(model).header).to eq("ISO 123:2025/Amd 1:2026(E)")
+      end
+    end
+
     context "with primary identifier, copyright year, and language" do
       let(:body) do
         <<~XML
@@ -56,7 +71,7 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
       end
     end
 
-    context "with an iso-with-lang identifier" do
+    context "with both ISO language identifiers" do
       let(:body) do
         <<~XML
           <bibdata>
@@ -69,8 +84,23 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
         XML
       end
 
-      it "uses it as the running header" do
-        expect(described_class.new(model).header).to eq("ISO/FDIS 5878:2026(en)")
+      it "uses the ISO reference in the running header" do
+        expect(described_class.new(model).header).to eq("ISO/FDIS 5878:2026(E)")
+      end
+    end
+
+    context "with a structured draft and revision date" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <docidentifier type="iso-reference">ISO/CD 123(E)</docidentifier>
+            <version><revision-date>2025-11-20</revision-date><draft>2.1</draft></version>
+          </bibdata>
+        XML
+      end
+
+      it "keeps both values after the reference" do
+        expect(described_class.new(model).header).to eq("ISO/CD 123(E) (draft 2.1, 2025-11-20)")
       end
     end
 
@@ -100,6 +130,38 @@ RSpec.describe IsoDoc::Iso::Docx::BibDataText do
   end
 
   describe "#copyright" do
+    context "with joint publishers and a single copyright owner" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <contributor><role type="publisher"/><organization><abbreviation>IEC</abbreviation></organization></contributor>
+            <contributor><role type="author"/><organization><name>Author</name></organization></contributor>
+            <contributor><role type="publisher"/><organization><abbreviation>ISO</abbreviation></organization></contributor>
+            <copyright><from>2025</from><owner><organization><name>ISO</name></organization></owner></copyright>
+          </bibdata>
+        XML
+      end
+
+      it "lists ISO first and retains the co-publisher" do
+        expect(described_class.new(model).copyright).to eq("© ISO/IEC 2025 – All rights reserved")
+      end
+    end
+
+    context "with French as the current language" do
+      let(:body) do
+        <<~XML
+          <bibdata>
+            <language>en</language><language current="true">fr</language>
+            <copyright><from>2025</from></copyright>
+          </bibdata>
+        XML
+      end
+
+      it "uses the translated rights notice" do
+        expect(described_class.new(model).copyright).to eq("© ISO 2025 – Tous droits réservés")
+      end
+    end
+
     context "with copyright holder and year" do
       let(:body) do
         <<~XML

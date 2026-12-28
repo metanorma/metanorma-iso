@@ -28,7 +28,8 @@ module IsoDoc
         end
 
         # Preface children in the order the source gives them.
-        CHILD_ATTRS = %i[abstract foreword introduction clause].freeze
+        CHILD_ATTRS = %i[abstract foreword introduction clause
+                         acknowledgements executivesummary].freeze
         private_constant :CHILD_ATTRS
 
         def render(preface, doc)
@@ -43,7 +44,9 @@ module IsoDoc
               @context.with_introduction do
                 render_titled_section(child, doc, :introduction)
               end
-            when :clause then @walker.walk(child, doc)
+            when :clause then render_section_body(child, doc)
+            when :acknowledgements, :executivesummary
+              render_titled_section(child, doc, :introduction)
             end
           end
         end
@@ -88,15 +91,18 @@ module IsoDoc
 
         def render_titled_section(section, doc, style_key)
           title = section.fmt_title || section.title
-          if title
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = @resolver.paragraph_style(style_key)
-            with_bookmark(section, para) do
-              @inline_renderer.render(title, para)
-            end
-            doc << para
-          end
+          return render_section_body(section, doc) unless title
+
+          para = build_paragraph(style_key)
+          with_bookmark(section, para) { @inline_renderer.render(title, para) }
+          doc << para
           @walker.walk(section, doc)
+        end
+
+        def render_section_body(section, doc)
+          Renderers::Anchoring.anchor_first(@context, section, doc) do
+            @walker.walk(section, doc)
+          end
         end
 
         def toc_clause?(clause)

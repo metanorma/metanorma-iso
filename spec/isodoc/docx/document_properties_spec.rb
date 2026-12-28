@@ -139,4 +139,14 @@ RSpec.describe "IsoDoc::Iso::Docx::DocumentProperties", :aggregate_failures do
 
     expect(find_property(props, "ident-doc-type").value).to eq("TR")
   end
+
+  { "fr" => "Tous droits réservés", "ja" => "All rights reserved" }.each do |lang, statement|
+    it "words the copyright statement in #{lang}, or in English when the phrase is missing" do
+      model = build_model(doctype: "technical-report")
+      properties = property_class.new(model)
+      allow(properties).to receive(:content_language).and_return(lang)
+
+      expect(find_property(properties.build, "copyright-statement").value).to eq(statement)
+    end
+  end
 end

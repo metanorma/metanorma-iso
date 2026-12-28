@@ -20,6 +20,11 @@ module Metanorma
         attribute :term, Metanorma::Iso::Document::Terms::IsoTerm,
                   collection: true
 
+        # Presentation XML writes each amend a second time as
+        # <semx element="amend">, with the computed labels in place.
+        attribute :semx, Metanorma::Iso::Document::Blocks::AmendPresentation,
+                  collection: true
+
         xml do
           element "clause"
           ordered
@@ -27,6 +32,7 @@ module Metanorma
           Metanorma::Standoc::Document::SectionXmlMapping.apply_clause_attributes(self)
           Metanorma::Standoc::Document::SectionXmlMapping.apply_clause_elements(self)
           map_element "term", to: :term
+          map_element "semx", to: :semx
         end
 
         json do

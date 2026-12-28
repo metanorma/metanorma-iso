@@ -1,9 +1,21 @@
 require "metanorma/processor"
-require_relative "../../isodoc/iso/word_convert"
 
 module Metanorma
   module Iso
     class Processor < Metanorma::Processor
+      @word_locks_guard = Mutex.new
+      @word_locks = {}
+
+      class << self
+        # One mutex per Word target path, shared by every processor
+        # instance (compile may build more than one).
+        def word_output_lock(target)
+          @word_locks_guard.synchronize do
+            @word_locks[File.expand_path(target)] ||= Mutex.new
+          end
+        end
+      end
+
       def initialize # rubocop:disable Lint/MissingSuper
         @short = :iso
         @input_format = :asciidoc
@@ -13,7 +25,7 @@ module Metanorma
       def output_formats
         super.merge(
           html: "html",
-          doc: "doc",
+          doc: "docx",
           docx: "docx",
           pdf: "pdf",
           sts: "sts.xml",
@@ -38,27 +50,27 @@ module Metanorma
         }
       end
 
-      # Register the native metanorma-document STS transformer for the
-      # +:isosts+ leg (the OIML engine ported to Metanorma::Iso::Sts).
-      # This is the production path; METANORMA_ISO_NATIVE_STS=0 rolls back
-      # to mnconvert. NISO +:sts+ stays on mnconvert, whose emission the
-      # OutputSanitizer repairs to schema-valid NISO STS.
+      # Register the native metanorma-document STS transformer for both
+      # STS output names: +:sts+ (NISO STS, sts.xml) and +:isosts+
+      # (iso.sts.xml) are the same model-driven engine — presentation
+      # XML into Metanorma::Iso::Document::Root, sts-ruby models out
+      # (the OIML engine ported to Metanorma::Iso::Sts). There is no
+      # mnconvert path.
       def document_transformers
-        {
-          isosts: {
-            reader: Metanorma::Iso::Document::Root,
-            transformer: Metanorma::Iso::Sts::Transformer::Standard,
-            strip_default_namespace: true,
-            post_process: lambda do |xml, _transformer, _options|
-              # processing-meta is valid per the delivery-gate schema
-              # (NISO STS extended-1.2 MathML3).
-              Metanorma::Iso::Sts.inject_namespaces(xml)
-                .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
-                .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
-                .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
-            end,
-          },
+        sts_spec = {
+          reader: Metanorma::Iso::Document::Root,
+          transformer: Metanorma::Iso::Sts::Transformer::Standard,
+          strip_default_namespace: true,
+          post_process: lambda do |xml, _transformer, _options|
+            # processing-meta is valid per the delivery-gate schema
+            # (NISO STS extended-1.2 MathML3).
+            Metanorma::Iso::Sts.inject_namespaces(xml)
+              .then { |x| Metanorma::Iso::Sts.inject_processing_meta(x) }
+              .then { |x| Metanorma::Iso::Sts.fix_lang_attribute(x) }
+              .then { |x| Metanorma::Iso::Sts.inject_term_entry_type(x) }
+          end,
         }
+        { sts: sts_spec, isosts: sts_spec }
       end
 
       def use_presentation_xml(ext)
@@ -78,21 +90,8 @@ module Metanorma
         when :pdf
           IsoDoc::Iso::PdfConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
-        when :sts
-          IsoDoc::Iso::StsConvert.new(options)
-            .convert(inname, isodoc_node, nil, outname)
         when :sts_html
           output_sts_html(isodoc_node, inname, outname)
-        when :isosts
-          if Metanorma::Iso::Sts.enabled?
-            # native metanorma-document transformer via the base-class
-            # document_transformers driver (default)
-            super
-          else
-            # rollback: mnconvert (METANORMA_ISO_NATIVE_STS=0)
-            IsoDoc::Iso::IsoStsConvert.new(options)
-              .convert(inname, isodoc_node, nil, outname)
-          end
         when :presentation
           IsoDoc::Iso::PresentationXMLConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
@@ -116,21 +115,39 @@ module Metanorma
         ).convert(inname, isodoc_node, nil, outname)
       end
 
+      # Compile can run :doc and :docx on different workers. Share the
+      # target lock across ISO processor instances and subclasses.
       def output_word(isodoc_node, inname, outname, options)
-        # When use_presentation_xml returns true, isodoc_node is nil
-        # and inname is the presentation XML file path.
-        xml_input = isodoc_node ? isodoc_node.to_xml : inname
+        target = docx_outname(outname)
+        Metanorma::Iso::Processor.word_output_lock(target).synchronize do
+          convert_word(isodoc_node, inname, target, options)
+        end
+      end
+
+      def convert_word(isodoc_node, inname, target, options)
+        xml_input = case isodoc_node
+                    when String then isodoc_node
+                    when nil then inname
+                    else isodoc_node.to_xml
+                    end
         template = resolve_docx_template(xml_input, options)
         adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
-        # The adapter picks MHTML for a .doc/.mht extension; :doc must be a
-        # DOCX package, so render under a .docx name and move it into place.
-        unless %w[.doc .mht .mhtml].include?(File.extname(outname).downcase)
-          return adapter.convert(xml_input, outname)
+        if options[:collection_doc]
+          adapter.convert_collection(xml_input, options[:collection_doc], target)
+        else
+          adapter.convert(xml_input, target)
         end
+      end
 
-        tmp = "#{outname}.tmp.docx"
-        adapter.convert(xml_input, tmp)
-        FileUtils.mv(tmp, outname)
+      # :doc is another name for :docx: the file is always a DOCX package
+      # with a .docx name, never DOCX content under .doc (or .mht/.mhtml,
+      # which the adapter would also render as MHTML).
+      def docx_outname(outname)
+        ext = File.extname(outname)
+        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+          .include?(ext.downcase)
+
+        "#{outname.delete_suffix(ext)}.docx"
       end
 
       def output_sts_html(isodoc_node, inname, outname)
@@ -161,7 +178,7 @@ module Metanorma
         # Extract stage from XML bibdata
         xml = isodoc_node.respond_to?(:to_xml) ? isodoc_node.to_xml : isodoc_node.to_s
         xml = File.read(xml, encoding: "utf-8") if File.file?(xml)
-        stage = Nokogiri::XML(xml, &:huge)
+        stage = Moxml.new.parse(xml, strict: false)
           .at("//*[local-name()='bibdata']/*[local-name()='status']/*[local-name()='stage']")&.text
         # "20.20" or " 30 " -> "20" / "30": drop whitespace and the substage
         stage = stage.to_s.strip.split(".").first.to_s.strip

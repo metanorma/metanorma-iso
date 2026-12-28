@@ -1,0 +1,5 @@
+source "https://rubygems.org"
+
+# The packaging spec builds the gem with RubyGems without loading its runtime
+# dependencies. The rake matrix installs and tests the full bundle.
+gem "rspec", "~> 3.6"

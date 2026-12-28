@@ -189,8 +189,15 @@ module IsoDoc
             return false unless ordered?(definition)
 
             children = ordered_children(definition)
-            children.any? { |child| block_child?(child) || embeds_blocks?(child) } ||
-              children.count { |child| paragraph?(child) } > 1
+            children.any? do |child|
+              block_child?(child) || footnote_body?(child) || embeds_blocks?(child)
+            end || children.count { |child| paragraph?(child) } > 1
+          end
+
+          # The presentation stage moves a figure footnote into the key: its
+          # dd holds a <fmt-fn-body> whose paragraphs are the footnote text.
+          def footnote_body?(child)
+            child.is_a?(COMPONENTS::Inline::FmtFnBodyElement)
           end
 
           def ordered_children(node)
@@ -270,6 +277,9 @@ module IsoDoc
                 state[:anchors] << child
                 stream_paragraph(child, state)
                 flush_loose(state)
+              elsif footnote_body?(child)
+                flush_loose(state)
+                stream_footnote_body(child, state)
               elsif block_child?(child)
                 flush_loose(state)
                 if child.is_a?(Metanorma::Iso::Document::Terms::TermNote)
@@ -282,6 +292,15 @@ module IsoDoc
               else
                 add_loose(state) { |para| @inline_renderer.dispatch_inline(child, para) }
               end
+            end
+          end
+
+          # Each paragraph of the footnote body is one paragraph of the key.
+          def stream_footnote_body(body, state)
+            Array(body.semx&.p).each do |paragraph|
+              state[:anchors] << paragraph
+              stream_paragraph(paragraph, state)
+              flush_loose(state)
             end
           end
 

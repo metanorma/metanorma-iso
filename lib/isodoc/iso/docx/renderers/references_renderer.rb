@@ -17,10 +17,10 @@ module IsoDoc
           include Base
           include ModelUtils
 
-          # Bibitems and tables share the section body: a table between two
-          # entries (OGC doc 9) stays where the source put it. Tables were
-          # dropped before; the section model maps them but nothing drew them.
-          BODY_ATTRS = %i[references table].freeze
+          # Bibitems, tables and quotes share the section body: a table
+          # between two entries (OGC doc 9), or the quoted text of an
+          # amended reference, stays where the source put it.
+          BODY_ATTRS = %i[references table quote].freeze
 
           def render(section, doc)
             @context.section_depth += 1
