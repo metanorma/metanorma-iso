@@ -769,6 +769,8 @@ module Metanorma
         end
 
         def boilerplate_text(paragraph, text)
+          return if text.strip == "[]"
+
           rest = text
           loop do
             match = boilerplate_inline_match(rest)
