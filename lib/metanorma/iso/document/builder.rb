@@ -2,6 +2,12 @@
 
 require "relaton/iso"
 
+# The ISO i18n label pack (i18n-<tag>.yaml) layers over the core packs for
+# document labels (references titles, terms boilerplate, ...).
+Metanorma::Document::Builder::Labels.register_pack_dir(
+  File.expand_path("../i18n", __dir__),
+)
+
 module Metanorma
   module Iso
     module Document
@@ -134,7 +140,9 @@ module Metanorma
           if node.is_a?(CORE::Bibliography)
             Array(node.entries).each do |entry|
               track_refid(entry.anchor_name)
-              references.references << bibliography.resolve(entry)
+              item = bibliography.resolve(entry)
+              bibitems[item.id.to_s] = item
+              references.references << item
             end
           else
             add_section_content(references, node)
@@ -378,7 +386,7 @@ module Metanorma
 
           rest = children[1..] || []
           rest.empty? ||
-            (rest.size == 1 && rest.first.is_a?(CORE::TextContent) &&
+            (rest.first.is_a?(CORE::TextContent) &&
              rest.first.text.to_s.start_with?(","))
         end
 
@@ -399,8 +407,8 @@ module Metanorma
         end
 
         # The term source as the source wrote it: the origin carries the
-        # cross-reference's citation text, and the modification is the
-        # sentence after the reference, without the separating comma.
+        # cited item's identifier and the cited locality, and the modification
+        # is the sentence after the reference, without the separating comma.
         def build_term_source(paragraph, path)
           children = Array(paragraph.children).reject { |child| whitespace_text?(child) }
           reference = children.first
@@ -408,10 +416,11 @@ module Metanorma
 
           text = children[1..].grep(CORE::TextContent).map(&:text).join.strip
           text = text.delete_prefix(",").lstrip if text.start_with?(",")
-          origin = ::Metanorma::Document::Components::ReferenceElements::Citation.new(
+          origin = ::Metanorma::Document::Components::ReferenceElements::SourceOrigin.new(
             bibitemid: reference.target,
             type: "inline",
-            content: [reference.content.to_s.strip],
+            citeas: term_source_citeas(reference.target),
+            locality_stack: term_source_localities(reference.content.to_s),
           )
           source = ISO::Terms::TermSource.new(
             status: text.empty? ? "identical" : "modified",
@@ -425,6 +434,38 @@ module Metanorma
             )
           end
           source
+        end
+
+        # The cited item's primary identifier, its spaces non-breaking (the
+        # legacy docid rendering).
+        def term_source_citeas(bibitemid)
+          item = bibitems[bibitemid.to_s] or return nil
+          identifier = Array(item.docidentifier).find(&:primary) ||
+            Array(item.docidentifier).first
+          identifier&.content&.to_s&.gsub(" ", "\u00a0")
+        end
+
+        LOCALITY_TYPES = %w[
+          section clause part paragraph chapter page title line whole table
+          annex figure note list example volume issue time anchor
+        ].freeze
+
+        # The cited locality of a term source cross reference: the display
+        # text ("clause 3.1.1") splits into the locality type and reference.
+        def term_source_localities(text)
+          match = /\A(\w+)\s+(\S+)\z/.match(text.to_s.strip) or return []
+          type = match[1].downcase
+          return [] unless LOCALITY_TYPES.include?(type)
+
+          [::Metanorma::Document::Relaton::LocalityStack.new(
+            locality: [::Metanorma::Document::Relaton::BibItemLocality.new(
+              type: type, reference_from: match[2],
+            )],
+          )]
+        end
+
+        def bibitems
+          @bibitems ||= {}
         end
 
         def term_designation(text)
