@@ -762,6 +762,8 @@ module Metanorma
               boilerplate_text(paragraph, child.text.to_s)
             else
               inline(paragraph, child, "#{path}/#{index}")
+              append(paragraph, "#text", " ") if
+                child.is_a?(CORE::HardLineBreakElement)
             end
           end
         end
