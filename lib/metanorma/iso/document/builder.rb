@@ -855,13 +855,15 @@ module Metanorma
         end
 
         # A title's text with the cross references the source wrote in it
-        # (a bare <<target>> or <<target,display>) as xref elements.
+        # (a bare <<target>> or <<target,display>) as xref elements, and the
+        # AsciiDoc index-term syntax (`(((primary,secondary)))` concealed,
+        # `((term))` visible) as index elements.
         def title_content(title, text)
-          text.split(/(<<[^<>]+>>)/).each do |part|
+          text.split(/(<<[^<>]+>>|\(\(\([^()]*\)\)\)|\(\([^()]*\)\)(?!\)))/)
+            .each do |part|
             next if part.empty?
 
-            match = /\A<<([^,<>]+)(?:,([^<>]+))?>>\z/.match(part)
-            if match
+            if (match = /\A<<([^,<>]+)(?:,([^<>]+))?>>\z/.match(part))
               xref = C::Inline::XrefElement.new(target: match[1].strip)
               if match[2] && !match[2].strip.empty?
                 xref.display_text = C::Inline::DisplayTextElement.new(
@@ -869,6 +871,11 @@ module Metanorma
                 )
               end
               append(title, "xref", xref)
+            elsif (match = /\A\(\(\(([^()]*)\)\)\)\z/.match(part))
+              append(title, "index", index_element(match[1]))
+            elsif (match = /\A\(\(([^()]*)\)\)\z/.match(part))
+              append(title, "#text", match[1])
+              append(title, "index", index_element(match[1]))
             else
               append(title, "#text", part)
             end
