@@ -18,7 +18,7 @@ metanorma-iso is a Ruby gem that processes Metanorma AsciiDoc documents followin
 
 - **NEVER run `bundle exec rake` or `bundle exec rspec` (full suite).** The full test suite causes memory leaks that crash the machine (Killed: 9). No exceptions.
 - **NEVER run multiple spec files in one session.** Run ONE targeted spec file at a time, then wait for the process to fully exit before running another.
-- **ALWAYS run a single spec file with a specific line number when possible.** Example: `bundle exec rspec spec/isodoc/docx/adapter_spec.rb:42`
+- **ALWAYS run a single spec file with a specific line number when possible.** Example: `bundle exec rspec spec/metanorma/iso/docx/adapter_spec.rb:42`
 - **NEVER run specs in parallel or in background tasks.** No `&` backgrounding, no multiple shell invocations.
 - **If a spec process hangs or uses excessive memory, kill it immediately.** Do not let it run to completion.
 - **For verification, prefer reading code over running specs.** Specs are for confirming a specific change works, not for broad exploration.
@@ -28,8 +28,8 @@ metanorma-iso is a Ruby gem that processes Metanorma AsciiDoc documents followin
 ```bash
 bundle install          # install dependencies
 # ONLY run individual spec files — NEVER the full suite:
-bundle exec rspec spec/isodoc/docx/adapter_spec.rb:42     # single test by line number
-bundle exec rspec spec/isodoc/docx/adapter_spec.rb         # single file
+bundle exec rspec spec/metanorma/iso/docx/adapter_spec.rb:42     # single test by line number
+bundle exec rspec spec/metanorma/iso/docx/adapter_spec.rb         # single file
 bundle exec rubocop     # lint
 ```
 
@@ -123,10 +123,10 @@ pubid 2 is a rewrite: flavor modules with typed-component models, no `Identifier
 
 The legacy isodoc HTML generation (`lib/isodoc/html_convert.rb`, `lib/isodoc/html_function*`, `lib/isodoc/function/*` mixins; `lib/isodoc/iso/html/*` assets) and the legacy Word generation (`IsoDoc::Iso::WordConvert`, `lib/isodoc/word_convert.rb`, `lib/isodoc/word_function*`) are kept ONLY as the reference side of the old-vs-new parity comparison (B5, metanorma/ci#507). They are FROZEN: no feature, no behaviour fix, no spec change. They are deleted under B6 (metanorma/metanorma#1545) after the parity sign-off.
 
-`IsoDoc::Iso::WordConvert` (the `doc` output) is NOT DOCX — it produces the legacy `.doc` MHTML. The DOCX output is `IsoDoc::Iso::Docx::Adapter` (`lib/isodoc/iso/docx/`, Uniword).
+`IsoDoc::Iso::WordConvert` (the `doc` output) is NOT DOCX — it produces the legacy `.doc` MHTML. The DOCX output is `Metanorma::Iso::Docx::Adapter` (`lib/metanorma/iso/docx/`, Uniword).
 
 PDF/XSLT (`*.xsl`, `pdf_convert.rb`, PDF specs) is Intelligent2013's lane — do not edit.
 
-New features (e.g. untitled clauses: metanorma/metanorma#1482) are implemented in the new engines only — HTML: the document HTML renderer; DOCX: `IsoDoc::Iso::Docx::Adapter`; PDF: Intelligent2013.
+New features (e.g. untitled clauses: metanorma/metanorma#1482) are implemented in the new engines only — HTML: the document HTML renderer; DOCX: `Metanorma::Iso::Docx::Adapter`; PDF: Intelligent2013.
 
 See metanorma/metanorma#1752.

@@ -5,7 +5,7 @@
 #
 # Template era:    late_typefi
 # Reference DOCX:  spec/fixtures/20250530-ISO_DIS_15926-100.docx
-# Loaded by:       IsoDoc::Iso::Docx::DocumentProperties
+# Loaded by:       Metanorma::Iso::Docx::DocumentProperties
 
 doctype_abbreviations:
   international-standard: IS

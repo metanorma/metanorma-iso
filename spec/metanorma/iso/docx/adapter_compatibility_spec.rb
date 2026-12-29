@@ -17,6 +17,11 @@ RSpec.describe Metanorma::Iso::Docx::Adapter do
     expect(IsoDoc::Iso.const_get(:DocxStyleMapping, false)).to equal(Metanorma::Iso::Docx::StyleMapping)
   end
 
+  it "keeps the style mapping path GB's specs load available" do
+    require "#{legacy_path}_style_mapping"
+    expect(IsoDoc::Iso.const_get(:DocxStyleMapping, false)).to equal(Metanorma::Iso::Docx::StyleMapping)
+  end
+
   it "keeps GB's renderer base available" do
     require File.join(legacy_path, "renderers", "base")
     expect(legacy::Renderers::Base).to equal(Metanorma::Iso::Docx::Renderers::Base)

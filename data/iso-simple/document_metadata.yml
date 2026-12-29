@@ -4,7 +4,7 @@
 # codes do not depend on the template. The Simple template has no reference
 # DOCX to extract them from.
 #
-# Loaded by: IsoDoc::Iso::Docx::DocumentProperties
+# Loaded by: Metanorma::Iso::Docx::DocumentProperties
 
 doctype_abbreviations:
   international-standard: IS
