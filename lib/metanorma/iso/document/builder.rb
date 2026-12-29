@@ -160,8 +160,24 @@ module Metanorma
             add_section_content(references, node)
           end
           add_normative_preface(references) if normative
-          references.references = sort_references(references.references) if !normative
+          if !normative
+            references.references =
+              renumber_references(sort_references(references.references))
+          end
           append(root.bibliography, "references", references)
+        end
+
+        # The legacy bibliography renumbering: numeric citation labels
+        # ("[n]", the metanorma docidentifier) are numbered in the sorted
+        # bibliography's order.
+        def renumber_references(references)
+          references.each_with_index do |item, index|
+            identifier = Array(item.docidentifier).find do |docid|
+              docid.type == "metanorma" && /\A\[\d+\]\z/.match?(docid.content.to_s)
+            end
+            identifier.content = "[#{index + 1}]" if identifier
+          end
+          references
         end
 
         # The normative references preface: the boilerplate statement when
@@ -645,6 +661,7 @@ module Metanorma
           term.anchor = term_anchor(node)
           register_term_designation(primary_designation(node), term.anchor)
           append(term, "preferred", term_designation(node.title))
+          definition_blocks = []
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
@@ -654,18 +671,23 @@ module Metanorma
             elsif term_source?(child)
               append(term, "source", build_term_source(child, at))
             elsif child.is_a?(CORE::ParagraphBlock)
-              term_paragraph_block(term, child, at)
+              term_paragraph_block(term, child, at, definition_blocks)
+            elsif definition_block?(child)
+              definition_blocks << [child, at]
             else
               block(term, child, at)
             end
+          end
+          unless definition_blocks.empty?
+            append(term, "definition", build_term_definition(definition_blocks))
           end
           term
         end
 
         # A paragraph of a term entry: a designation or domain macro alone in
         # the paragraph is the designation it names, lifted onto the term; a
-        # definition paragraph becomes the term's definition.
-        def term_paragraph_block(term, node, path)
+        # definition paragraph is a block of the term's definition.
+        def term_paragraph_block(term, node, path, definition_blocks = [])
           children = Array(node.children).reject { |child| whitespace_text?(child) }
           macro = children.size == 1 && children.first.is_a?(CORE::TermElement) &&
                     DESIGNATION_MACROS[children.first.format_type.to_s]
@@ -676,18 +698,34 @@ module Metanorma
             name = children.first.content.to_s
             append(term, macro, term_designation(name))
           else
-            append(term, "definition", build_term_definition(node, path))
+            definition_blocks << [node, path]
           end
         end
 
-        def build_term_definition(node, path)
+        # The legacy term definition grammar: the term's definition blocks
+        # (paragraphs, lists, figures, formulas, tables) grouped into one
+        # definition, its paragraphs and lists in a verbal definition.
+        def definition_block?(node)
+          node.is_a?(CORE::ListBlock) || node.is_a?(CORE::DefinitionList) ||
+            node.is_a?(CORE::StemBlock) || node.is_a?(CORE::Table) ||
+            node.is_a?(CORE::Image)
+        end
+
+        def build_term_definition(blocks)
           definition = ISO::Terms::TermDefinition.new(
             id: "_#{Metanorma::Utils.random_uuid}"
           )
           verbal = ISO::Terms::VerbalDefinition.new(
             id: "_#{Metanorma::Utils.random_uuid}"
           )
-          append(verbal, "p", paragraph(node, "#{path}/p", authored: false))
+          blocks.each_with_index do |(child, path), index|
+            if child.is_a?(CORE::ParagraphBlock)
+              append(verbal, "p",
+                     paragraph(child, "#{path}/p", authored: false))
+            else
+              block(verbal, child, "#{path}/#{index}")
+            end
+          end
           definition.verbal_definition = verbal
           definition
         end
