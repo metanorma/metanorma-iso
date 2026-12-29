@@ -267,7 +267,8 @@ module Metanorma
 
           def pubid_attributes(lang_form = :short)
             attrs = {}
-            attrs[:number] = attr("docnumber") if attr("docnumber")
+            number = attr("docnumber").to_s
+            attrs[:number] = number unless number.empty?
             attrs[:part] = partnumber if partnumber
             attrs[:date] = Pubid::Components::Date.new(year: year) if year
             attrs[:publisher] = publisher_component
@@ -348,7 +349,8 @@ module Metanorma
 
           def cen_identifier
             attrs = {}
-            attrs[:number] = attr("docnumber") if attr("docnumber")
+            number = attr("docnumber").to_s
+            attrs[:number] = number unless number.empty?
             attrs[:part] = partnumber if partnumber
             attrs[:date] = Pubid::Components::Date.new(year: year) if year
             attrs[:typed_stage] = Pubid::CenCenelec.all_typed_stages.find do |stage|
