@@ -260,7 +260,7 @@ module Metanorma
           terms = ISO::Sections::IsoTermsSection.new
           section_identity(terms, node, obligation: "normative")
           terms.title = title_element(node.title)
-          insert_terms_boilerplate(terms) if terms_entries?(node)
+          insert_terms_boilerplate_once(terms, node)
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::SectionElement)
               add_terms_child(terms, child)
@@ -293,6 +293,16 @@ module Metanorma
             text, format: :asciidoc, resolve_includes: false,
           )
           Array(core.children)
+        end
+
+        # The legacy cleanup inserts the terms boilerplate at the document's
+        # first terms-entries section once, not at every nested one.
+        def insert_terms_boilerplate_once(terms, node)
+          return if @terms_boilerplate_done
+          return unless terms_entries?(node)
+
+          insert_terms_boilerplate(terms)
+          @terms_boilerplate_done = true
         end
 
         # A terms section holding term entries of its own (not terms or
@@ -393,6 +403,7 @@ module Metanorma
         def build_term(node)
           term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
           term.anchor = unique_anchor("term", node.title.to_s)
+          register_term_designation(node.title.to_s, term.anchor)
           append(term, "preferred", term_designation(node.title))
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
@@ -422,7 +433,9 @@ module Metanorma
             append(term, "domain",
                    ISO::Terms::TermDomainElement.new(text: children.first.content.to_s))
           elsif macro
-            append(term, macro, term_designation(children.first.content.to_s))
+            name = children.first.content.to_s
+            append(term, macro, term_designation(name))
+            register_term_designation(name, term.anchor)
           else
             append(term, "definition", build_term_definition(node, path))
           end

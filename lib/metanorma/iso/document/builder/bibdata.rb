@@ -137,10 +137,8 @@ module Metanorma
           # `title_prefixes` templates populated with the document's
           # part/amendment/corrigendum/addendum/supplement/extract numbers.
           def add_title_prefixes(list, lang)
-            part, subpart = attr("partnumber").to_s.split("-")
-            part = "#{part}–#{subpart}" if part && subpart
             {
-              "part" => part,
+              "part" => partnumber,
               "amendment" => attr("amendment-number"),
               "corrigendum" => attr("corrigendum-number"),
               "addendum" => attr("addendum-number"),
@@ -301,9 +299,12 @@ module Metanorma
             ::Relaton::Iso::Doctype::TYPES.include?(value) ? value : DEFAULT_DOCTYPE
           end
 
+          # The part number as the source wrote it, including any subparts
+          # ("1", "2-2", "29110-5-1-1"): Pubid models the part number as one
+          # value and splits it into part and subpart itself on parse.
           def partnumber
             value = attr("partnumber").to_s
-            value.empty? ? nil : value.split("-").first
+            value.empty? ? nil : value
           end
 
           def year
