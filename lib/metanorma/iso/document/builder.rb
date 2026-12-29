@@ -28,6 +28,7 @@ module Metanorma
         }.freeze
 
         autoload :Bibdata, "#{__dir__}/builder/bibdata"
+        autoload :Terminology, "#{__dir__}/builder/terminology"
 
         def build_body(root, body)
           root.preface ||= ISO::Sections::IsoPreface.new
@@ -651,73 +652,107 @@ module Metanorma
           domain_designation(term_domain(node), node.title.to_s)
         end
 
-        # A term entry in its source form: the preferred designation from the
-        # title, then the entry's blocks as written — the designation and
-        # domain macros in their own paragraphs, the definition paragraphs
-        # and other definition blocks (all grouped into one definition), the
-        # notes to entry and the term sources.
-        def build_term(node)
-          term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
-          term.anchor = term_anchor(node)
-          register_term_designation(primary_designation(node), term.anchor)
-          append(term, "preferred", term_designation(node.title))
-          definition = nil
+        # A term entry held as a Glossarist concept: the designations and
+        # their normative status, the domain, the definition, the notes to
+        # entry and the term sources. The concept's definition and notes carry
+        # the semantic markup of the ISO block models, serialized by
+        # lutaml-model; the transform parses it back to the document models.
+        def term_concept(node)
+          @term_concepts ||= {}
+          @term_concepts[node.object_id] ||= build_term_concept(node)
+        end
+
+        def build_term_concept(node)
+          designations = [["preferred", node.title.to_s]]
+          domain = nil
+          verbal = nil
+          notes = []
+          sources = []
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
             at = "document/term/#{index}"
             if term_note?(child)
-              append(term, "termnote", build_termnote(child, at))
+              notes << build_termnote(child, at).to_xml
             elsif term_source?(child)
-              append(term, "source", build_term_source(child, at))
+              sources << term_concept_source(child, at)
             elsif child.is_a?(CORE::ParagraphBlock)
-              definition = term_paragraph_block(term, child, at, definition)
+              macro, name = term_designation_macro(child)
+              if macro == "domain"
+                domain = name
+              elsif Terminology::DESIGNATION_STATUSES.key?(macro)
+                designations << [Terminology::DESIGNATION_STATUSES[macro], name]
+              else
+                verbal ||= new_verbal_definition
+                append(verbal, "p", paragraph(child, "#{at}/p", authored: false))
+              end
             elsif definition_block?(child)
-              definition ||= append_term_definition(term)
-              block(definition.verbal_definition, child, at)
+              verbal ||= new_verbal_definition
+              block(verbal, child, at)
             else
-              block(term, child, at)
+              unsupported(child, at, "term entry block")
             end
           end
-          term
+          Terminology.concept(
+            anchor: term_anchor(node),
+            designations: designations,
+            domain: domain,
+            definition: verbal&.to_xml,
+            notes: notes,
+            sources: sources,
+            language: @node&.attr("language") || "en",
+          )
         end
 
-        # A paragraph of a term entry: a designation or domain macro alone in
-        # the paragraph is the designation it names, lifted onto the term; a
-        # definition paragraph is a block of the term's definition.
-        def term_paragraph_block(term, node, path, definition)
-          macro, name = term_designation_macro(node)
-          if macro == "domain"
-            append(term, "domain",
-                   ISO::Terms::TermDomainElement.new(text: name))
-          elsif macro
-            append(term, macro, term_designation(name))
-          else
-            definition ||= append_term_definition(term)
-            append(definition.verbal_definition, "p",
-                   paragraph(node, "#{path}/p", authored: false))
-          end
-          definition
+        def new_verbal_definition
+          ISO::Terms::VerbalDefinition.new(id: "_#{Metanorma::Utils.random_uuid}")
         end
 
-        # The legacy term definition grammar: the term's definition blocks
-        # (paragraphs, lists, figures, formulas, tables) grouped into one
-        # definition, its paragraphs and lists in a verbal definition.
         def definition_block?(node)
           node.is_a?(CORE::ListBlock) || node.is_a?(CORE::DefinitionList) ||
             node.is_a?(CORE::StemBlock) || node.is_a?(CORE::Table) ||
             node.is_a?(CORE::Image)
         end
 
-        def append_term_definition(term)
-          definition = ISO::Terms::TermDefinition.new(
-            id: "_#{Metanorma::Utils.random_uuid}"
+        # The term entry's block as a Glossarist concept source: the cited
+        # document and locality in the Citation, the modification text as the
+        # semantic markup of its paragraph.
+        def term_concept_source(paragraph, path)
+          children = Array(paragraph.children).reject { |child| whitespace_text?(child) }
+          reference = children.first
+          unsupported(reference, path, "term source concept") unless reference.is_a?(CORE::CrossReferenceElement)
+
+          text = children[1..].grep(CORE::TextContent).map(&:text).join.strip
+          text = text.delete_prefix(",").lstrip if text.start_with?(",")
+          modification = unless text.empty?
+                           paragraph_block(CORE::ParagraphBlock.new(content: text),
+                                           "#{path}/modification").to_xml
+                         end
+          Terminology.source(
+            status: text.empty? ? "identical" : "modified",
+            citeas: bibitem_citeas(reference.target),
+            bibitemid: reference.target.to_s,
+            locality: term_source_locality(reference.content.to_s),
+            modification: modification,
           )
-          definition.verbal_definition = ISO::Terms::VerbalDefinition.new(
-            id: "_#{Metanorma::Utils.random_uuid}"
-          )
-          append(term, "definition", definition)
-          definition
+        end
+
+        def term_source_locality(text)
+          match = /\A(\w+)\s+(\S+)\z/.match(text.to_s.strip) or return nil
+          type = match[1].downcase
+          return nil unless LOCALITY_TYPES.include?(type)
+
+          reference = match[2].gsub(/\A["'“”‘’]+|["'“”‘’]+\z/, "")
+          Terminology.locality(type: type, reference_from: reference)
+        end
+
+        # A term entry transformed from its Glossarist concept into the ISO
+        # term model.
+        def build_term(node)
+          term = Terminology.iso_term(term_concept(node))
+          term.anchor = term_anchor(node)
+          register_term_designation(primary_designation(node), term.anchor)
+          term
         end
 
         # A term source paragraph (the `[.source]` role): a cross-reference,
@@ -753,35 +788,6 @@ module Metanorma
           note
         end
 
-        # The term source as the source wrote it: the origin carries the
-        # cited item's identifier and the cited locality, and the modification
-        # is the sentence after the reference, without the separating comma.
-        def build_term_source(paragraph, path)
-          children = Array(paragraph.children).reject { |child| whitespace_text?(child) }
-          reference = children.first
-          unsupported(reference, path, "term source concept") unless reference.is_a?(CORE::CrossReferenceElement)
-
-          text = children[1..].grep(CORE::TextContent).map(&:text).join.strip
-          text = text.delete_prefix(",").lstrip if text.start_with?(",")
-          origin = ::Metanorma::Document::Components::ReferenceElements::SourceOrigin.new(
-            bibitemid: reference.target,
-            type: "inline",
-            citeas: bibitem_citeas(reference.target),
-            locality_stack: term_source_localities(reference.content.to_s),
-          )
-          source = ISO::Terms::TermSource.new(
-            status: text.empty? ? "identical" : "modified",
-            type: "authoritative",
-            origin: origin,
-          )
-          unless text.empty?
-            source.modification = ::Metanorma::Document::Components::ReferenceElements::SourceModification.new(
-              p: [paragraph_block(CORE::ParagraphBlock.new(content: text),
-                                  "#{path}/modification")],
-            )
-          end
-          source
-        end
 
         # The cited item's primary identifier, its spaces non-breaking (the
         # legacy docid rendering).
@@ -804,33 +810,11 @@ module Metanorma
           annex figure note list example volume issue time anchor
         ].freeze
 
-        # The cited locality of a term source cross reference: the display
-        # text ("clause 3.1.1") splits into the locality type and reference.
-        def term_source_localities(text)
-          match = /\A(\w+)\s+(\S+)\z/.match(text.to_s.strip) or return []
-          type = match[1].downcase
-          return [] unless LOCALITY_TYPES.include?(type)
-
-          reference = match[2].gsub(/\A["'“”‘’]+|["'“”‘’]+\z/, "")
-          [::Metanorma::Document::Relaton::LocalityStack.new(
-            locality: [::Metanorma::Document::Relaton::BibItemLocality.new(
-              type: type, reference_from: reference,
-            )],
-          )]
-        end
 
         def bibitems
           @bibitems ||= {}
         end
 
-        def term_designation(text)
-          name = ::Metanorma::Standoc::Document::Terms::TermNameElement.new
-          append(name, "#text", text.to_s)
-          expression = ::Metanorma::Standoc::Document::Terms::TermExpression.new(
-            name: [name],
-          )
-          ISO::Terms::TermDesignation.new(expression: expression)
-        end
 
         def whitespace_text?(node)
           node.is_a?(CORE::TextContent) && node.text.to_s.strip.empty?
