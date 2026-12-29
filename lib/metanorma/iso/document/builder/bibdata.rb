@@ -121,7 +121,37 @@ module Metanorma
 
                 add_title(list, attr("title-#{part}-#{lang}"), lang, "title-#{abbr}")
               end
+              add_title_prefixes(list, lang)
             end
+          end
+
+          # The numeric title prefixes (Part 1, AMENDMENT 2, ...): the i18n
+          # `title_prefixes` templates populated with the document's
+          # part/amendment/corrigendum/addendum/supplement/extract numbers.
+          def add_title_prefixes(list, lang)
+            part, subpart = attr("partnumber").to_s.split("-")
+            part = "#{part}–#{subpart}" if part && subpart
+            {
+              "part" => part,
+              "amendment" => attr("amendment-number"),
+              "corrigendum" => attr("corrigendum-number"),
+              "addendum" => attr("addendum-number"),
+              "supplement" => attr("supplement-number"),
+              "extract" => attr("extract-number"),
+            }.each do |key, value|
+              next if value.nil? || value.to_s.empty?
+
+              template = title_prefix_template(key, lang) or next
+              add_title(list,
+                        template.gsub(/\{\{\s*var1\s*\}\}/, value.to_s),
+                        lang, "title-#{key}-prefix")
+            end
+          end
+
+          def title_prefix_template(key, lang)
+            ::Metanorma::Document::Builder::Labels.default.nested_label(
+              ["title_prefixes", key], language: lang
+            )
           end
 
           def add_title(list, text, language, type)
@@ -263,7 +293,8 @@ module Metanorma
           end
 
           def partnumber
-            attr("partnumber")&.split("-")&.first
+            value = attr("partnumber").to_s
+            value.empty? ? nil : value.split("-").first
           end
 
           def year
