@@ -850,7 +850,13 @@ module Metanorma
 
         def attribute_value(node, name)
           value = node.attr(name.to_s)
-          value.nil? ? nil : value.to_s
+          return value.to_s unless value.nil?
+          return unless node.is_a?(CORE::SectionElement)
+
+          entry = Array(node.attributes&.entries).find do |item|
+            item.key.to_s == name.to_s
+          end
+          entry&.value&.to_s
         end
 
         # The section title as written: the declarative clause-type table
