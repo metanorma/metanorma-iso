@@ -654,14 +654,14 @@ module Metanorma
         # A term entry in its source form: the preferred designation from the
         # title, then the entry's blocks as written — the designation and
         # domain macros in their own paragraphs, the definition paragraphs
-        # and other definition blocks, the notes to entry and the term
-        # sources.
+        # and other definition blocks (all grouped into one definition), the
+        # notes to entry and the term sources.
         def build_term(node)
           term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
           term.anchor = term_anchor(node)
           register_term_designation(primary_designation(node), term.anchor)
           append(term, "preferred", term_designation(node.title))
-          definition_blocks = []
+          definition = nil
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
@@ -671,15 +671,13 @@ module Metanorma
             elsif term_source?(child)
               append(term, "source", build_term_source(child, at))
             elsif child.is_a?(CORE::ParagraphBlock)
-              term_paragraph_block(term, child, at, definition_blocks)
+              definition = term_paragraph_block(term, child, at, definition)
             elsif definition_block?(child)
-              definition_blocks << [child, at]
+              definition ||= append_term_definition(term)
+              block(definition.verbal_definition, child, at)
             else
               block(term, child, at)
             end
-          end
-          unless definition_blocks.empty?
-            append(term, "definition", build_term_definition(definition_blocks))
           end
           term
         end
@@ -687,19 +685,19 @@ module Metanorma
         # A paragraph of a term entry: a designation or domain macro alone in
         # the paragraph is the designation it names, lifted onto the term; a
         # definition paragraph is a block of the term's definition.
-        def term_paragraph_block(term, node, path, definition_blocks = [])
-          children = Array(node.children).reject { |child| whitespace_text?(child) }
-          macro = children.size == 1 && children.first.is_a?(CORE::TermElement) &&
-                    DESIGNATION_MACROS[children.first.format_type.to_s]
+        def term_paragraph_block(term, node, path, definition)
+          macro, name = term_designation_macro(node)
           if macro == "domain"
             append(term, "domain",
-                   ISO::Terms::TermDomainElement.new(text: children.first.content.to_s))
+                   ISO::Terms::TermDomainElement.new(text: name))
           elsif macro
-            name = children.first.content.to_s
             append(term, macro, term_designation(name))
           else
-            definition_blocks << [node, path]
+            definition ||= append_term_definition(term)
+            append(definition.verbal_definition, "p",
+                   paragraph(node, "#{path}/p", authored: false))
           end
+          definition
         end
 
         # The legacy term definition grammar: the term's definition blocks
@@ -711,22 +709,14 @@ module Metanorma
             node.is_a?(CORE::Image)
         end
 
-        def build_term_definition(blocks)
+        def append_term_definition(term)
           definition = ISO::Terms::TermDefinition.new(
             id: "_#{Metanorma::Utils.random_uuid}"
           )
-          verbal = ISO::Terms::VerbalDefinition.new(
+          definition.verbal_definition = ISO::Terms::VerbalDefinition.new(
             id: "_#{Metanorma::Utils.random_uuid}"
           )
-          blocks.each_with_index do |(child, path), index|
-            if child.is_a?(CORE::ParagraphBlock)
-              append(verbal, "p",
-                     paragraph(child, "#{path}/p", authored: false))
-            else
-              block(verbal, child, "#{path}/#{index}")
-            end
-          end
-          definition.verbal_definition = verbal
+          append(term, "definition", definition)
           definition
         end
 
