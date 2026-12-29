@@ -544,7 +544,13 @@ module Metanorma
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
-            if child.is_a?(CORE::SectionElement)
+            if child.is_a?(CORE::Bibliography)
+              # A `[bibliography]` section after a subsection: the source
+              # front end nests the bibliography in the preceding section;
+              # the references belong to the document bibliography.
+              add_references(@root, child,
+                             normative: normative_references?(child))
+            elsif child.is_a?(CORE::SectionElement)
               append(section, "clause", build_clause(child))
             else
               block(section, child, "document/#{section.id}/#{index}")
