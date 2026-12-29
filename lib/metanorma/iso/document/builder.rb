@@ -207,7 +207,9 @@ module Metanorma
             when CORE::Bibliography
               Array(node.entries).each { |entry| resolve_entry(entry) }
             end
-            next unless node.respond_to?(:children)
+            next unless node.is_a?(CORE::DocumentElement) ||
+                        node.is_a?(CORE::SectionElement) ||
+                        node.is_a?(CORE::Block)
 
             prefetch_bibliography(node.children)
           end
@@ -847,14 +849,8 @@ module Metanorma
         end
 
         def attribute_value(node, name)
-          if node.respond_to?(:attr)
-            value = node.attr(name.to_s)
-            return value.to_s unless value.nil?
-          end
-          return unless node.respond_to?(:attributes) && node.attributes
-
-          entry = Array(node.attributes.entries).find { |item| item.key.to_s == name.to_s }
-          entry&.value&.to_s
+          value = node.attr(name.to_s)
+          value.nil? ? nil : value.to_s
         end
 
         # The section title as written: the declarative clause-type table
@@ -913,9 +909,7 @@ module Metanorma
         end
 
         def bibdata_stage(bibdata)
-          stage = bibdata&.status&.stage
-          content = stage.respond_to?(:content) ? stage.content : stage
-          content.to_s.to_i
+          bibdata&.status&.stage&.content.to_s.to_i
         end
 
         def boilerplate_agency(bibdata)
@@ -923,8 +917,7 @@ module Metanorma
             Array(c.role).any? { |r| r.type.to_s == "publisher" }
           end
           abbreviation = contrib&.organization&.abbreviation
-          content = abbreviation.respond_to?(:content) ? abbreviation.content : abbreviation
-          value = content.to_s.strip
+          value = abbreviation&.content.to_s.strip
           value.empty? ? "ISO" : value
         end
 
@@ -988,8 +981,7 @@ module Metanorma
             out << node
             return
           end
-          children = node.respond_to?(:children) ? node.children : nil
-          Array(children).each { |child| collect_paragraphs(child, out) }
+          Array(node.children).each { |child| collect_paragraphs(child, out) }
         end
 
         def boilerplate_statement(node, path)
@@ -1094,12 +1086,11 @@ module Metanorma
         end
 
         def decode_entities(text)
-          require "htmlentities"
-          HTMLEntities.new.decode(text)
+          ::Metanorma::Utils.unescape_html(text)
         end
 
         def document_language
-          @node&.respond_to?(:attr) ? @node.attr("language") : nil
+          @node&.attr("language")
         end
       end
     end

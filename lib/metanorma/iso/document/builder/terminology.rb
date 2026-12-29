@@ -112,14 +112,8 @@ module Metanorma
             attach_designations(term, data.terms)
             attach(term, "domain", ISO::Terms::TermDomainElement.new(text: data.domain)) if data.domain
             attach_definition(term, data.definition)
-            Array(data.notes).each do |note|
-              model = note.respond_to?(:note) ? note.note : nil
-              attach(term, "termnote", model) if model
-            end
-            Array(data.examples).each do |example|
-              model = example.respond_to?(:example) ? example.example : nil
-              attach(term, "termexample", model) if model
-            end
+            Array(data.notes).each { |note| attach(term, "termnote", note.note) }
+            Array(data.examples).each { |example| attach(term, "termexample", example.example) }
             Array(data.sources).each { |source| attach_source(term, source) }
             term
           end
@@ -146,13 +140,10 @@ module Metanorma
 
           def self.attach_definition(term, definitions)
             definition = Array(definitions).first or return
-            verbal = definition.respond_to?(:verbal_definition) ? definition.verbal_definition : nil
-            return unless verbal
-
             attach(term, "definition",
                    ISO::Terms::TermDefinition.new(
                      id: "_#{Metanorma::Utils.random_uuid}",
-                     verbal_definition: verbal,
+                     verbal_definition: definition.verbal_definition,
                    ))
           end
 
@@ -193,8 +184,7 @@ module Metanorma
           end
 
           def self.source_modification(source)
-            paragraph = source.respond_to?(:modification_p) ? source.modification_p : nil
-            return nil unless paragraph
+            paragraph = source.modification_p or return nil
 
             ::Metanorma::Document::Components::ReferenceElements::SourceModification.new(
               p: [paragraph],
