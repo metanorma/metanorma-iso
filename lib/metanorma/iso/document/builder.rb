@@ -55,7 +55,8 @@ module Metanorma
             when CORE::SectionElement
               add_iso_section(root, node)
             when CORE::Bibliography
-              add_references(root, node, normative: false)
+              add_references(root, node,
+                             normative: normative_references?(node))
             end
           end
           add_boilerplate(root)
@@ -135,6 +136,13 @@ module Metanorma
           append(root.preface, "foreword", foreword)
         end
 
+        # A bibliography-style section is the normative references section
+        # when its declared clause type says so (the section title
+        # classifies as normative-references).
+        def normative_references?(node)
+          clause_type(node)&.type == "normative-references"
+        end
+
         def add_references(root, node, normative:)
           references = ::Metanorma::Standoc::Document::Sections::StandardReferencesSection.new
           section_identity(references, node, obligation: "informative")
@@ -151,18 +159,23 @@ module Metanorma
           else
             add_section_content(references, node)
           end
-          if normative && references.references.empty? &&
-              Array(references.subsections).empty?
-            append(references, "p",
-                   paragraph(
-                     CORE::ParagraphBlock.new(
-                       content: document_label("norm_empty_pref").to_s
-                     ),
-                     "document/references/empty"
-                   ))
-          end
+          add_normative_preface(references) if normative
           references.references = sort_references(references.references) if !normative
           append(root.bibliography, "references", references)
+        end
+
+        # The normative references preface: the boilerplate statement when
+        # references exist, the "no normative references" statement when the
+        # section is empty.
+        def add_normative_preface(references)
+          empty = references.references.empty? &&
+            Array(references.subsections).empty?
+          label = document_label(empty ? "norm_empty_pref" : "norm_with_refs_pref")
+          return if label.nil? || label.empty?
+
+          append(references, "p",
+                 paragraph(CORE::ParagraphBlock.new(content: label),
+                           "document/references/preface"))
         end
 
         def bibliography
@@ -473,7 +486,7 @@ module Metanorma
           origin = ::Metanorma::Document::Components::ReferenceElements::SourceOrigin.new(
             bibitemid: reference.target,
             type: "inline",
-            citeas: term_source_citeas(reference.target),
+            citeas: bibitem_citeas(reference.target),
             locality_stack: term_source_localities(reference.content.to_s),
           )
           source = ISO::Terms::TermSource.new(
@@ -492,7 +505,14 @@ module Metanorma
 
         # The cited item's primary identifier, its spaces non-breaking (the
         # legacy docid rendering).
-        def term_source_citeas(bibitemid)
+        # A cross reference to a bibliography anchor is the citation eref:
+        # the target resolves to the entry's rendered identifier (citation
+        # text, its spaces non-breaking).
+        def reference_citation(target)
+          bibitem_citeas(target)
+        end
+
+        def bibitem_citeas(bibitemid)
           item = bibitems[bibitemid.to_s] or return nil
           identifier = Array(item.docidentifier).find(&:primary) ||
             Array(item.docidentifier).first
@@ -511,9 +531,10 @@ module Metanorma
           type = match[1].downcase
           return [] unless LOCALITY_TYPES.include?(type)
 
+          reference = match[2].gsub(/\A["'“”‘’]+|["'“”‘’]+\z/, "")
           [::Metanorma::Document::Relaton::LocalityStack.new(
             locality: [::Metanorma::Document::Relaton::BibItemLocality.new(
-              type: type, reference_from: match[2],
+              type: type, reference_from: reference,
             )],
           )]
         end
@@ -596,7 +617,7 @@ module Metanorma
           path = boilerplate_template_path or return
           rendered = Liquid::Template.parse(
             File.read(path, encoding: "UTF-8"),
-          ).render(boilerplate_template_vars(root))
+          ).render(boilerplate_template_vars(root)).gsub("{blank}", "")
           root.boilerplate = boilerplate_model(rendered)
         end
 
@@ -726,7 +747,8 @@ module Metanorma
           )
           anchor = node.id.to_s
           clause.anchor = anchor unless anchor.empty?
-          clause.title = title_element(node.title)
+          title = node.title.to_s.strip
+          clause.title = title_element(title) unless title.empty?
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::ParagraphBlock)
               append(clause, "p", boilerplate_paragraph(child, "#{path}/#{index}"))
