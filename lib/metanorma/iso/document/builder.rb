@@ -533,54 +533,117 @@ module Metanorma
           end
         end
 
+        # Register every term entry's designations before building the terms
+        # section, so a term reference resolves to a designation defined later
+        # in the section (the legacy lookup reads the whole section). A term
+        # with a domain is anchored and named by its domain-qualified
+        # designation ("<domain> term"); a designation unique document-wide
+        # also resolves by its bare name.
+        def register_term_designations(node)
+          entries = []
+          collect_term_entries(node, entries)
+          names = entries.flat_map { |entry| [entry[:name]] + entry[:macros] }
+          unique = names.tally.select { |_, count| count == 1 }.keys
+          entries.each do |entry|
+            anchor = entry[:anchor]
+            primary = entry[:primary]
+            register_term_designation(primary, anchor, designation: primary)
+            if entry[:domain] && unique.include?(entry[:name])
+              register_term_designation(entry[:name], anchor,
+                                        designation: primary)
+            end
+            entry[:macros].each do |name|
+              register_term_designation(
+                domain_designation(entry[:domain], name), anchor,
+                designation: primary
+              )
+              if entry[:domain] && unique.include?(name)
+                register_term_designation(name, anchor, designation: primary)
+              end
+            end
+          end
+        end
+
+        def collect_term_entries(node, entries)
+          Array(node.children).each do |child|
+            next unless child.is_a?(CORE::SectionElement)
+
+            if term_entry?(child)
+              entries << term_entry_info(child)
+            else
+              collect_term_entries(child, entries)
+            end
+          end
+        end
+
+        def term_entry_info(node)
+          name = node.title.to_s
+          domain = term_domain(node)
+          {
+            name: name,
+            domain: domain,
+            primary: domain_designation(domain, name),
+            anchor: term_anchor(node),
+            macros: term_designation_macro_names(node),
+          }
+        end
+
+        def term_designation_macro_names(node)
+          names = []
+          Array(node.children).each do |child|
+            if child.is_a?(CORE::SectionElement)
+              names.concat(term_designation_macro_names(child))
+            elsif child.is_a?(CORE::ParagraphBlock)
+              macro, name = term_designation_macro(child)
+              names << name if %w(preferred admitted deprecates).include?(macro)
+            end
+          end
+          names
+        end
+
+        # A paragraph holding a single designation macro: its macro kind and
+        # designated name.
+        def term_designation_macro(block)
+          return unless block.is_a?(CORE::ParagraphBlock)
+
+          children = Array(block.children).reject { |c| whitespace_text?(c) }
+          return unless children.size == 1 && children.first.is_a?(CORE::TermElement)
+
+          [DESIGNATION_MACROS[children.first.format_type.to_s],
+           children.first.content.to_s]
+        end
+
+        def term_domain(node)
+          Array(node.children).each do |child|
+            macro, name = term_designation_macro(child)
+            return name if macro == "domain"
+          end
+          nil
+        end
+
+        def domain_designation(domain, name)
+          domain && !domain.empty? ? "<#{domain}> #{name}" : name
+        end
+
+        def term_anchor(node)
+          @term_anchors ||= {}
+          @term_anchors[node.object_id] ||=
+            unique_anchor("term", primary_designation(node))
+        end
+
+        def primary_designation(node)
+          domain_designation(term_domain(node), node.title.to_s)
+        end
+
         # A term entry in its source form: the preferred designation from the
         # title, then the entry's blocks as written — the designation and
         # domain macros in their own paragraphs, the definition paragraphs
         # and other definition blocks, the notes to entry and the term
         # sources.
-        # Register every term entry's designations before building the terms
-        # section, so a term reference resolves to a designation defined later
-        # in the section (the legacy lookup reads the whole section).
-        def register_term_designations(node)
-          Array(node.children).each do |child|
-            next unless child.is_a?(CORE::SectionElement)
-
-            if term_entry?(child)
-              anchor = term_anchor(child)
-              register_term_designation(child.title.to_s, anchor)
-              register_term_macro_designations(child, anchor)
-            else
-              register_term_designations(child)
-            end
-          end
-        end
-
-        def register_term_macro_designations(node, anchor)
-          Array(node.children).each do |block|
-            if block.is_a?(CORE::SectionElement)
-              register_term_macro_designations(block, anchor)
-              next
-            end
-            next unless block.is_a?(CORE::ParagraphBlock)
-
-            children = Array(block.children).reject { |c| whitespace_text?(c) }
-            macro = children.size == 1 && children.first.is_a?(CORE::TermElement) &&
-                    DESIGNATION_MACROS[children.first.format_type.to_s]
-            next unless macro && macro != "domain"
-
-            register_term_designation(children.first.content.to_s, anchor)
-          end
-        end
-
-        def term_anchor(node)
-          @term_anchors ||= {}
-          @term_anchors[node.object_id] ||= unique_anchor("term", node.title.to_s)
-        end
-
         def build_term(node)
           term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
           term.anchor = term_anchor(node)
-          register_term_designation(node.title.to_s, term.anchor)
+          register_term_designation(primary_designation(node), term.anchor)
           append(term, "preferred", term_designation(node.title))
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
@@ -612,7 +675,6 @@ module Metanorma
           elsif macro
             name = children.first.content.to_s
             append(term, macro, term_designation(name))
-            register_term_designation(name, term.anchor)
           else
             append(term, "definition", build_term_definition(node, path))
           end
@@ -765,7 +827,7 @@ module Metanorma
           title = C::Inline::TitleWithAnnotationElement.new(
             id: "_#{Metanorma::Utils.random_uuid}",
           )
-          append(title, "#text", text.to_s)
+          append(title, "#text", smart_text(text))
           title
         end
 
