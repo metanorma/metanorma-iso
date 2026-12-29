@@ -373,6 +373,7 @@ module Metanorma
         # (legacy `terms_terms_cleanup` renames <terms>[terms][not(term)]
         # to <clause type="terms">).
         def add_terms(root, node)
+          register_term_designations(node)
           terms = build_terms(node)
           if Array(terms.terms).any? && Array(terms.term).empty?
             append(root.sections, "clause", terms_to_clause(terms))
@@ -537,9 +538,48 @@ module Metanorma
         # domain macros in their own paragraphs, the definition paragraphs
         # and other definition blocks, the notes to entry and the term
         # sources.
+        # Register every term entry's designations before building the terms
+        # section, so a term reference resolves to a designation defined later
+        # in the section (the legacy lookup reads the whole section).
+        def register_term_designations(node)
+          Array(node.children).each do |child|
+            next unless child.is_a?(CORE::SectionElement)
+
+            if term_entry?(child)
+              anchor = term_anchor(child)
+              register_term_designation(child.title.to_s, anchor)
+              register_term_macro_designations(child, anchor)
+            else
+              register_term_designations(child)
+            end
+          end
+        end
+
+        def register_term_macro_designations(node, anchor)
+          Array(node.children).each do |block|
+            if block.is_a?(CORE::SectionElement)
+              register_term_macro_designations(block, anchor)
+              next
+            end
+            next unless block.is_a?(CORE::ParagraphBlock)
+
+            children = Array(block.children).reject { |c| whitespace_text?(c) }
+            macro = children.size == 1 && children.first.is_a?(CORE::TermElement) &&
+                    DESIGNATION_MACROS[children.first.format_type.to_s]
+            next unless macro && macro != "domain"
+
+            register_term_designation(children.first.content.to_s, anchor)
+          end
+        end
+
+        def term_anchor(node)
+          @term_anchors ||= {}
+          @term_anchors[node.object_id] ||= unique_anchor("term", node.title.to_s)
+        end
+
         def build_term(node)
           term = ISO::Terms::IsoTerm.new(id: "_#{Metanorma::Utils.random_uuid}")
-          term.anchor = unique_anchor("term", node.title.to_s)
+          term.anchor = term_anchor(node)
           register_term_designation(node.title.to_s, term.anchor)
           append(term, "preferred", term_designation(node.title))
           Array(node.children).each_with_index do |child, index|
