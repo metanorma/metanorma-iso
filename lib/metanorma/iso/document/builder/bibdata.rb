@@ -127,7 +127,8 @@ module Metanorma
           def add_title(list, text, language, type)
             return unless text && !text.empty?
 
-            list << B::Title.new(type: type, content: text.to_s,
+            list << B::Title.new(type: type,
+                                 content: Metanorma::Utils.smartformat(text.to_s),
                                  language: language)
           end
 
