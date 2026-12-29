@@ -10,9 +10,9 @@ module Metanorma
         # terminology model: designations with normative status, domain,
         # definition, notes, examples and sources — and transformed into the
         # ISO document's term models (IsoTerm, TermDefinition, TermNote,
-        # TermSource) for serialization. Rich block content travels in the
-        # Glossarist content strings as the semantic markup serialized by
-        # lutaml-model, and is parsed back by the transform.
+        # TermSource) for serialization. The detailed block content is held
+        # as the document models themselves in the concept's typed content
+        # models.
         class Terminology
           DESIGNATION_ELEMENTS = {
             "preferred" => "preferred",
@@ -31,10 +31,33 @@ module Metanorma
             "ru" => "rus", "ar" => "ara",
           }.freeze
 
+          # A Glossarist detailed definition holding the document model's
+          # definition blocks (the verbal definition).
+          class Definition < ::Glossarist::DetailedDefinition
+            attribute :verbal_definition, ISO::Terms::VerbalDefinition
+          end
+
+          # A Glossarist detailed definition holding a note to entry.
+          class Note < ::Glossarist::DetailedDefinition
+            attribute :note, ISO::Terms::TermNote
+          end
+
+          # A Glossarist detailed definition holding an example.
+          class Example < ::Glossarist::DetailedDefinition
+            attribute :example, ISO::Terms::TermExample
+          end
+
+          # A Glossarist concept source holding the modification as its
+          # paragraph model.
+          class Source < ::Glossarist::ConceptSource
+            attribute :modification_p,
+                      ::Metanorma::Document::Components::Paragraphs::ParagraphBlock
+          end
+
           # A Glossarist concept for a term entry. +designations+ is the
           # entry's designations in source order as [status, name] pairs,
-          # +definition+, +notes+ and +examples+ are semantic markup strings
-          # of the ISO definition and note models, +sources+ ConceptSource
+          # +definition+ the VerbalDefinition model, +notes+ the TermNote
+          # models, +examples+ the TermExample models, +sources+ ConceptSource
           # records.
           def self.concept(anchor:, designations:, domain: nil,
                            definition: nil, notes: [], examples: [],
@@ -52,13 +75,9 @@ module Metanorma
               entry_status: "valid",
             )
             data.definition =
-              definition ? [Glossarist::DetailedDefinition.new(content: definition)] : []
-            data.notes = notes.map do |markup|
-              Glossarist::DetailedDefinition.new(content: markup)
-            end
-            data.examples = examples.map do |markup|
-              Glossarist::DetailedDefinition.new(content: markup)
-            end
+              definition ? [Definition.new(verbal_definition: definition)] : []
+            data.notes = notes.map { |note| Note.new(note: note) }
+            data.examples = examples.map { |example| Example.new(example: example) }
             data.sources = sources
             Glossarist::Concept.new(id: anchor, termid: anchor, data: data)
           end
@@ -72,9 +91,9 @@ module Metanorma
                          locality: locality,
                        )
                      end
-            Glossarist::ConceptSource.new(
+            Source.new(
               status: status, type: type, origin: origin,
-              modification: modification,
+              modification_p: modification,
             )
           end
 
@@ -94,10 +113,12 @@ module Metanorma
             attach(term, "domain", ISO::Terms::TermDomainElement.new(text: data.domain)) if data.domain
             attach_definition(term, data.definition)
             Array(data.notes).each do |note|
-              attach(term, "termnote", ISO::Terms::TermNote.from_xml(note.content))
+              model = note.respond_to?(:note) ? note.note : nil
+              attach(term, "termnote", model) if model
             end
             Array(data.examples).each do |example|
-              attach(term, "termexample", ISO::Terms::TermExample.from_xml(example.content))
+              model = example.respond_to?(:example) ? example.example : nil
+              attach(term, "termexample", model) if model
             end
             Array(data.sources).each { |source| attach_source(term, source) }
             term
@@ -125,7 +146,9 @@ module Metanorma
 
           def self.attach_definition(term, definitions)
             definition = Array(definitions).first or return
-            verbal = ISO::Terms::VerbalDefinition.from_xml(definition.content)
+            verbal = definition.respond_to?(:verbal_definition) ? definition.verbal_definition : nil
+            return unless verbal
+
             attach(term, "definition",
                    ISO::Terms::TermDefinition.new(
                      id: "_#{Metanorma::Utils.random_uuid}",
@@ -140,7 +163,7 @@ module Metanorma
             if (origin = source_origin(source.origin))
               attach(element, "origin", origin)
             end
-            if (modification = source_modification(source.modification))
+            if (modification = source_modification(source))
               attach(element, "modification", modification)
             end
             attach(term, "source", element)
@@ -169,11 +192,12 @@ module Metanorma
             origin
           end
 
-          def self.source_modification(content)
-            return nil if content.nil? || content.empty?
+          def self.source_modification(source)
+            paragraph = source.respond_to?(:modification_p) ? source.modification_p : nil
+            return nil unless paragraph
 
             ::Metanorma::Document::Components::ReferenceElements::SourceModification.new(
-              p: [::Metanorma::Document::Components::Paragraphs::ParagraphBlock.from_xml(content)],
+              p: [paragraph],
             )
           end
 

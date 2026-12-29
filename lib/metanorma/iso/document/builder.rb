@@ -673,7 +673,7 @@ module Metanorma
 
             at = "document/term/#{index}"
             if term_note?(child)
-              notes << build_termnote(child, at).to_xml
+              notes << build_termnote(child, at)
             elsif term_source?(child)
               sources << term_concept_source(child, at)
             elsif child.is_a?(CORE::ParagraphBlock)
@@ -697,7 +697,7 @@ module Metanorma
             anchor: term_anchor(node),
             designations: designations,
             domain: domain,
-            definition: verbal&.to_xml,
+            definition: verbal,
             notes: notes,
             sources: sources,
             language: @node&.attr("language") || "en",
@@ -726,7 +726,7 @@ module Metanorma
           text = text.delete_prefix(",").lstrip if text.start_with?(",")
           modification = unless text.empty?
                            paragraph_block(CORE::ParagraphBlock.new(content: text),
-                                           "#{path}/modification").to_xml
+                                           "#{path}/modification")
                          end
           Terminology.source(
             status: text.empty? ? "identical" : "modified",
