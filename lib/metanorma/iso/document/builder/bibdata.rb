@@ -53,6 +53,14 @@ module Metanorma
             def get_schema_version = nil
           end
 
+          # The subdivision as the legacy semantic XML carries it: a
+          # present-but-empty `*-type:` attribute renders `subtype=""`.
+          class Subdivision < ::Relaton::Bib::Subdivision
+            xml do
+              map_attribute "subtype", to: :subtype, render_empty: true
+            end
+          end
+
           RELATION_TYPES = %w(
             part-of translated-from obsoletes successor-of manifestation-of
             related annotation-of has-draft
@@ -268,8 +276,9 @@ module Metanorma
             attrs[:copublishers] = copublisher_components unless copublisher_components.empty?
             attrs[:languages] = pubid_languages(lang_form)
             attrs[:typed_stage] = typed_stage if typed_stage
-            if attr("iteration")
-              attrs[:stage_iteration] = Pubid::Components::Iteration.new(number: attr("iteration").to_s)
+            iteration = attr("iteration").to_s
+            unless iteration.empty?
+              attrs[:stage_iteration] = Pubid::Components::Iteration.new(number: iteration)
             end
             attrs[:base] = base_identifier if base_identifier
             attrs
@@ -492,7 +501,7 @@ module Metanorma
 
           def committee_subdivision(type)
             kind = type.sub(/\Aapproval-/, "")
-            B::Subdivision.new(
+            Subdivision.new(
               type: kind.tr("-", " ").capitalize,
               subtype: committee_subtype(type, kind),
               name: [B::TypedLocalizedString.new(content: attr(type).to_s)],
@@ -500,9 +509,8 @@ module Metanorma
             )
           end
 
-          def committee_subtype(type, kind)
-            subtype = attr("#{type}-type")
-            subtype.nil? ? COMMITTEE_CODES[kind] : subtype
+          def committee_subtype(type, _kind)
+            attr("#{type}-type")
           end
 
           def committee_identifier(type, kind)
