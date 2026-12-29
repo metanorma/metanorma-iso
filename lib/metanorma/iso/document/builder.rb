@@ -617,7 +617,7 @@ module Metanorma
           path = boilerplate_template_path or return
           rendered = Liquid::Template.parse(
             File.read(path, encoding: "UTF-8"),
-          ).render(boilerplate_template_vars(root)).gsub("{blank}", "")
+          ).render(boilerplate_template_vars(root))
           root.boilerplate = boilerplate_model(rendered)
         end
 
@@ -748,6 +748,7 @@ module Metanorma
           anchor = node.id.to_s
           clause.anchor = anchor unless anchor.empty?
           title = node.title.to_s.strip
+          title = "" if title == "{blank}"
           clause.title = title_element(title) unless title.empty?
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::ParagraphBlock)

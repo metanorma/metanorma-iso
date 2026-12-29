@@ -464,49 +464,89 @@ module Metanorma
           def secretariat_contributor
             return [] unless attr("secretariat")
 
-            [committee_contributor("secretariat", default_publisher, role: "author",
-                                                              description: "secretariat")]
+            [committee_contributor(default_publisher, ["secretariat"],
+                                   role: "author", description: "secretariat")]
           end
 
-          # The committee the document states first (technical committee,
-          # subcommittee or workgroup; the approval variants for approvals).
+          # The committee chain the document states: each stated group
+          # (technical committee, subcommittee, workgroup — the approval
+          # variants for approvals) becomes a subdivision, in order; the
+          # chain's first identifier list also carries the full committee
+          # identifier ("JTC 1/SC 34"; the agency prefix is omitted for the
+          # default publisher).
           def committee_contributors(agency:, approval:)
-            types = approval && attr("approval-technical-committee-number") ?
-                      %w(approval-technical-committee approval-subcommittee approval-workgroup) :
+            types = if approval && attr("approval-technical-committee-number")
+                      %w(approval-technical-committee approval-subcommittee
+                         approval-workgroup)
+                    else
                       COMMITTEE_TYPES
-            type = types.find { |candidate| committee_stated?(candidate) }
-            return [] unless type
+                    end
+            stated = types.select { |t| committee_stated?(t) }
+            return [] if stated.empty?
 
             role = approval ? "authorizer" : "author"
-            [committee_contributor(type, agency, role: role, description: "committee")]
+            [committee_contributor(agency, stated, role: role,
+                                                 description: "committee")]
           end
 
+          # A group is stated when the document carries either its name or
+          # its number attribute, even empty (the empty committee is then
+          # filtered out of the subdivisions).
           def committee_stated?(type)
-            attr(type) || attr("#{type}-number")
+            !attr(type).nil? || !attr("#{type}-number").nil?
           end
 
-          # A committee contributor: the agency organization with the
-          # committee as its subdivision, the committee code as identifier.
-          def committee_contributor(type, agency, role:, description:)
+          # A committee contributor: the agency organization with the stated
+          # committees as its subdivisions.
+          def committee_contributor(agency, types, role:, description:)
             abbreviation = organization_abbreviation(agency)
+            subdivisions = types.filter_map { |type| committee_subdivision(type) }
+            add_full_committee_identifier(subdivisions, abbreviation)
             contributor(
               role, description: description,
                     organization: B::Organization.new(
                       name: [B::TypedLocalizedString.new(content: organization_name(abbreviation))],
                       abbreviation: B::LocalizedString.new(content: abbreviation),
-                      subdivision: [committee_subdivision(type)],
+                      subdivision: subdivisions,
                     ),
             )
           end
 
           def committee_subdivision(type)
             kind = type.sub(/\Aapproval-/, "")
+            name = attr(type).to_s
+            identifier = committee_identifier(type, kind)
+            return nil if committee_filtered?(name, identifier)
+
             Subdivision.new(
               type: kind.tr("-", " ").capitalize,
               subtype: committee_subtype(type, kind),
-              name: [B::TypedLocalizedString.new(content: attr(type).to_s)],
-              identifier: committee_identifier(type, kind),
+              name: [B::TypedLocalizedString.new(content: name)],
+              identifier: identifier,
             )
+          end
+
+          # An unnamed committee carrying no number, or only the bare
+          # default code (TC/SC/WG), is not a stated committee.
+          def committee_filtered?(name, identifier)
+            return false unless name.empty?
+            return true if identifier.empty?
+
+            %w(WG TC SC).include?(identifier.first.content.to_s)
+          end
+
+          def add_full_committee_identifier(subdivisions, agency)
+            ids = subdivisions.filter_map do |subdivision|
+              Array(subdivision.identifier).first&.content
+            end
+            return if ids.empty?
+
+            prefix = agency == default_publisher ? "" : "#{agency} "
+            first = subdivisions.first
+            first.identifier = Array(first.identifier) +
+              [B::OrganizationType::Identifier.new(
+                content: "#{prefix}#{ids.join('/')}", type: "full",
+              )]
           end
 
           def committee_subtype(type, _kind)
