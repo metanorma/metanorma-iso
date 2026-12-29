@@ -836,10 +836,13 @@ module Metanorma
         end
 
         def title_element(text)
+          value = title_text(text)
+          return nil if value.empty?
+
           title = C::Inline::TitleWithAnnotationElement.new(
             id: "_#{Metanorma::Utils.random_uuid}",
           )
-          append(title, "#text", smart_text(text))
+          append(title, "#text", value)
           title
         end
 
