@@ -15,6 +15,7 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       "copyright-year" => "2020",
       "language" => "en",
       "technical-committee" => "Technical Management Board - groups",
+      "technical-committee-type" => "TC",
       "secretariat" => "SAC",
       "library-ics" => "01.120",
       "mn-document-class" => "iso",

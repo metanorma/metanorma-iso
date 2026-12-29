@@ -201,16 +201,21 @@ module Metanorma
           @resolved_entries[entry.anchor_name.to_s] ||= begin
             item = bibliography.resolve(entry)
             smartformat_item(item)
+            status_notes(item)
             bibitems[entry.anchor_name.to_s] = item
             item
           end
         end
 
         # The legacy bibliography renderer applies the typography smart format
-        # to the record's text nodes.
+        # to the record's text nodes, including the nested records of its
+        # relations.
         def smartformat_item(item)
           Array(item.title).each { |title| smartformat_field(title) }
           Array(item.abstract).each { |abstract| smartformat_field(abstract) }
+          Array(item.relation).each do |relation|
+            smartformat_item(relation.bibitem) if relation.bibitem
+          end
           item
         end
 
@@ -220,6 +225,138 @@ module Metanorma
 
           formatted = Metanorma::Utils.smartformat(content)
           field.content = formatted unless formatted == content
+        end
+
+        # The legacy ISO bibliography cleanup annotates ISO/IEC reference
+        # records that were withdrawn (or are drafts), as of the citing
+        # document's publication date.
+        def status_notes(item)
+          unpublished_note(item)
+          withdrawn_note(item)
+        end
+
+        def unpublished_status_note?(item)
+          Array(item.note).any? do |note|
+            note.type.to_s.split(",").map(&:strip).include?("Unpublished-Status")
+          end
+        end
+
+        def unpublished_note(item)
+          return if unpublished_status_note?(item)
+          return if unpublished_reference?(item)
+
+          # Drafts: see the legacy unpublished_note cleanup.
+        end
+
+        def unpublished_reference?(item)
+          iso_iec_publisher?(item) or return true
+          stage = item.status&.stage&.content.to_s
+          !(stage.match?(/\d/) && stage.to_i < 60)
+        end
+
+        def withdrawn_note(item)
+          Array(item.relation).each do |relation|
+            withdrawn_note(relation.bibitem) if relation.bibitem
+          end
+          return if unpublished_status_note?(item)
+          return unless withdrawn_reference?(item)
+
+          message = replacement_standard(item)
+          text = if message
+                   document_label("cancelled_and_replaced").to_s.gsub("%") { message }
+                 else
+                   document_label("withdrawn").to_s
+                 end
+          item.note << ::Relaton::Bib::Note.new(
+            type: "Unpublished-Status",
+            content: %(<p id="_#{Metanorma::Utils.random_uuid}">#{text}</p>),
+          )
+        end
+
+        def withdrawn_reference?(item)
+          return false unless iso_iec_publisher?(item)
+
+          status = item.status
+          status&.stage&.content.to_s.strip == "95" or return false
+          status&.substage&.content.to_s.strip == "99" or return false
+          withdrawal = withdrawal_date(item)
+          cutoff = bibliography_cutoff
+          !(cutoff && withdrawal && withdrawal > cutoff)
+        end
+
+        # The date the reference was superseded/withdrawn: the earliest
+        # published date of an obsoletedBy or updates successor.
+        def withdrawal_date(item)
+          Array(item.relation)
+            .select { |relation| %w(obsoletedBy updates).include?(relation.type) }
+            .filter_map(&:bibitem)
+            .flat_map { |bibitem| Array(bibitem.date) }
+            .select { |date| %w(published circulated).include?(date.type) }
+            .filter_map { |date| iso_date(date.at&.to_s) }
+            .compact.min
+        end
+
+        def replacement_standard(item)
+          relation = Array(item.relation).find { |r| r.type == "updates" }
+          bibitem = relation&.bibitem or return nil
+          content = bibitem.formattedref&.content
+          if content.nil? || content.to_s.empty?
+            identifier = Array(bibitem.docidentifier).find(&:primary) ||
+              Array(bibitem.docidentifier).first
+            content = identifier&.content
+          end
+          content = content.to_s
+          content.empty? ? nil : content
+        end
+
+        def iso_iec_publisher?(item)
+          Array(item.contributor).any? do |contributor|
+            Array(contributor.role).any? { |role| role.type == "publisher" } &&
+              iso_iec_organization?(contributor.organization)
+          end
+        end
+
+        def iso_iec_organization?(organization)
+          return false unless organization
+
+          abbreviation = organization.abbreviation&.content.to_s
+          return true if %w(ISO IEC).include?(abbreviation)
+
+          names = Array(organization.name).map(&:content)
+          names.any? do |name|
+            ["International Organization for Standardization",
+             "International Electrotechnical Commission"].include?(name)
+          end
+        end
+
+        # The citing document's publication date: reference status annotations
+        # are rewound to this date, so a reference does not show a status
+        # change that only happened after the citing document was published.
+        def bibliography_cutoff
+          dates = Array(@root&.bibdata&.date)
+            .select { |date| %w(published issued circulated).include?(date.type) }
+            .filter_map { |date| iso_date(date.at&.to_s) }
+          year = Array(@root&.bibdata&.copyright).first&.from
+          dates << Date.new(year.to_i, 12, 31) if year.to_s.match?(/\A\d{4}\z/)
+          dates.compact.max
+        end
+
+        # Complete a partial ISO date to the end of its period, so a status
+        # change anywhere within the citing document's publication year still
+        # counts as having occurred by publication.
+        def iso_date(str)
+          case str.to_s.strip
+          when /\A(\d{4})\z/
+            Date.new(Regexp.last_match(1).to_i, 12, 31)
+          when /\A(\d{4})-(\d{2})/
+            Date.new(Regexp.last_match(1).to_i, Regexp.last_match(2).to_i, -1)
+          else
+            begin
+              Date.parse(str.to_s)
+            rescue ArgumentError
+              nil
+            end
+          end
         end
 
         # The bibliography is sorted by the declarative sort criteria
