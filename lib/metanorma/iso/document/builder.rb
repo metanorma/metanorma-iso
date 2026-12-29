@@ -850,29 +850,8 @@ module Metanorma
           title = C::Inline::TitleWithAnnotationElement.new(
             id: "_#{Metanorma::Utils.random_uuid}",
           )
-          title_content(title, value)
+          append(title, "#text", value)
           title
-        end
-
-        # A title's text with the cross references the source wrote in it
-        # (a bare <<target>> or <<target,display>) as xref elements.
-        def title_content(title, text)
-          text.split(/(<<[^<>]+>>)/).each do |part|
-            next if part.empty?
-
-            match = /\A<<([^,<>]+)(?:,([^<>]+))?>>\z/.match(part)
-            if match
-              xref = C::Inline::XrefElement.new(target: match[1].strip)
-              if match[2] && !match[2].strip.empty?
-                xref.display_text = C::Inline::DisplayTextElement.new(
-                  text: [smart_text(match[2].strip)],
-                )
-              end
-              append(title, "xref", xref)
-            else
-              append(title, "#text", part)
-            end
-          end
         end
 
         def attribute_value(node, name)
