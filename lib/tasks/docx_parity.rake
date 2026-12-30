@@ -32,7 +32,8 @@ task "docx:parity" do
 
         # doc is another name for docx: both write a .docx package.
         output = File.join(dir, "output.docx")
-        xml = Nokogiri::XML(File.read(source)) { |config| config.strict.nonet }
+        xml = File.read(source)
+        Moxml.parse(xml) # strict parse: reject malformed input
         options = entry["template"] ? { isowordtemplate: entry["template"] } : {}
         # Use the normal processor's template selection and Uniword adapter.
         Metanorma::Iso::Processor.new.output(xml, source, output, format.to_sym, options)
