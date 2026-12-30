@@ -1,0 +1,100 @@
+== copyright-statement
+
+{% if document_scheme == "1951" %}
+
+[[boilerplate-copyright-default]]
+=== COPYRIGHT RESERVED
+
+[[boilerplate-message]]
+The copyright of ISO Recommendations and ISO Standards
+belongs to ISO Member Bodies. Reproduction of these 
+documents, in any country, may be authorized therefore only
+by the national standards organization of that country, being
+a member of ISO.
+
+For each individual country the only valid standard is the national standard of that country.
+
+[[boilerplate-place]]
+Printed in Switzerland
+
+Also issued in French and Russian. Copies to be obtained through the national standards organizations.
+
+{% elsif document_scheme == "1972" or document_scheme == "1987" %}
+
+[[boilerplate-copyright-default]]
+=== {blank}
+
+[[boilerplate-year]]
+&#xa9;&#xa0;&#xa0;&#xa0;span:std_publisher[*International Organization for Standardization*], span:date[*{{ bibdata.copyright | map: "from" | compact | first }}*]&#xa0;&#xa0;&#xa0;&#x25cf;
+
+[[boilerplate-place]]
+Printed in Switzerland
+
+
+{% elsif document_scheme == "1989" %}
+
+[[boilerplate-copyright-default]]
+=== {blank}
+
+[[boilerplate-year]]
+&#xa9; span:std_publisher[{{ agency }}&#xa0;]span:date[{{ bibdata.copyright | map: "from" | compact | first }}]
+
+[[boilerplate-message]]
+All rights reserved. Unless otherwise specified, no part of this publication may be reproduced
+or utilized in any form or by any means, electronic or mechanical, including photocopying and
+microfilm, without permission in writing from the publisher.
+
+[[boilerplate-address]]
+[align=left]
+International Organization for Standardization +
+Case postale 56 &#x2022; CH-1211 Genève 20 &#x2022; Switzerland +
+Internet&#xa0;&#xa0;&#xa0;central@iso.ch +
+X.400&#xa0;&#xa0;&#xa0;&#xa0;&#xa0;c=ch; a=400net; p=iso; o=isocs; s=central
+
+[[boilerplate-place]]
+Printed in Switzerland
+
+{% else %}
+
+[[boilerplate-copyright-default]]
+=== {% if stage_int >= 40 %}COPYRIGHT PROTECTED DOCUMENT{% else %}{blank}{% endif %}
+
+[[boilerplate-year]]
+&#xa9; span:std_publisher[{{ agency }}&#xa0;]span:date[{{ bibdata.copyright | map: "from" | compact | first }}]
+
+[[boilerplate-message]]
+All rights reserved.
+
+This ISO publication is protected by copyright and is owned by ISO and/or its licensors.
+
+The content of this ISO publication is provided under licence, not sold. Use is subject to the applicable licence terms issued by ISO, an ISO member body, or an authorized third-party distributor.
+
+Except as required for implementation or expressly permitted by a separate licence, no part of this ISO publication may be reproduced, distributed, modified, used, or made available in any form or by any means – electronic or mechanical, including photocopying, scanning, recording, or posting on internal or external digital platforms.
+
+Any use beyond the scope of the granted rights is prohibited and may result in legal action.
+
+[[boilerplate-address]]
+[align=left]
+ISO copyright office +
+CP 401 &#x2022; CH-1214 Vernier, Geneva +
+Phone: +41 22 749 01 11 +
+Email: copyright@iso.org +
+Website: {% if document_scheme == "2024" %}https://www.iso.org/[www.iso.org]{% else %}www.iso.org{% endif %}
+
+[[boilerplate-place]]
+Published in Switzerland
+
+{% if stage_int >= 20 and stage_int < 40 %}
+== license-statement
+=== Warning for WDs and CDs
+
+This document is not an ISO International Standard. It is distributed for review and
+comment. It is subject to change without notice and may not be referred to as
+an International Standard.
+
+Recipients
+of this draft are invited to submit, with their comments, notification of any
+relevant patent rights of which they are aware and to provide supporting
+documentation.
+{% endif %}
+{% endif %}

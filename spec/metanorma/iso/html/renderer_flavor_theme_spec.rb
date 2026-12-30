@@ -11,10 +11,13 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso::Html::Renderer do
   let(:themes_dir) { File.expand_path("../../../../lib/metanorma/iso/themes", __dir__) }
+  let(:package_theme_dir) do
+    File.expand_path("../../../../data/iso/outputs/theme", __dir__)
+  end
   let(:theme_dir) { Metanorma::Iso::Html::THEME_DIR }
 
-  it "points THEME_DIR at this gem's themes/iso copy" do
-    expect(theme_dir).to eq(File.join(themes_dir, "iso"))
+  it "points THEME_DIR at the flavor package theme bundle" do
+    expect(theme_dir).to eq(package_theme_dir)
   end
 
   it "carries the theme.yaml of the full theme dir" do

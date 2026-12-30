@@ -1,0 +1,13 @@
+# ISO boilerplate locale index (mxg #21): boilerplate file paths resolve
+# relative to the package root (data/iso/); an unknown document language
+# falls back to default_locale. The boilerplate files are the flavor
+# package's own data (copies of the gem's lib sources; mxg #34).
+schema_version: "1"
+default_locale: en
+locales:
+  - locale: en
+    path: boilerplate/boilerplate.adoc
+  - locale: fr
+    path: boilerplate/boilerplate-fr.adoc
+  - locale: ru
+    path: boilerplate/boilerplate-ru.adoc

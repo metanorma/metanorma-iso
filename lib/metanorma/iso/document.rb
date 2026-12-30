@@ -10,6 +10,15 @@ module Metanorma
     module Document
       # Builds the ISO document model from the parsed source document.
       autoload :Builder, "metanorma/iso/document/builder"
+
+      # The ISO label-style profile carried by the flavor package
+      # (data/iso/ladl, mxg #21/#34), with the legacy lib copy as fallback.
+      LEGACY_LABEL_STYLE =
+        File.expand_path("label_style.lml", __dir__).freeze
+      PACKAGE_LABEL_STYLE =
+        File.expand_path("../../../data/iso/ladl/label_style.lml", __dir__).freeze
+      LABEL_STYLE = (File.file?(PACKAGE_LABEL_STYLE) ?
+        PACKAGE_LABEL_STYLE : LEGACY_LABEL_STYLE).freeze
     end
   end
 end
@@ -31,6 +40,7 @@ Metanorma::Core::Flavors.register(Metanorma::Core::Flavor.new(
                                     model_root: Metanorma::Iso::Document::Root,
                                     processor: defined?(Metanorma::Iso::Processor) ? Metanorma::Iso::Processor : nil,
                                     pubid_module: :"Pubid::Iso",
+                                    label_style: Metanorma::Iso::Document::LABEL_STYLE,
                                     renderers: { html: Metanorma::Iso::Html::Renderer },
                                     # The collection renderers pin :isodoc
                                     # per call (collection/util/util.rb,

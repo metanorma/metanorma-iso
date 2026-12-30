@@ -1,0 +1,177 @@
+term_def_boilerplate: |
+      L'ISO et l'IEC tiennent à jour des bases de données terminologiques
+      destinées à être utilisées en normalisation, consultables aux adresses
+      suivantes:
+
+      * ISO Online browsing platform: disponible à l'adresse https://www.iso.org/obp[]
+      * IEC Electropedia: disponible à l'adresse https://www.electropedia.org[]
+all_rights_reserved: Tous droits réservés
+reference_number: Numéro de référence
+reference_number_abbrev: Réf. №
+price_based_on: Prix basé sur % pages
+price: Prix
+date_first_printing: Date de la première impression
+date_printing: "Date de la {{ var1 | ordinal_word: '', 'f' }} impression"
+descriptor: Descripteur
+reference: Référence
+under_preparation: "En cours d'élaboration. Stade au moment de la publication: %."
+withdrawn: Retiré.
+cancelled_and_replaced: Annulé et remplacé par %.
+date: Date
+secretariat: Secrétariat
+edition: édition
+edition_ordinal_old: "{{ var1 | ordinal_num: 'edition', '' }} ÉDITION"
+edition_replacement: "Cette {{ var1 | ordinal_word: 'edition', '' }} édition annule et remplace la {{ var2 | ordinal_word: 'edition', '' }} édition"
+termsrelated: Termes liés 
+availablefrom: Disponible sur
+voting_begins_on: Début de vote
+voting_terminates_on: Vote clos le
+corrected_version: Version corrigée
+fast-track-procedure: Procédure accélérée
+classification-UDC: CDU
+formerly_id: "(précédemment %)"
+was_developed_by: "%1 a été élaboré par %2"
+iso-cen-parallel: TRAITEMENT PARALLÈLE ISO/CEN
+draft_comment_1: Ce document est un projet diffusé pour observations et approbation. Il est donc susceptible de modification et ne peut être cité comme norme internationale avant sa publication en tant que telle.
+draft_comment_2: Outre le fait d’être examinés pour établir s’ils sont acceptables à des fins industrielles, technologiques et commerciales, ainsi que du point de vue des utilisateurs, les projets de normes internationales doivent parfois être considérés du point de vue de leur possibilité de devenir des normes pouvant servir de référence dans la réglementation nationale.
+draft_comment_3: Les destinataires du présent projet sont invités à présenter, avec leurs observations, notification des droits de propriété dont ils auraient éventuellement connaissance et à fournir une documentation explicative.
+website: site web
+subclause: ""
+title_prefixes:
+  part: "Partie {{ var1 }}"
+  amendment: "AMENDEMENT {{ var1 }}"
+  corrigendum: "RECTIFICATIF TECHNIQUE {{ var1 }}"
+  addendum: "ADDITIF {{ var1 }}"
+  supplement: "SUPPLÉMENT {{ var1 }}"
+  extract: "EXTRAIT {{ var1 }}"
+doctype_dict:
+  international-standard: Norme internationale
+  technical-specification: Spécification technique
+  technical-report: Rapport technique
+  publicly-available-specification: Spécification disponible publiquement
+  international-workshop-agreement: Accord internationale d’atelier
+  guide: Guide
+  amendment: Amendement
+  addendum: Additif
+  supplement: Supplément
+  extract: Extrait
+  technical-corrigendum: Rectificatif technique
+  directive: Directive
+  committee-document: Document du comité
+  recommendation: Recommandation ISO
+  addendum: Additif
+contributor_role_desc_dict:
+  Technical committee: Comité technique
+stage_dict:
+  "00": Élément de travail préliminaire
+  "10": Nouvelle proposition d'élément de travail
+  "20": Brouillon de travail
+  "30": Projet de comité
+  "40": 
+    international-standard: Projet Norme internationale
+    technical-specification: Projet Spécification technique
+    technical-report: Projet Rapport technique
+    publicly-available-specification: Projet Spécification disponible publiquement
+    international-workshop-agreement: Projet Accord internationale d’atelier
+    guide: Projet Guide
+    amendment: Projet Amendement
+    technical-corrigendum: Projet Rectificatif technique
+    directive: Projet Directive
+  "50": 
+    international-standard: Projet final Norme internationale
+    technical-specification: Projet final spécification technique
+    technical-report: Projet final rapport technique
+    publicly-available-specification: Projet final spécification disponible publiquement
+    international-workshop-agreement: Projet final l’accord internationale d’atelier
+    guide: Projet final guide
+    amendment: Projet final l’amendement
+    technical-corrigendum: Projet final rectificatif technique
+    directive: Projet final directive
+  "60": 
+    international-standard: Norme internationale
+    technical-specification: Spécification technique
+    technical-report: Rapport technique
+    publicly-available-specification: Spécification disponible publiquement
+    international-workshop-agreement: Accord internationale d’atelier
+    guide: Guide
+    amendment: Amendement
+    technical-corrigendum: Rectificatif technique
+    directive: Directive
+  "90": Révision
+  "95": Retrait
+stage_draft_variants:
+  Projet Norme internationale:
+    coverpage: PROJET<br/>Norme internationale
+    firstpage: PROJET de Norme internationale
+  Projet Spécification technique:
+    coverpage: PROJET<br/>Spécification technique
+    firstpage: PROJET de Spécification technique
+  Projet Rapport technique:
+    coverpage: PROJET<br/>Rapport technique
+    firstpage: PROJET de Rapport technique
+  Projet Spécification disponible publiquement:
+    coverpage: PROJET<br/>Spécification disponible publiquement
+    firstpage: PROJET de Spécification disponible publiquement
+  Projet Accord internationale d’atelier:
+    coverpage: PROJET<br/>Accord internationale d’atelier
+    firstpage: PROJET de Accord internationale d’atelier
+  Projet Guide:
+    coverpage: PROJET<br/>Guide
+    firstpage: PROJET de Guide
+  Projet Amendement:
+    coverpage: PROJET<br/>Amendement
+    firstpage: PROJET de Amendement
+  Projet Rectificatif technique:
+    coverpage: PROJET<br/>Rectificatif technique
+    firstpage: PROJET de Rectificatif technique
+  Projet Directive:
+    coverpage: PROJET<br/>Directive
+    firstpage: PROJET de Directive
+  Projet final Norme internationale:
+    coverpage: PROJET FINAL<br/>Norme internationale
+    firstpage: PROJET FINAL de Norme internationale
+  Projet final spécification technique:
+    coverpage: PROJET FINAL<br/>Spécification technique
+    firstpage: PROJET FINAL de Spécification technique
+  Projet final rapport technique:
+    coverpage: PROJET FINAL<br/>Rapport technique
+    firstpage: PROJET FINAL de Rapport technique
+  Projet final spécification disponible publiquement:
+    coverpage: PROJET FINAL<br/>Spécification disponible publiquement
+    firstpage: PROJET FINAL de Spécification disponible publiquement
+  Projet final l’accord internationale d’atelier:
+    coverpage: PROJET FINAL<br/>Spécification disponible publiquement
+    firstpage: PROJET FINAL de Spécification disponible publiquement
+  Projet final guide:
+    coverpage: PROJET<br/>Guide
+    firstpage: PROJET FINAL de Guide
+  Projet final l’amendement:
+    coverpage: PROJET FINAL<br/>Amendement
+    firstpage: PROJET FINAL de Amendement
+  Projet final rectificatif technique:
+    coverpage: PROJET FINAL<br/>Rectificatif technique
+    firstpage: PROJET FINAL de Rectificatif technique
+  Projet final directive:
+    coverpage: PROJET FINAL<br/>Directive
+    firstpage: PROJET FINAL de Directive
+locality:
+  appendix: Appendice
+requirements:
+  modspec:
+    provision: Disposition
+    conformancetest: Test de conformité
+inflection:
+  Disposition:
+    sg: Disposition
+    pl: Dispositions
+  Déclaration:
+    sg: Déclaration
+    pl: Déclarations
+  Descripteur:
+    sg: Descripteur
+    pl: Descripteurs
+  Référence:
+    sg: Référence
+    pl: Références
+punct:
+  biblio-terminator: ""

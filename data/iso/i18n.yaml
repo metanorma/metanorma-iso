@@ -1,0 +1,19 @@
+# ISO i18n locale index (mxg #21): locale file paths resolve relative to
+# the package root (data/iso/); an unknown locale falls back to
+# default_locale. The locale tables are the flavor package's own data
+# (copies of the gem's lib/i18n sources; mxg #34).
+schema_version: "1"
+default_locale: en
+locales:
+  - locale: en
+    path: i18n/i18n-en.yaml
+  - locale: fr
+    path: i18n/i18n-fr.yaml
+  - locale: ru
+    path: i18n/i18n-ru.yaml
+  - locale: de
+    path: i18n/i18n-de.yaml
+  - locale: ja
+    path: i18n/i18n-ja.yaml
+  - locale: zh-Hans
+    path: i18n/i18n-zh-Hans.yaml

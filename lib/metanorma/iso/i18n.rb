@@ -3,6 +3,15 @@ require "isodoc/i18n"
 module Metanorma
   module Iso
     class I18n < IsoDoc::I18n
+      # The ISO i18n tables carried by the flavor package
+      # (data/iso/i18n, mxg #21/#34), with the legacy lib copy as the
+      # migration fallback.
+      PACKAGE_I18N_DIR =
+        File.expand_path("../../../data/iso/i18n", __dir__).freeze
+      LEGACY_I18N_DIR = File.join(__dir__, "i18n").freeze
+      I18N_DIR = (File.directory?(PACKAGE_I18N_DIR) ?
+        PACKAGE_I18N_DIR : LEGACY_I18N_DIR).freeze
+
       # The ISO i18n pack this gem carries for a language: the language
       # code itself for the packaged ones, script-qualified for Chinese
       # (only zh-Hans ships). Every other language carries no ISO pack --
@@ -22,7 +31,7 @@ module Metanorma
       # name iso_load_file instead of load_file
       # so that child flavours cannot inherit it and override it
       def iso_load_file(fname)
-        f = File.join(__dir__, "i18n", fname)
+        f = File.join(I18N_DIR, fname)
         File.exist?(f) ? YAML.load_file(f) : {}
       end
 

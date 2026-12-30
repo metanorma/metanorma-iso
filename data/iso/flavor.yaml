@@ -1,0 +1,47 @@
+# ISO flavor package manifest — the v1 package entry point (mxg #32).
+#
+# The ISO flavor data package: the HTML theme bundle and assets, the DOCX
+# template/style data, the publication PDF stylesheet profile, the label
+# style, the i18n locale tables and the normative boilerplate.
+# Declaration paths resolve relative to this directory.
+#
+# The theme bundle, label style, i18n tables and boilerplate are package
+# copies of the gem's current sources (the legacy lib/ files remain as
+# fallbacks while the flavor converts, mxg #34); the DOCX template data
+# stays in the gem's data/iso-dis/ payload.
+schema_version: "1"
+id: iso
+version: "1.0.0"
+name: ISO
+authors:
+  - International Organization for Standardization
+license: BSD-2-Clause
+lifecycle: active
+capabilities:
+  - theme
+  - docx
+  - pdf
+  - labels
+  - i18n
+  - boilerplate
+  - branding
+branding:
+  name: International Organization for Standardization
+  abbreviation: ISO
+  logo: outputs/theme/assets/iso-logo.svg
+declarations:
+  theme: outputs/theme/theme.yaml
+  assets: outputs/theme/assets
+  docx: ../../data/iso-dis
+  pdf: outputs/pdf/pdf.xsl
+  labels:
+    - name: iso
+      path: ladl/label_style.lml
+  i18n: i18n.yaml
+  boilerplate: boilerplate
+provenance:
+  source: metanorma-iso
+  gem: metanorma-iso
+  version: "3.5.76"
+  repository: https://github.com/metanorma/metanorma-iso
+  path: data/iso

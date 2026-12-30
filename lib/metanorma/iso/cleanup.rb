@@ -75,13 +75,20 @@ module Metanorma
         xml.xpath("//*[@inline-header]").each { |h| h.delete("inline-header") }
       end
 
+      # The ISO boilerplate files carried by the flavor package
+      # (data/iso/boilerplate, mxg #21/#34), with the legacy lib copy as
+      # the migration fallback.
+      PACKAGE_BOILERPLATE_DIR =
+        File.expand_path("../../../data/iso/boilerplate", __dir__).freeze
+
       def boilerplate_file(_xmldoc)
         file = case @lang
                when "fr" then "boilerplate-fr.adoc"
                when "ru" then "boilerplate-ru.adoc"
                else "boilerplate.adoc"
                end
-        File.join(@libdir, file)
+        packaged = File.join(PACKAGE_BOILERPLATE_DIR, file)
+        File.file?(packaged) ? packaged : File.join(@libdir, file)
       end
 
       def footnote_cleanup(xmldoc)
