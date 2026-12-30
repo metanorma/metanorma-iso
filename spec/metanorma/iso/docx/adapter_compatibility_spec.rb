@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "spec_helper"
+require "metanorma/iso/docx"
 
 RSpec.describe Metanorma::Iso::Docx::Adapter do
   let(:legacy_path) { File.join("isodoc", "iso", "docx") }

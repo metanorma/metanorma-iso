@@ -124,7 +124,7 @@ module Metanorma
         # Core interleaves the member roots with HTML section breaks. The
         # adapter inserts native Word page breaks between the same members.
         def convert_collection(wrapper, fragments, output_path)
-          body = Nokogiri::XML("<body>#{fragments}</body>") { |cfg| cfg.strict.huge.nonet }
+          body = Moxml.new.parse("<body>#{fragments}</body>", strict: true)
           roots = %w[metanorma iso-standard]
           members = body.root.element_children.select { |node| roots.include?(node.name) }
           raise ArgumentError, "No ISO collection members" if members.empty?
@@ -438,7 +438,7 @@ module Metanorma
             body = example.children.reject { |child| EXAMPLE_LABELS.include?(child.name) }
             next unless body.any?(&:element?)
 
-            paragraph = Nokogiri::XML::Node.new("p", document)
+            paragraph = document.create_element("p")
             paragraph.namespace = example.namespace
             body.each { |child| paragraph.add_child(child) }
             example.add_child(paragraph)
