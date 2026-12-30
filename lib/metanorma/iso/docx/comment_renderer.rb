@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "moxml"
+
 module Metanorma
   module Iso
     module Docx
@@ -123,7 +125,7 @@ module Metanorma
           return node.to_s if node.is_a?(String)
           return "" unless node.is_a?(Lutaml::Model::Serializable)
 
-          Nokogiri::XML(node.to_xml).text.gsub(/\s+/, " ").strip
+          Moxml.new.parse(node.to_xml, strict: false).text.gsub(/\s+/, " ").strip
         rescue StandardError
           ""
         end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "moxml"
+
 module Metanorma
   module Iso
     module Docx
@@ -29,7 +31,7 @@ module Metanorma
 
         def convert(filename, xml = nil, _debug = nil, output = nil)
           output ||= "#{filename.sub(/(?:\.presentation)?\.xml\z/i, '')}.docx"
-          source = Nokogiri::XML(xml, &:huge) if xml
+          source = Moxml.new.parse(xml, strict: false) if xml
           Metanorma::Iso::Processor.new.output(source, filename, output, :doc, options)
         end
       end
