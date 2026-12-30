@@ -165,8 +165,9 @@ module Metanorma
           foreword = ISO::Sections::IsoForewordSection.new
           foreword.id = "_#{Metanorma::Utils.random_uuid}"
           foreword.obligation = "informative"
-          foreword.title = title_element(
+          foreword.title = foreword_title(
             preamble_title(nodes) || document_label("foreword") || "Foreword",
+            nodes,
           )
           Array(nodes).each_with_index do |node, index|
             if node.is_a?(CORE::SectionElement)
@@ -176,6 +177,35 @@ module Metanorma
             end
           end
           append(root.preface, "foreword", foreword)
+        end
+
+        # The foreword title, with the bookmarks of the review annotations
+        # that open the preamble: the legacy review cleanup anchors them in
+        # the generated foreword's <title> (its preceding sibling).
+        def foreword_title(text, nodes)
+          bookmarks = leading_review_bookmark_ids(nodes)
+          return title_element(text) if bookmarks.empty?
+
+          value = title_text(text)
+          title = C::Inline::TitleWithAnnotationElement.new(
+            id: "_#{Metanorma::Utils.random_uuid}",
+          )
+          bookmarks.each do |bookmark_id|
+            append(title, "bookmark",
+                   C::IdElements::Bookmark.new(id: bookmark_id,
+                                               anchor: bookmark_id))
+          end
+          append(title, "#text", value) unless value.nil? || value.empty?
+          title
+        end
+
+        def leading_review_bookmark_ids(nodes)
+          Array(nodes).take_while do |node|
+            node.is_a?(CORE::ReviewerBlock)
+          end.filter_map do |node|
+            id = node.attr("from").to_s
+            id.empty? ? nil : id
+          end
         end
 
         # The preamble's own title (its first block's `.Title`), when it
@@ -1095,8 +1125,16 @@ module Metanorma
           declared = type || attribute_value(node, "type")
           section.type = declared if declared
           section.obligation = obligation.to_s.delete('"') if obligation
-          section.inline_header = false if inline_header
+          section.inline_header = false if inline_header && !amendment_document?
           section
+        end
+
+        # The legacy ISO section cleanup deletes every inline-header
+        # attribute of an amendment or technical-corrigendum document (the
+        # boilerplate is added later and keeps its own).
+        def amendment_document?
+          value = @node&.attr("doctype").to_s.gsub(/\s+/, "-").downcase
+          %w(amendment technical-corrigendum).include?(value)
         end
 
         def title_element(text)

@@ -53,6 +53,30 @@ RSpec.describe Metanorma::Iso::Document::Builder do
         .to eq(["ISO foreword text.", "More foreword text."])
     end
 
+    it "anchors a review annotation opening the preamble in the foreword title" do
+      root = build_source(<<~ADOC)
+        [reviewer=ISO]
+        ****
+        * Check the foreword.
+        ****
+
+        .Foreword
+        ISO foreword text.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      foreword = root.preface.foreword.first
+      annotation = root.annotation_container.annotations.first
+      bookmark = Array(foreword.title.bookmark).first
+      expect(bookmark).not_to be_nil
+      expect(bookmark.anchor).to eq(annotation.from)
+      expect(text_of(foreword.title)).to eq("Foreword")
+      expect(Array(foreword.paragraphs.first.bookmark)).to be_empty
+    end
+
     it "builds a subsection of a foreword section as its clause" do
       root = build_source(<<~ADOC)
         [.preface]
