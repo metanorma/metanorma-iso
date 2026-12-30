@@ -92,7 +92,8 @@ RSpec.describe IsoDoc::Iso::Docx::Importer do # rubocop:disable RSpec/SpecFilePa
 
   it "imports the reference number and edition from the cover", :aggregate_failures do
     expect(bibdata.doc_identifier.first.value).to eq("ISO 99999-2:2025")
-    expect(bibdata.edition.map { |edition| [edition.content, edition.language] }).to eq(
+    expect(bibdata.edition.content).to eq("2")
+    expect(bibdata.edition_variants.map { |edition| [edition.content, edition.language] }).to eq(
       [["2", nil], ["Second edition", "en"]],
     )
   end

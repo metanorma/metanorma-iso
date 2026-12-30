@@ -345,10 +345,10 @@ module Metanorma
         end
 
         def edition_text_for(bibdata)
-          return nil unless bibdata.edition && !bibdata.edition.empty?
+          first = Array(bibdata.edition_variants).first
+          return nil unless first
 
-          edition_val = bibdata.edition.is_a?(Array) ? bibdata.edition.first : bibdata.edition
-          extract_text_value(edition_val)
+          extract_text_value(first)
         end
 
         def version_text_for(bibdata)

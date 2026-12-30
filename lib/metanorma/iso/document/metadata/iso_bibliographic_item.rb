@@ -13,8 +13,7 @@ module Metanorma
         attribute :docnumber, :string
         attribute :contributor, Metanorma::Document::Relaton::ContributionInfo,
                   collection: true
-        attribute :edition, Metanorma::Document::Relaton::Edition,
-                  collection: true
+        attribute :edition, Metanorma::Document::Relaton::Edition
         attribute :version, Metanorma::Document::Relaton::VersionInfo
         attribute :note, Metanorma::Document::Relaton::TypedNote,
                   collection: true
@@ -100,15 +99,69 @@ module Metanorma
           end
         end
 
+        # Presentation XML adds localised copies of edition. #edition is
+        # the unlocalised one; these are all of them, for writing back.
+        # An edition set in code replaces the copies read.
+        attr_writer :edition_variants
+
+        # edition: may still be given the whole list, as when it was a
+        # collection.
+        def initialize(attributes = {}, options = {})
+          list = attributes[:edition]
+          return super unless list.is_a?(Array)
+
+          super(attributes.merge(edition: unlocalised_edition(list)), options)
+          self.edition_variants = list
+        end
+
+        def edition_variants
+          variants = Array(@edition_variants)
+          variants.include?(edition) ? variants : [edition].compact
+        end
+
+        # The next three do what UnlocalisedEdition in metanorma does,
+        # which no release has yet.
+        def edition_from_xml(model, value)
+          attr = self.class.attributes(lutaml_register)[:edition]
+          editions = [value].flatten.map do |element|
+            attr.cast(element, :xml, lutaml_register)
+          end
+          model.edition_variants = editions
+          model.edition = unlocalised_edition(editions)
+        end
+
+        # Ordered serialisation calls this once per edition read, so only
+        # the first call writes.
+        def edition_to_xml(model, parent, doc)
+          return if parent.children.any? do |child|
+            child.respond_to?(:name) && child.name == "edition"
+          end
+
+          model.edition_variants.each { |e| doc.add_element(parent, e.to_xml) }
+        end
+
+        # No or empty language, preferably not numberonly, else the first.
+        def unlocalised_edition(editions)
+          plain = editions.select { |e| e.language.to_s.empty? }
+          plain.find { |e| !number_only?(e) } || plain.first || editions.first
+        end
+
+        # Released metanorma editions have no numberonly attribute.
+        def number_only?(edition)
+          edition.respond_to?(:numberonly) && edition.numberonly == "true"
+        end
+
         def cover_edition_display
           # isodoc renders edition[@language=en] verbatim (spelled out,
           # e.g. "one thousand nine hundred seventy-ninth edition");
           # fall back to ordinal synthesis for numeric-only editions.
-          localized = Array(edition).find { |e| e.language == "en" }&.content.to_s
+          english = edition_variants.find { |e| e.language == "en" }
+          localized = english&.content.to_s
           return localized.capitalize unless localized.empty?
 
-          content = Array(edition).first&.content.to_s
-          return nil if content.empty?
+          contents = [edition, *edition_variants].compact.map { |e| e.content.to_s }
+          content = contents.find { |c| c.to_i.positive? }
+          return contents.first.to_s.empty? ? nil : contents.first.capitalize unless content
 
           ordinals = %w[first second third fourth fifth sixth seventh
                         eighth ninth tenth]
@@ -171,7 +224,9 @@ module Metanorma
           map_element "docidentifier", to: :doc_identifier
           map_element "docnumber", to: :docnumber
           map_element "contributor", to: :contributor
-          map_element "edition", to: :edition
+          map_element "edition", to: :edition,
+                                 with: { from: :edition_from_xml,
+                                         to: :edition_to_xml }
           map_element "version", to: :version
           map_element "note", to: :note
           map_element "language", to: :language
