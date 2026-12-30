@@ -843,6 +843,7 @@ module Metanorma
           children = Array(node.children)
           consumed = {}.compare_by_identity
           footnotes = figure_footnote_paragraphs(children, consumed)
+          register_figure_footnotes(footnotes)
           children.each_with_index do |child, index|
             next if comment?(child) || consumed[child]
 
@@ -859,8 +860,7 @@ module Metanorma
                 append(section, "clause", build_clause(child))
               end
             else
-              block(section, child, "document/#{section.id}/#{index}",
-                    figure_footnote: footnotes[child])
+              block(section, child, "document/#{section.id}/#{index}")
             end
           end
         end
