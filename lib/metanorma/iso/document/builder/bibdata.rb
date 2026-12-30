@@ -274,12 +274,17 @@ module Metanorma
             attrs[:publisher] = publisher_component
             attrs[:copublishers] = copublisher_components unless copublisher_components.empty?
             attrs[:languages] = pubid_languages(lang_form)
-            attrs[:typed_stage] = typed_stage if typed_stage
+            attrs[:typed_stage] = typed_stage if typed_stage && stage_code != "60.60"
             iteration = attr("iteration").to_s
             unless iteration.empty?
               attrs[:stage_iteration] = Pubid::Components::Iteration.new(number: iteration)
             end
-            attrs[:base] = base_identifier if base_identifier
+            base = base_identifier
+            if base
+              attrs[:base] = base
+              attrs[:number] = family_document_number
+              attrs.delete(:part)
+            end
             attrs
           end
 
@@ -359,14 +364,22 @@ module Metanorma
             Pubid::CenCenelec::Identifiers::EuropeanNorm.new(**attrs.compact)
           end
 
+          # The number of an amendment-family document (the amendment,
+          # corrigendum, addendum, supplement or extract number).
+          def family_document_number
+            attr("amendment-number") || attr("corrigendum-number") ||
+              attr("addendum-number") || attr("supplement-number") ||
+              attr("extract-number")
+          end
+
           # The base document of an amendment-family document.
           def base_identifier
             orig = attr("updates") || attr("adopted-from") or return nil
-            return nil unless attr("amendment-number") || attr("corrigendum-number") ||
-                              attr("addendum-number") || attr("supplement-number") ||
-                              attr("extract-number")
+            return nil unless family_document_number
 
-            Pubid::Iso::Identifier.parse(orig)
+            Pubid::Iso::Identifier.parse(orig).tap do |id|
+              id.edition ||= Pubid::Components::Edition.new(number: 1)
+            end
           rescue StandardError
             nil
           end
@@ -552,8 +565,9 @@ module Metanorma
               )]
           end
 
-          def committee_subtype(type, _kind)
-            attr("#{type}-type")
+          def committee_subtype(type, kind)
+            value = attr("#{type}-type")
+            value.nil? ? COMMITTEE_CODES[kind] : value
           end
 
           def committee_identifier(type, kind)

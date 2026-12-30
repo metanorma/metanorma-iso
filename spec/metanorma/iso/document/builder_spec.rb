@@ -100,4 +100,34 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       '<stage abbreviation="FDGUIDE">50</stage>',
     )
   end
+
+  it "renders an amendment-family identifier against its base document" do
+    attrs = {
+      "docnumber" => "17301", "partnumber" => "1",
+      "amendment-number" => "1", "updates" => "ISO 17301-1:2023",
+      "doctype" => "amendment", "docstage" => "60",
+      "docsubstage" => "60", "copyright-year" => "2023",
+      "language" => "en", "mn-document-class" => "iso",
+    }
+    node = Metanorma::Document::Builder::Attributes.new(attrs)
+    converter = Metanorma::Document::Builder::FlavorConverter.for(:iso, node)
+    identifiers = described_class::Bibdata.build(node, converter: converter)
+      .docidentifier.to_h { |d| [d.type, d.content] }
+    expect(identifiers).to eq(
+      "ISO" => "ISO 17301-1:2023/Amd 1:2023",
+      "iso-reference" => "ISO 17301-1:2023/Amd 1:2023(E)",
+      "URN" => "urn:iso:std:iso:17301:-1:ed-1:amd:1:2023:v1:en",
+    )
+  end
+
+  it "defaults a committee subdivision subtype to its committee code" do
+    attrs = attributes.except("technical-committee-type")
+    node = Metanorma::Document::Builder::Attributes.new(attrs)
+    converter = Metanorma::Document::Builder::FlavorConverter.for(:iso, node)
+    committee = described_class::Bibdata.build(node, converter: converter)
+      .contributor.find { |c| c.role.first.description.any? }
+    subdivision = committee.organization.subdivision.first
+    expect(subdivision.type).to eq("Technical committee")
+    expect(subdivision.subtype).to eq("TC")
+  end
 end
