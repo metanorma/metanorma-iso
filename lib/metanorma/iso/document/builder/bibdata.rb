@@ -66,6 +66,26 @@ module Metanorma
             related annotation-of has-draft
           ).freeze
 
+          # The relation attributes whose type is derived from another
+          # relation, with the description the legacy front end records for
+          # them. Order matches the legacy relaton_relation_descriptions
+          # hash.
+          RELATION_ALIASES = {
+            "amends" => "updates",
+            "revises" => "updates",
+            "replaces" => "obsoletes",
+            "supersedes" => "obsoletes",
+            "corrects" => "updates",
+            "informatively-cited-in" => "isCitedIn",
+            "informatively-cites" => "cites",
+            "normatively-cited in" => "isCitedIn",
+            "normatively-cites" => "cites",
+            "identical-adopted-from" => "adoptedFrom",
+            "modified-adopted-from" => "adoptedFrom",
+            "related-directive" => "related",
+            "related-mandate" => "related",
+          }.freeze
+
           def self.build(node, converter: nil)
             new(node, converter).build
           end
@@ -164,8 +184,17 @@ module Metanorma
             return unless text && !text.empty?
 
             list << B::Title.new(type: type,
-                                 content: Metanorma::Utils.smartformat(text.to_s),
+                                 content: smartformat(text.to_s),
                                  language: language)
+          end
+
+          def smartformat(text)
+            return Metanorma::Utils.smartformat(text) unless
+              attr("smartquotes") == "false"
+
+            ::Metanorma::Document::Builder::Source::AsciiDoc
+              .replacements(text)
+              .gsub(/(?<=\p{Alnum})\u2019(?=\p{Alpha})/, "'")
           end
 
           # The full main title: the title components joined with " -- ".
@@ -534,12 +563,16 @@ module Metanorma
             identifier = committee_identifier(type, kind)
             return nil if committee_filtered?(name, identifier)
 
-            Subdivision.new(
+            attributes = {
               type: kind.tr("-", " ").capitalize,
               subtype: committee_subtype(type, kind),
-              name: [B::TypedLocalizedString.new(content: name)],
               identifier: identifier,
-            )
+            }
+            unless name.empty?
+              attributes[:name] =
+                [B::TypedLocalizedString.new(content: name)]
+            end
+            Subdivision.new(**attributes)
           end
 
           # An unnamed committee carrying no number, or only the bare
@@ -682,10 +715,20 @@ module Metanorma
           # ---- relations ----
 
           def relations
-            RELATION_TYPES.each_with_object([]) do |type, list|
+            list = []
+            RELATION_TYPES.each do |type|
               docs = attr(type) or next
-              docs.split(/;\s*/).each { |doc| list << relation(type, doc) }
+              docs.split(/;\s*/).each do |doc|
+                list << relation(type, doc, nil)
+              end
             end
+            RELATION_ALIASES.each do |attribute, type|
+              docs = attr(attribute) or next
+              docs.split(/;\s*/).each do |doc|
+                list << relation(type, doc, attribute.tr("-", " "))
+              end
+            end
+            list
           end
 
           def relation_type(type)
@@ -693,15 +736,49 @@ module Metanorma
               .sub(/-in$/, "In").sub(/^has-([a-z])/) { "has#{$1.upcase}" }
           end
 
-          def relation(type, doc)
+          def relation(type, doc, description)
             id, title = doc.split(/,\s*/)
-            ::Relaton::Iso::Relation.new(
-              type: relation_type(type),
-              bibitem: ::Relaton::Iso::ItemData.new(
-                docidentifier: [docidentifier(id, "ISO", primary: true)],
-                title: [B::Title.new(type: "main", content: title || "--")],
-              ),
+            bibitem = relation_item(id) || ::Relaton::Iso::ItemData.new(
+              docidentifier: [B::Docidentifier.new(content: id)],
+              title: [B::Title.new(content: title || "--")],
             )
+            ::Relaton::Iso::Relation.new(
+              type: type,
+              description: description,
+              bibitem: bibitem,
+            )
+          end
+
+          # The legacy relation fetch resolves the cited identifier through
+          # the Relaton database when a record is available, falling back to
+          # the bare citation record otherwise.
+          def relation_item(code)
+            db = @converter&.bibdb or return nil
+            item = db.fetch(code.to_s, nil, {})
+            item && smartformat_relation_item(item)
+          rescue StandardError
+            nil
+          end
+
+          def smartformat_relation_item(item)
+            Array(item.title).each { |title| smartformat_relation_field(title) }
+            Array(item.abstract).each { |abstract| smartformat_relation_field(abstract) }
+            Array(item.relation).each do |relation|
+              smartformat_relation_item(relation.bibitem) if relation.bibitem
+            end
+            item
+          end
+
+          def smartformat_relation_field(field)
+            content = field.content
+            return unless content.is_a?(String)
+
+            formatted = Metanorma::Utils::SmartFormat.apply(content)
+            if attr("smartquotes") == "false"
+              formatted = formatted
+                .gsub(/(?<=\p{Alnum})\u2019(?=\p{Alpha})/, "'")
+            end
+            field.content = formatted unless formatted == content
           end
 
           # ---- extension ----

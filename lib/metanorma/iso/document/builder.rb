@@ -44,6 +44,7 @@ module Metanorma
           # citeas identifiers.
           @eref_status_noted = {}
           @bibliography_orders = {}.compare_by_identity
+          withdrawn_note(root.bibdata, add_id: false)
           prefetch_bibliography(body)
           presort_bibliography(body)
 
@@ -363,7 +364,11 @@ module Metanorma
           content = field.content
           return unless content.is_a?(String)
 
-          formatted = Metanorma::Utils.smartformat(content)
+          formatted = if smartquotes?
+                        Metanorma::Utils.smartformat(content)
+                      else
+                        dumbquote_typography(content)
+                      end
           field.content = formatted unless formatted == content
         end
 
@@ -394,9 +399,9 @@ module Metanorma
           !(stage.match?(/\d/) && stage.to_i < 60)
         end
 
-        def withdrawn_note(item)
+        def withdrawn_note(item, add_id: true)
           Array(item.relation).each do |relation|
-            withdrawn_note(relation.bibitem) if relation.bibitem
+            withdrawn_note(relation.bibitem, add_id: add_id) if relation.bibitem
           end
           return if unpublished_status_note?(item)
           return unless withdrawn_reference?(item)
@@ -407,9 +412,10 @@ module Metanorma
                  else
                    document_label("withdrawn").to_s
                  end
+          id = add_id ? %( id="_#{Metanorma::Utils.random_uuid}") : ""
           item.note << ::Relaton::Bib::Note.new(
             type: "Unpublished-Status",
-            content: %(<p id="_#{Metanorma::Utils.random_uuid}">#{text}</p>),
+            content: %(<p#{id}>#{text}</p>),
           )
         end
 
