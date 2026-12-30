@@ -999,10 +999,11 @@ module Metanorma
           notes = []
           examples = []
           sources = []
+          base = "document/term/#{term_anchor(node)}"
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
-            at = "document/term/#{index}"
+            at = "#{base}/#{index}"
             if term_note?(child)
               notes << build_termnote(child, at)
             elsif child.is_a?(CORE::ExampleBlock) || example_paragraph?(child)
@@ -1120,7 +1121,8 @@ module Metanorma
           preferred = Array(term.preferred).first or return
           expression = preferred.expression or return
           name = ::Metanorma::Standoc::Document::Terms::TermNameElement.new
-          inline_content(name, node, "document/term/name", children: children)
+          inline_content(name, node, "document/term/#{term_anchor(node)}/name",
+                         children: children)
           expression.name = [name]
         end
 

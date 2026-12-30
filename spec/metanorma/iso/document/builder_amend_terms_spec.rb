@@ -190,6 +190,42 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       expect(text_of(annotation.unordered_lists.first))
         .to include("Preferred term in bold type")
     end
+
+    it "mints distinct paragraph ids across term entries" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        first term
+
+        first definition
+
+        [.source]
+        <<iso1,clause 3.1>>, first modification.
+
+        === 3.2
+        second term
+
+        second definition
+
+        [.source]
+        <<iso2,clause 3.2>>, second modification.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      terms = root.sections.terms.first.term
+      definition_ids = terms.map do |term|
+        term.definition.first.verbal_definition.p.first.id
+      end
+      modification_ids = terms.map do |term|
+        term.source.first.modification.p.first.id
+      end
+      expect(definition_ids.uniq.size).to eq(2)
+      expect(modification_ids.uniq.size).to eq(2)
+    end
   end
 
   describe "amendment instructions" do
