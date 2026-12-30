@@ -1213,6 +1213,7 @@ module Metanorma
         # by the note as a footnote.
         def eref_status_footnote(element)
           bibitemid = element.bibitemid.to_s
+          @eref_status_noted ||= {}
           return nil if bibitemid.empty? || @eref_status_noted[bibitemid]
 
           item = bibitems[bibitemid] or return nil
