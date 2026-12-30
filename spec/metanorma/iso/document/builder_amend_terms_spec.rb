@@ -1,0 +1,251 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "metanorma"
+require "ceradoc"
+
+RSpec.describe Metanorma::Iso::Document::Builder do
+  HEADER = <<~ADOC.freeze
+    = Amendment test document
+    :docnumber: 99999
+    :title-main-en: Amendment test document
+    :doctype: international-standard
+    :docstage: 60
+    :docsubstage: 60
+    :language: en
+    :technical-committee-number: 184
+    :technical-committee: Automation systems and integration
+    :mn-document-class: iso
+  ADOC
+
+  def build_source(body)
+    document = Metanorma::Document::Builder::Source.parse(
+      "#{HEADER}\n\n#{body}", format: :asciidoc, resolve_includes: false,
+    )
+    node = Metanorma::Document::Builder::Attributes.from_document(document)
+    converter = Metanorma::Document::Builder::FlavorConverter.for(:iso, node)
+    Metanorma::Document::Builder.build(
+      document, root_class: Metanorma::Iso::Document::Root,
+                converter: converter, node: node,
+    )
+  end
+
+  def text_of(model)
+    Metanorma::Document::PlainText.call(model)
+  end
+
+  describe "foreword" do
+    it "builds the preamble titled Foreword as the document foreword" do
+      root = build_source(<<~ADOC)
+        .Foreword
+        ISO foreword text.
+
+        More foreword text.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      foreword = root.preface.foreword.first
+      expect(text_of(foreword.title)).to eq("Foreword")
+      expect(foreword.paragraphs.map { |p| text_of(p) })
+        .to eq(["ISO foreword text.", "More foreword text."])
+    end
+
+    it "builds a subsection of a foreword section as its clause" do
+      root = build_source(<<~ADOC)
+        [.preface]
+        == Foreword
+
+        Foreword text.
+
+        === Subsection
+
+        Subsection text.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      foreword = root.preface.foreword.first
+      expect(text_of(foreword.subsection.first.title)).to eq("Subsection")
+      expect(text_of(foreword.subsection.first.paragraphs.first))
+        .to eq("Subsection text.")
+    end
+
+    it "keeps a Foreword titled section declared as a heading clause a clause" do
+      root = build_source(<<~ADOC)
+        [[cls_12]]
+        [heading=clause]
+        == Foreword
+
+        The Foreword provides information on:
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      expect(Array(root.preface.foreword)).to be_empty
+      clause = root.sections.clause.first
+      expect(clause.anchor).to eq("cls_12")
+      expect(text_of(clause.title)).to eq("Foreword")
+    end
+  end
+
+  describe "term entries" do
+    it "builds an example of a term entry as its termexample" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        mains power
+
+        primary external source of electrical power for an instrument
+
+        [example]
+        ====
+        Public or local power grid (AC or DC) or external generator.
+        ====
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      term = root.sections.terms.first.term.first
+      expect(text_of(term.termexample.first.p.first))
+        .to eq("Public or local power grid (AC or DC) or external generator.")
+    end
+
+    it "builds an [example] styled paragraph of a term entry as its termexample" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        mains power
+
+        primary external source of electrical power for an instrument
+
+        [example]
+        Public or local power grid (AC or DC) or external generator.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      term = root.sections.terms.first.term.first
+      expect(text_of(term.termexample.first.p.first))
+        .to eq("Public or local power grid (AC or DC) or external generator.")
+    end
+
+    it "relocates a review annotation of a term entry to the annotation container" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        mains power
+
+        primary external source of electrical power for an instrument
+
+        [reviewer=ISO]
+        ****
+        * Preferred term in bold type
+        ****
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      annotation = root.annotation_container.annotations.first
+      expect(annotation.reviewer).to eq("ISO")
+      expect(text_of(annotation.unordered_lists.first))
+        .to include("Preferred term in bold type")
+    end
+  end
+
+  describe "amendment instructions" do
+    it "builds a change clause as an amend with autonumber, description and new content" do
+      root = build_source(<<~ADOC)
+        [change=modify,locality="clause=4.2.1"]
+        == 4.2.1
+
+        autonumber:note[2]
+
+        Designate the existing NOTE as NOTE 1 and add the following new NOTE 2:
+
+        ____
+        NOTE: For certain destinations, no differentiation is made.
+        ____
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      clause = root.sections.clause.first
+      expect(text_of(clause.title)).to eq("4.2.1")
+      expect(Array(clause.paragraphs)).to be_empty
+      amend = clause.amend
+      expect(amend.change).to eq("modify")
+      expect([amend.auto_number.first.type, amend.auto_number.first.value])
+        .to eq(%w(note 2))
+      expect(text_of(amend.description.first.paragraphs.first))
+        .to eq("Designate the existing NOTE as NOTE 1 and add the following new NOTE 2:")
+      expect(text_of(amend.new_content.first.note.first.content.first))
+        .to eq("For certain destinations, no differentiation is made.")
+    end
+
+    it "wraps a clause of new content and carries the change attributes" do
+      root = build_source(<<~ADOC)
+        [change=add,locality="clause=D",path=".",position=after]
+        == Annex E
+
+        Add the following new annex after Annex D, before the Bibliography:
+
+        autonumber:clause[E]
+
+        [type=annex]
+        === Recommendations relating to storage
+
+        Containers of rice should be handled.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      amend = root.sections.clause.first.amend
+      expect([amend.change, amend.path, amend.position]).to eq(%w(add . after))
+      expect([amend.auto_number.first.type, amend.auto_number.first.value])
+        .to eq(%w(clause E))
+      clause = amend.new_content.first.clause.first
+      expect(clause.type).to eq("annex")
+      expect(text_of(clause.title))
+        .to eq("Recommendations relating to storage")
+    end
+
+    it "wraps blocks without quote or clause as the description alone" do
+      root = build_source(<<~ADOC)
+        [change=modify,locality="clause=2",path="./bibitem[docidentifier = 'ISO 8351-2']"]
+        == Clause 2, Normative references
+
+        Replace "ISO 8351-2" with "ISO 8351-2:1994".
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      amend = root.sections.clause.first.amend
+      expect(amend.path).to eq("./bibitem[docidentifier = 'ISO 8351-2']")
+      expect(Array(amend.new_content)).to be_empty
+      expect(text_of(amend.description.first.paragraphs.first))
+        .to eq("Replace “ISO 8351-2” with “ISO 8351-2:1994”.")
+    end
+  end
+end

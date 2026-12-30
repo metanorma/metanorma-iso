@@ -42,26 +42,61 @@ module Metanorma
           # term source can read the cited item's identifier.
           prefetch_bibliography(body)
 
-          leading = []
-          body.each do |node|
-            if node.is_a?(CORE::SectionElement) || node.is_a?(CORE::Bibliography)
-              break
-            end
-            leading << node if node.is_a?(CORE::ParagraphBlock)
-          end
-          add_foreword(root, leading) unless leading.empty?
+          leading = preamble_blocks(body)
+          add_foreword(root, leading) if preamble_content?(leading)
 
+          # The parser hoists the document's bibliography nodes to the front
+          # of the body; the references sections belong at their source
+          # position (normative references before the bibliography), so the
+          # hoisted bibliography nodes are built after the sections.
+          bibliographies = []
           body.each do |node|
             case node
             when CORE::SectionElement
               add_iso_section(root, node)
             when CORE::Bibliography
-              add_references(root, node,
-                             normative: normative_references?(node))
+              bibliographies << node
             end
           end
+          bibliographies.each do |node|
+            add_references(root, node, normative: normative_references?(node))
+          end
           add_boilerplate(root)
+          root.bibliography = nil if empty_bibliography?(root.bibliography)
           root
+        end
+
+        # The legacy renderer emits <bibliography> only when the document
+        # has references; an empty container is omitted.
+        def empty_bibliography?(bibliography)
+          bibliography.nil? ||
+            (Array(bibliography.references).empty? &&
+              Array(bibliography.clause).empty?)
+        end
+
+        # The preamble: the blocks before the first section of the body.
+        # The document title, comments, front matter and a bibliography
+        # block are not preamble content (the parser lists the bibliography
+        # ahead of the sections).
+        def preamble_blocks(body)
+          leading = []
+          body.each do |node|
+            break if node.is_a?(CORE::SectionElement)
+
+            next if comment?(node) || node.is_a?(CORE::Bibliography) ||
+                    node.is_a?(CORE::FrontmatterBlock) ||
+                    (node.is_a?(CORE::HeaderElement) && node.document_title?)
+
+            leading << node
+          end
+          leading
+        end
+
+        # A preamble of review blocks only carries nothing the reader sees
+        # (the annotations are relocated to the annotation container): no
+        # foreword is emitted for it.
+        def preamble_content?(leading)
+          leading.any? { |node| !node.is_a?(CORE::ReviewerBlock) }
         end
 
         private
@@ -113,7 +148,7 @@ module Metanorma
         def add_annex(root, node, obligation)
           annex = ISO::Sections::IsoAnnexSection.new
           section_identity(annex, node, obligation: obligation, inline_header: true)
-          annex.title = title_element(node.title)
+          annex.title = title_element(node)
           add_section_content(annex, node)
           append(root, "annex", annex)
         end
@@ -121,7 +156,7 @@ module Metanorma
         def add_introduction(root, node, obligation)
           introduction = ISO::Sections::IsoClauseSection.new
           section_identity(introduction, node, obligation: "informative")
-          introduction.title = title_element(node.title)
+          introduction.title = title_element(node)
           add_section_content(introduction, node)
           root.preface.introduction = introduction
         end
@@ -130,11 +165,25 @@ module Metanorma
           foreword = ISO::Sections::IsoForewordSection.new
           foreword.id = "_#{Metanorma::Utils.random_uuid}"
           foreword.obligation = "informative"
-          foreword.title = title_element("Foreword")
+          foreword.title = title_element(
+            preamble_title(nodes) || document_label("foreword") || "Foreword",
+          )
           Array(nodes).each_with_index do |node, index|
-            block(foreword, node, "document/foreword/#{index}")
+            if node.is_a?(CORE::SectionElement)
+              append(foreword, "clause", build_clause(node))
+            else
+              block(foreword, node, "document/foreword/#{index}")
+            end
           end
           append(root.preface, "foreword", foreword)
+        end
+
+        # The preamble's own title (its first block's `.Title`), when it
+        # carries one.
+        def preamble_title(nodes)
+          first = Array(nodes).find { |node| !comment?(node) }
+          title = first.respond_to?(:title) ? first.title.to_s.strip : ""
+          title.empty? ? nil : title
         end
 
         # A bibliography-style section is the normative references section
@@ -150,7 +199,7 @@ module Metanorma
           references.normative = normative
           references.references = []
           references.title = title_element(
-            document_label(normative ? "normref" : "bibliography") || node.title
+            document_label(normative ? "normref" : "bibliography") || node
           )
           if node.is_a?(CORE::Bibliography)
             Array(node.entries).each do |entry|
@@ -416,7 +465,7 @@ module Metanorma
         def build_terms(node)
           terms = ISO::Sections::IsoTermsSection.new
           section_identity(terms, node, obligation: "normative")
-          terms.title = title_element(node.title)
+          terms.title = title_element(node)
           insert_terms_boilerplate_once(terms, node)
           Array(node.children).each_with_index do |child, index|
             if child.is_a?(CORE::SectionElement)
@@ -520,7 +569,7 @@ module Metanorma
           section_identity(definitions, node,
                            type: type || clause_type(node)&.variant,
                            obligation: "normative")
-          definitions.title = title_element(node.title)
+          definitions.title = title_element(node)
           previous = @in_definitions
           @in_definitions = true
           add_section_content(definitions, node)
@@ -535,9 +584,165 @@ module Metanorma
           section_identity(clause, node, type: type,
                                     obligation: obligation || attribute_value(node, "obligation") || "normative",
                                     inline_header: true)
-          clause.title = title_element(node.title)
-          add_section_content(clause, node)
+          clause.title = title_element(node)
+          if attribute_value(node, "change")
+            add_amend(clause, node)
+          else
+            add_section_content(clause, node)
+          end
           clause
+        end
+
+        # A `[change=...]` clause is an amendment instruction: its blocks
+        # become the clause's <amend> (the legacy change_clauses cleanup).
+        # The change attributes move onto the amend, the blocks before the
+        # first quote or clause become <description>, the quote's children
+        # and the clauses become <newcontent>, and the autonumber macros
+        # are hoisted ahead of them.
+        def add_amend(clause, node)
+          numbers = extract_autonumbers(node)
+          add_section_content(clause, node)
+          entries = ordered_elements(clause).reject { |name, _| name == "title" }
+          entries = entries.reject do |name, child|
+            name == "p" && blank_paragraph?(child)
+          end
+          detach_children(clause)
+          amend = ::Metanorma::Standoc::Document::Blocks::AmendBlock.new(
+            id: "_#{Metanorma::Utils.random_uuid}",
+          )
+          %w(change path path_end position).each do |name|
+            value = amend_attribute(node, name)
+            amend.public_send("#{name}=", value) unless value.nil?
+          end
+          numbers.each { |number| append(amend, "autonumber", number) }
+          description, newcontent, trailing = amend_parts(entries)
+          append(amend, "description", amend_content(description)) unless description.empty?
+          append(amend, "newcontent", amend_content(newcontent)) unless newcontent.empty?
+          unless trailing.empty?
+            append(amend, "description", amend_content(trailing))
+          end
+          append(clause, "amend", amend)
+        end
+
+        # The amend's block split: [description blocks before the first
+        # quote or clause, newcontent blocks (quote unwrapped, clauses),
+        # blocks trailing the last quote or clause].
+        def amend_parts(entries)
+          boundaries = entries.each_index.select do |index|
+            %w[quote clause].include?(entries[index][0])
+          end
+          return [entries, [], []] if boundaries.empty?
+
+          first = boundaries.first
+          last = boundaries.last
+          content = entries[first..last]
+          build = content.select do |name, _|
+            %w[quote clause].include?(name)
+          end
+          newcontent = build.flat_map do |name, child|
+            name == "quote" ? ordered_elements(child) : [[name, child]]
+          end
+          [entries[0...first], newcontent, entries[(last + 1)..] || []]
+        end
+
+        def amend_content(entries)
+          content = ::Metanorma::Standoc::Document::Blocks::AmendContentBlock.new
+          entries.each { |name, child| append(content, name, child) }
+          content
+        end
+
+        # A paragraph with no visible content (the paragraph an autonumber
+        # macro emptied) is dropped from the amend.
+        def blank_paragraph?(paragraph)
+          Array(paragraph.text).all? { |run| run.to_s.strip.empty? } &&
+            ordered_elements(paragraph).empty?
+        end
+
+        # A block attribute value: Ceradoc may keep the authored value's
+        # surrounding quotes.
+        def amend_attribute(node, name)
+          value = attribute_value(node, name)
+          return nil if value.nil?
+
+          value = value.to_s.strip.sub(/\A(["'])(.*)\1\z/m, '\2').strip
+          value.empty? ? nil : value
+        end
+
+        # Empty a built container's element children, so their blocks can
+        # be re-homed under the amend.
+        def detach_children(container)
+          container.class.attributes.each do |name, definition|
+            next if name == :title
+
+            type = definition.type
+            next unless type.is_a?(Class) &&
+              type <= Lutaml::Model::Serializable
+
+            container.public_send("#{name}=",
+                                 definition.collection? ? [] : nil)
+          end
+          container.element_order = []
+        end
+
+        # The `autonumber:<type>[<value>]` macros of a change clause: the
+        # legacy macro renders an <autonumber> inline and the amendment
+        # cleanup hoists every one outside nested clauses to the front of
+        # the amend. Returns them in document order, removing them from
+        # the source tree.
+        def extract_autonumbers(node)
+          numbers = []
+          strip_autonumbers(node, numbers, root: true)
+          numbers
+        end
+
+        def strip_autonumbers(node, numbers, root: false)
+          return if !root && node.is_a?(CORE::SectionElement)
+
+          node.class.attributes.each_key do |name|
+            next if name == :element_order
+
+            value = node.public_send(name)
+            if value.is_a?(Array) &&
+               value.any? { |item| item.is_a?(CORE::Base) }
+              removed = false
+              kept = value.filter_map do |item|
+                if autonumber_inline?(item)
+                  numbers << autonumber_model(item)
+                  removed = true
+                  next
+                end
+                strip_autonumbers(item, numbers) if item.is_a?(CORE::Base)
+                item
+              end
+              next unless removed
+
+              node.public_send("#{name}=", kept)
+              clear_emptied_content(node) if name == :children && kept.empty?
+            elsif value.is_a?(CORE::Base)
+              strip_autonumbers(value, numbers)
+            end
+          end
+        end
+
+        # A paragraph whose only inline was an autonumber macro keeps the
+        # macro's flattened text as its content string; an emptied
+        # paragraph is blank (the legacy cleanup drops it).
+        def clear_emptied_content(node)
+          return unless node.class.attributes.key?(:content)
+
+          node.content = ""
+          node.lines = [] if node.class.attributes.key?(:lines)
+        end
+
+        def autonumber_inline?(node)
+          node.is_a?(CORE::InlineElement) &&
+            node.resolve_format_type == "autonumber"
+        end
+
+        def autonumber_model(node)
+          ::Metanorma::Standoc::Document::Blocks::AutoNumber.new(
+            type: node.target.to_s, value: node.content.to_s,
+          )
         end
 
         def add_section_content(section, node)
@@ -675,6 +880,7 @@ module Metanorma
           domain = nil
           verbal = nil
           notes = []
+          examples = []
           sources = []
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
@@ -682,6 +888,12 @@ module Metanorma
             at = "document/term/#{index}"
             if term_note?(child)
               notes << build_termnote(child, at)
+            elsif child.is_a?(CORE::ExampleBlock) || example_paragraph?(child)
+              examples << build_termexample(child, at)
+            elsif child.is_a?(CORE::ReviewerBlock)
+              # A review annotation is relocated to the document's
+              # annotation container, out of the term entry.
+              reviewer_annotation(child, at)
             elsif term_source?(child)
               sources << term_concept_source(child, at)
             elsif child.is_a?(CORE::ParagraphBlock)
@@ -707,6 +919,7 @@ module Metanorma
             domain: domain,
             definition: verbal,
             notes: notes,
+            examples: examples,
             sources: sources,
             language: @node&.attr("language") || "en",
           )
@@ -714,6 +927,13 @@ module Metanorma
 
         def new_verbal_definition
           ISO::Terms::VerbalDefinition.new(id: "_#{Metanorma::Utils.random_uuid}")
+        end
+
+        # A `[example]` styled open paragraph in a term entry is the
+        # entry's example, as the legacy AsciiDoc parser makes it.
+        def example_paragraph?(node)
+          node.is_a?(CORE::ParagraphBlock) &&
+            node.attr("style").to_s.strip == "example"
         end
 
         def definition_block?(node)
@@ -730,14 +950,17 @@ module Metanorma
           reference = children.first
           unsupported(reference, path, "term source concept") unless reference.is_a?(CORE::CrossReferenceElement)
 
-          text = children[1..].grep(CORE::TextContent).map(&:text).join.strip
-          text = text.delete_prefix(",").lstrip if text.start_with?(",")
-          modification = unless text.empty?
-                           paragraph_block(CORE::ParagraphBlock.new(content: text),
-                                           "#{path}/modification")
+          modification_children = trim_term_source_comma(children[1..] || [])
+          modification = unless modification_children.empty?
+                           paragraph_block(
+                             CORE::ParagraphBlock.new(
+                               children: modification_children,
+                             ),
+                             "#{path}/modification",
+                           )
                          end
           Terminology.source(
-            status: text.empty? ? "identical" : "modified",
+            status: modification_children.empty? ? "identical" : "modified",
             citeas: bibitem_citeas(reference.target),
             bibitemid: reference.target.to_s,
             locality: term_source_locality(reference.content.to_s),
@@ -780,13 +1003,30 @@ module Metanorma
              rest.first.text.to_s.start_with?(","))
         end
 
+        # The modification text after the cited cross reference: the leading
+        # comma separating it from the citation is not part of the text, and
+        # the inline markup (monospace, emphasis) is kept.
+        def trim_term_source_comma(children)
+          rest = children.dup
+          first = rest.first
+          if first.is_a?(CORE::TextContent)
+            text = first.text.to_s.sub(/\A\s*,\s*/, "")
+            if text.empty?
+              rest.shift
+            else
+              rest[0] = CORE::TextContent.new(text: text)
+            end
+          end
+          rest.reject { |child| whitespace_text?(child) }
+        end
+
         def term_note?(node)
           node.is_a?(CORE::AnnotationBlock) &&
             node.annotation_type.to_s.casecmp("note").zero?
         end
 
         def build_termnote(node, path)
-          note = ISO::Terms::TermNote.new(id: id(node, path))
+          note = block_identity(ISO::Terms::TermNote.new, node, path)
           inlines, blocks = Array(node.children).partition { |child| inline_child?(child) }
           unless inlines.empty?
             append(note, "p", paragraph(node, "#{path}/p", authored: false,
@@ -794,6 +1034,21 @@ module Metanorma
           end
           blocks.each_with_index { |child, index| block(note, child, "#{path}/#{index}") }
           note
+        end
+
+        # An example inside a term entry: the legacy front end emits it as
+        # a termexample of the term (Blocks#example, term_example).
+        def build_termexample(node, path)
+          example = block_identity(ISO::Terms::TermExample.new, node, path)
+          inlines, blocks = Array(node.children).partition { |child| inline_child?(child) }
+          unless inlines.empty?
+            append(example, "p", paragraph(node, "#{path}/p", authored: false,
+                                                        children: inlines))
+          end
+          blocks.each_with_index do |child, index|
+            block(example, child, "#{path}/#{index}")
+          end
+          example
         end
 
 
@@ -837,13 +1092,31 @@ module Metanorma
           if (anchor = authored_anchor(node))
             section.anchor = anchor
           end
-          section.type = type if type
+          declared = type || attribute_value(node, "type")
+          section.type = declared if declared
           section.obligation = obligation.to_s.delete('"') if obligation
           section.inline_header = false if inline_header
           section
         end
 
         def title_element(text)
+          if text.is_a?(CORE::SectionElement) ||
+              text.is_a?(CORE::HeaderElement)
+            node = text
+            title_children = Array(node.title_children)
+            unless title_children.empty?
+              title = C::Inline::TitleWithAnnotationElement.new(
+                id: "_#{Metanorma::Utils.random_uuid}",
+              )
+              inline_content(title, node, "document/title",
+                             children: title_children)
+              return title unless empty_title?(title)
+              return nil
+            end
+            text = node.title
+          elsif text.is_a?(CORE::Bibliography)
+            text = text.title
+          end
           value = title_text(text)
           return nil if value.empty?
 
@@ -871,13 +1144,43 @@ module Metanorma
           node.title.to_s.gsub(/<[^<>]+>/, "").strip
         end
 
-        # The clause type of a section, resolved from its authored title
-        # through the declarative clause-type declarations (any language
-        # the i18n label packs carry); nil is a plain clause.
+        # The clause type of a section. An authored `heading` block
+        # attribute names the section type first (legacy sectiontype1): a
+        # heading naming no declared type (`[heading=clause]`) keeps the
+        # section a plain clause whatever its title. Otherwise an authored
+        # `[type=...]` declaration wins over the title; the title is
+        # resolved through the declarative clause-type declarations (any
+        # language the i18n label packs carry); nil is a plain clause.
         def clause_type(node)
-          ::Metanorma::Document::ClauseTypes.default.type_for(
-            section_title(node), language: document_language
-          )
+          if (heading = heading_attribute(node))
+            return heading_type(heading)
+          end
+
+          types = ::Metanorma::Document::ClauseTypes.default
+          authored = attribute_value(node, "type")
+          if authored && !authored.strip.empty?
+            declared = types.entry_for_type(authored)
+            return declared if declared
+          end
+          types.type_for(section_title(node), language: document_language)
+        end
+
+        # The `[heading=...]` block attribute: nil when absent or blank;
+        # Ceradoc may keep the authored value's surrounding quotes.
+        def heading_attribute(node)
+          value = attribute_value(node, "heading")
+          return nil if value.nil?
+
+          value = value.to_s.strip.sub(/\A"(.*)"\z/m, '\1').strip
+          value.empty? ? nil : value
+        end
+
+        # The declared entry for a heading value; nil when the heading names
+        # no declared type.
+        def heading_type(heading)
+          types = ::Metanorma::Document::ClauseTypes.default
+          types.entry_for_type(heading) ||
+            types.type_for(heading, language: document_language)
         end
 
         # ---- boilerplate ----------------------------------------------------
