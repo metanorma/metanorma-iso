@@ -39,8 +39,13 @@ module Metanorma
           root.bibliography.references ||= []
 
           # Resolve the bibliography entries before the body is built, so a
-          # term source can read the cited item's identifier.
+          # term source can read the cited item's identifier, and number the
+          # bibliography in its sorted order before citations render their
+          # citeas identifiers.
+          @eref_status_noted = {}
+          @bibliography_orders = {}.compare_by_identity
           prefetch_bibliography(body)
+          presort_bibliography(body)
 
           leading = preamble_blocks(body)
           add_foreword(root, leading) if preamble_content?(leading)
@@ -49,13 +54,19 @@ module Metanorma
           # of the body; the references sections belong at their source
           # position (normative references before the bibliography), so the
           # hoisted bibliography nodes are built after the sections.
+          preamble = {}.compare_by_identity
+          leading.each { |node| preamble[node] = true }
           bibliographies = []
-          body.each do |node|
+          body.each_with_index do |node, index|
+            next if preamble[node]
+
             case node
             when CORE::SectionElement
               add_iso_section(root, node)
             when CORE::Bibliography
               bibliographies << node
+            when CORE::ReviewerBlock
+              reviewer_annotation(node, "document/reviewer/#{index}")
             end
           end
           bibliographies.each do |node|
@@ -120,9 +131,10 @@ module Metanorma
         def add_iso_section(root, node)
           type = clause_type(node)
           style = attribute_value(node, "style")
-          obligation = attribute_value(node, "obligation") || "normative"
+          obligation = attribute_value(node, "obligation") ||
+            current_section_obligation
 
-          if style == "appendix" && node.level == 1
+          if appendix_section?(node) && node.level == 1
             add_annex(root, node, obligation)
           elsif type&.type == "foreword"
             add_foreword(root, Array(node.children))
@@ -149,7 +161,9 @@ module Metanorma
           annex = ISO::Sections::IsoAnnexSection.new
           section_identity(annex, node, obligation: obligation, inline_header: true)
           annex.title = title_element(node)
-          add_section_content(annex, node)
+          with_section_obligation(obligation) do
+            add_section_content(annex, node)
+          end
           append(root, "annex", annex)
         end
 
@@ -157,7 +171,9 @@ module Metanorma
           introduction = ISO::Sections::IsoClauseSection.new
           section_identity(introduction, node, obligation: "informative")
           introduction.title = title_element(node)
-          add_section_content(introduction, node)
+          with_section_obligation("informative") do
+            add_section_content(introduction, node)
+          end
           root.preface.introduction = introduction
         end
 
@@ -241,8 +257,9 @@ module Metanorma
           end
           add_normative_preface(references) if normative
           if !normative
-            references.references =
-              renumber_references(sort_references(references.references))
+            sorted = @bibliography_orders[node] ||
+              sort_references(references.references)
+            references.references = renumber_references(sorted)
           end
           append(root.bibliography, "references", references)
         end
@@ -292,6 +309,31 @@ module Metanorma
 
             prefetch_bibliography(node.children)
           end
+        end
+
+        # The non-normative bibliography entries are sorted and numbered
+        # before the body is built, so body citations render the final
+        # citation labels.
+        def presort_bibliography(nodes)
+          bibliography_nodes(nodes).each do |node|
+            next if normative_references?(node)
+
+            items = Array(node.entries).map { |entry| resolve_entry(entry) }
+            sorted = renumber_references(sort_references(items))
+            @bibliography_orders[node] = sorted
+          end
+        end
+
+        def bibliography_nodes(nodes, out = [])
+          Array(nodes).each do |node|
+            out << node if node.is_a?(CORE::Bibliography)
+            next unless node.is_a?(CORE::DocumentElement) ||
+                        node.is_a?(CORE::SectionElement) ||
+                        node.is_a?(CORE::Block)
+
+            bibliography_nodes(node.children, out)
+          end
+          out
         end
 
         def resolve_entry(entry)
@@ -611,16 +653,38 @@ module Metanorma
         def build_clause(node, type: nil, obligation: nil)
           clause = ISO::Sections::IsoClauseSection.new
           clause.clause = []
+          obligation ||= attribute_value(node, "obligation") ||
+            current_section_obligation
           section_identity(clause, node, type: type,
-                                    obligation: obligation || attribute_value(node, "obligation") || "normative",
+                                    obligation: obligation,
                                     inline_header: true)
           clause.title = title_element(node)
-          if attribute_value(node, "change")
-            add_amend(clause, node)
-          else
-            add_section_content(clause, node)
+          with_section_obligation(obligation) do
+            if attribute_value(node, "change")
+              add_amend(clause, node)
+            else
+              add_section_content(clause, node)
+            end
           end
           clause
+        end
+
+        def current_section_obligation
+          @section_obligation || "normative"
+        end
+
+        def with_section_obligation(obligation)
+          previous = @section_obligation
+          @section_obligation = obligation
+          yield
+        ensure
+          @section_obligation = previous
+        end
+
+        def appendix_section?(node)
+          style = attribute_value(node, "style").to_s
+          style == "appendix" ||
+            style.split("%").map(&:strip).include?("appendix")
         end
 
         # A `[change=...]` clause is an amendment instruction: its blocks
@@ -776,8 +840,11 @@ module Metanorma
         end
 
         def add_section_content(section, node)
-          Array(node.children).each_with_index do |child, index|
-            next if comment?(child)
+          children = Array(node.children)
+          consumed = {}.compare_by_identity
+          footnotes = figure_footnote_paragraphs(children, consumed)
+          children.each_with_index do |child, index|
+            next if comment?(child) || consumed[child]
 
             if child.is_a?(CORE::Bibliography)
               # A `[bibliography]` section after a subsection: the source
@@ -786,9 +853,14 @@ module Metanorma
               add_references(@root, child,
                              normative: normative_references?(child))
             elsif child.is_a?(CORE::SectionElement)
-              append(section, "clause", build_clause(child))
+              if appendix_section?(child)
+                append(section, "appendix", build_clause(child))
+              else
+                append(section, "clause", build_clause(child))
+              end
             else
-              block(section, child, "document/#{section.id}/#{index}")
+              block(section, child, "document/#{section.id}/#{index}",
+                    figure_footnote: footnotes[child])
             end
           end
         end
@@ -854,29 +926,38 @@ module Metanorma
             if child.is_a?(CORE::SectionElement)
               names.concat(term_designation_macro_names(child))
             elsif child.is_a?(CORE::ParagraphBlock)
-              macro, name = term_designation_macro(child)
-              names << name if %w(preferred admitted deprecates).include?(macro)
+              term_designation_macros(child).each do |macro, name|
+                names << name if %w(preferred admitted deprecates).include?(macro)
+              end
             end
           end
           names
         end
 
-        # A paragraph holding a single designation macro: its macro kind and
-        # designated name.
-        def term_designation_macro(block)
-          return unless block.is_a?(CORE::ParagraphBlock)
+        # The designation macros of a paragraph: their macro kinds and
+        # designated names, in source order. The CoreModel merges
+        # consecutive macro lines into one paragraph, so a paragraph may
+        # carry several.
+        def term_designation_macros(block)
+          return [] unless block.is_a?(CORE::ParagraphBlock)
 
           children = Array(block.children).reject { |c| whitespace_text?(c) }
-          return unless children.size == 1 && children.first.is_a?(CORE::TermElement)
+          return [] if children.empty?
 
-          [DESIGNATION_MACROS[children.first.format_type.to_s],
-           children.first.content.to_s]
+          macros = children.map do |child|
+            next unless child.is_a?(CORE::TermElement)
+
+            macro = DESIGNATION_MACROS[child.format_type.to_s]
+            macro && [macro, child.content.to_s]
+          end
+          macros.include?(nil) ? [] : macros
         end
 
         def term_domain(node)
           Array(node.children).each do |child|
-            macro, name = term_designation_macro(child)
-            return name if macro == "domain"
+            term_designation_macros(child).each do |macro, name|
+              return name if macro == "domain"
+            end
           end
           nil
         end
@@ -927,14 +1008,18 @@ module Metanorma
             elsif term_source?(child)
               sources << term_concept_source(child, at)
             elsif child.is_a?(CORE::ParagraphBlock)
-              macro, name = term_designation_macro(child)
-              if macro == "domain"
-                domain = name
-              elsif Terminology::DESIGNATION_STATUSES.key?(macro)
-                designations << [Terminology::DESIGNATION_STATUSES[macro], name]
-              else
+              macros = term_designation_macros(child)
+              if macros.empty?
                 verbal ||= new_verbal_definition
                 append(verbal, "p", paragraph(child, "#{at}/p", authored: false))
+              else
+                macros.each do |macro, name|
+                  if macro == "domain"
+                    domain = name
+                  elsif Terminology::DESIGNATION_STATUSES.key?(macro)
+                    designations << [Terminology::DESIGNATION_STATUSES[macro], name]
+                  end
+                end
               end
             elsif definition_block?(child)
               verbal ||= new_verbal_definition
@@ -1012,8 +1097,25 @@ module Metanorma
         def build_term(node)
           term = Terminology.iso_term(term_concept(node))
           term.anchor = term_anchor(node)
+          apply_term_title_content(term, node)
           register_term_designation(primary_designation(node), term.anchor)
           term
+        end
+
+        # The preferred designation's <name> is rebuilt from the term
+        # section's title children when the title carries a review bookmark.
+        def apply_term_title_content(term, node)
+          children = Array(node.title_children)
+          return unless children.any? do |child|
+            child.is_a?(CORE::InlineElement) &&
+              child.resolve_format_type == "anchor"
+          end
+
+          preferred = Array(term.preferred).first or return
+          expression = preferred.expression or return
+          name = ::Metanorma::Standoc::Document::Terms::TermNameElement.new
+          inline_content(name, node, "document/term/name", children: children)
+          expression.name = [name]
         end
 
         # A term source paragraph (the `[.source]` role): a cross-reference,
@@ -1098,6 +1200,30 @@ module Metanorma
           identifier&.content&.to_s&.gsub(" ", "\u00a0")
         end
 
+        # The legacy ISO unpub_footnotes cleanup: the first citation of a
+        # bibliographic entry carrying an Unpublished-Status note is followed
+        # by the note as a footnote.
+        def eref_status_footnote(element)
+          bibitemid = element.bibitemid.to_s
+          return nil if bibitemid.empty? || @eref_status_noted[bibitemid]
+
+          item = bibitems[bibitemid] or return nil
+          note = Array(item.note).find do |note|
+            note.type.to_s.split(",").map(&:strip).include?("Unpublished-Status")
+          end or return nil
+          @eref_status_noted[bibitemid] = true
+          text = status_note_text(note.content.to_s)
+          fn = C::Inline::FnElement.new(id: "_#{Metanorma::Utils.random_uuid}")
+          append(fn, "p", paragraph(CORE::ParagraphBlock.new(content: text),
+                                    "document/eref/status", authored: false))
+          fn.reference = footnote_reference(fn)
+          fn
+        end
+
+        def status_note_text(content)
+          content.strip.sub(/\A<p[^>]*>/m, "").sub(%r{</p>\z}, "")
+        end
+
         LOCALITY_TYPES = %w[
           section clause part paragraph chapter page title line whole table
           annex figure note list example volume issue time anchor
@@ -1125,8 +1251,18 @@ module Metanorma
           declared = type || attribute_value(node, "type")
           section.type = declared if declared
           section.obligation = obligation.to_s.delete('"') if obligation
-          section.inline_header = false if inline_header && !amendment_document?
+          unless amendment_document?
+            section.inline_header = inline_header && section_inline_header?(node) if inline_header
+          end
           section
+        end
+
+        def section_inline_header?(node)
+          value = attribute_value(node, "inline-header")
+          return value == "true" unless value.nil?
+
+          style = attribute_value(node, "style").to_s
+          style.split("%").map(&:strip).include?("inline-header")
         end
 
         # The legacy ISO section cleanup deletes every inline-header
