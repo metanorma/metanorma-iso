@@ -4,7 +4,7 @@
 #   spec/examples/rice.presentation.xml          (from rice.adoc)
 #   spec/fixtures/samples/*/<name>.presentation.xml (already copied from
 #     mn-samples-iso; regenerated here only where missing)
-#   spec/fixtures/samples/*/<name>.docx          (legacy isodoc reference DOCX)
+#   spec/fixtures/samples/*/<name>.docx          (DOCX reference via Metanorma::Iso::Docx::Adapter)
 #
 # Usage: bundle exec ruby -Ilib data/generate_docx_spec_fixtures.rb
 
@@ -20,15 +20,13 @@ end
 
 def presentation_from_semantic(sem_xml, out_path, options = {})
   opts = { datauriimage: true }.merge(options)
-  conv = IsoDoc::Iso::PresentationXmlConvert.new(opts)
+  conv = Metanorma::Iso::Presentation::XMLConvert.new(opts)
   conv.convert("fixture", sem_xml, nil, out_path)
 end
 
-def legacy_docx_reference(pres_xml, out_path, options = {})
-  opts = { datauriimage: true, docx: true }.merge(options)
-  conv = IsoDoc::Iso::WordConvert.new(opts)
-  xml = File.read(pres_xml)
-  conv.convert("fixture", xml, nil, out_path)
+def docx_reference(pres_xml, out_path, _options = {})
+  Metanorma::Iso::Docx::Adapter.new(template: :dis)
+    .convert(File.read(pres_xml), out_path)
 end
 
 # rice presentation fixture
@@ -60,7 +58,7 @@ PAIRS.each_key do |stem|
   puts "MISSING pres xml: #{pres} (copy from mn-samples-iso or render)"
 end
 
-# Legacy reference DOCX (old isodoc converter), for the paragraph-count
+# DOCX reference (Metanorma::Iso::Docx::Adapter), for the paragraph-count
 # comparison specs.
 PAIRS.keys.each do |stem|
   pres = File.join(SAMPLES, "#{stem}.presentation.xml")
@@ -69,7 +67,7 @@ PAIRS.keys.each do |stem|
   next if File.exist?(ref)
 
   begin
-    legacy_docx_reference(pres, ref)
+    docx_reference(pres, ref)
     puts "reference #{ref} written (#{File.size(ref)} bytes)"
   rescue StandardError => e
     puts "FAILED #{stem}: #{e.class}: #{e.message.first(200)}"
