@@ -120,6 +120,25 @@ RSpec.describe Metanorma::Iso::Document::Builder do
   end
 
   describe "term entries" do
+    it "preserves an authored term anchor and generates term-* for others" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        [[scls_3-1-1]]
+        === document
+
+        text
+
+        === standard
+
+        text
+      ADOC
+
+      anchors = root.sections.terms.first.term.map(&:anchor)
+      expect(anchors).to include("scls_3-1-1")
+      expect(anchors).to include("term-standard")
+    end
+
     it "builds an example of a term entry as its termexample" do
       root = build_source(<<~ADOC)
         == Terms and definitions
@@ -392,6 +411,34 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       expect(text_of(second.clause.first.title)).to eq("Purpose or rationale")
       expect(text_of(second.clause.first.paragraphs.first))
         .to eq("Purpose text.")
+    end
+  end
+
+  describe "nested definitions sections" do
+    it "builds an Abbreviated terms subclause as a definitions section" do
+      root = build_source(<<~ADOC)
+        == Language
+
+        Language text.
+
+        === Abbreviated terms
+
+        The use of abbreviated terms shall be consistent.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      language = root.sections.clause.find do |clause|
+        text_of(clause.title) == "Language"
+      end
+      definitions = Array(language.definitions).first
+      expect(definitions).not_to be_nil
+      expect(definitions.type).to eq("abbreviated_terms")
+      expect(text_of(definitions.title)).to eq("Abbreviated terms")
+      expect(text_of(definitions.paragraphs.first))
+        .to eq("The use of abbreviated terms shall be consistent.")
     end
   end
 end
