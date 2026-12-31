@@ -29,6 +29,12 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
             <p id="meaning">distance between <em>two</em> points</p>
           </verbal-definition></definition>
         </term>
+        <term id="tm4">
+          <preferred><expression><name>limit</name></expression></preferred>
+          <definition><verbal-definition>
+            <p id="limit">Maximum value. <note id="n"><p id="np">At sea level.</p></note></p>
+          </verbal-definition></definition>
+        </term>
       </terms>
     XML
   end
@@ -86,6 +92,12 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
     expect(doc.xpath("//langSet/tig").size).to eq(1)
     expect(doc.at_xpath("//langSet/tig/term").text).to eq("dog")
     expect(doc.xpath("//langSet/tig/normativeAuthorization")).to be_empty
+  end
+
+  it "keeps an attached note in a verbal definition without sibling dispatch" do
+    definition = term_xml("tm4").at_xpath("//langSet/definition")
+
+    expect(definition.text).to eq("Maximum value. At sea level.")
   end
 
   context "when bibdata declares no language" do
