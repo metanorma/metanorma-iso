@@ -708,7 +708,7 @@ module Metanorma
 
           def keywords
             Array(split_csv(attr("keywords"))).map do |keyword|
-              B::Keyword.new(vocab: [B::LocalizedString.new(content: keyword)])
+              ::Metanorma::Document::Relaton::Keyword.new(content: keyword)
             end
           end
 
