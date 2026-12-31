@@ -1,8 +1,8 @@
-require "isodoc/i18n"
+require "metanorma/i18n"
 
 module Metanorma
   module Iso
-    class I18n < IsoDoc::I18n
+    class I18n < Metanorma::I18n
       # The ISO i18n tables carried by the flavor package
       # (data/iso/i18n, mxg #21/#34), with the legacy lib copy as the
       # migration fallback.
@@ -16,9 +16,8 @@ module Metanorma
       # code itself for the packaged ones, script-qualified for Chinese
       # (only zh-Hans ships). Every other language carries no ISO pack --
       # {load_yaml1} falls back to the shared engine's pack for it.
-      # Declared here because the base class copies that carry it (the
-      # archived isodoc and metanorma's folded lib) are shadowed by the
-      # isodoc/i18n require-name collision in flavour bundles.
+      # Declared here because a base class copy carrying it could be
+      # shadowed by a require-name collision in flavour bundles.
       def yaml_lang(lang, script)
         case lang
         when "en", "fr", "ru", "de", "ja"
@@ -53,8 +52,8 @@ module Metanorma
       # resolve the tag with the base implementation and load the pack
       # as the base does (merging an "inherits" base layer).
       def shared_pack(lang, script)
-        tag = IsoDoc::I18n.instance_method(:yaml_lang)
-          .bind_call(self, lang, script) || "en"
+        tag = Metanorma::I18n.instance_method(:yaml_lang)
+                        .bind_call(self, lang, script) || "en"
         pack = load_yaml2(tag)
         base_tag = pack.delete("inherits")
         return pack unless base_tag

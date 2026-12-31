@@ -256,14 +256,12 @@ module Metanorma
           end
 
           # mn-requirements' vocabulary (the strings the native isodoc
-          # pipeline renders), via IsoDoc::MnRequirementsI18n. Empty when
-          # the gem is absent — the class-name fallback covers it.
+          # pipeline renders), via Metanorma::Requirements::I18n. Empty when
+          # it fails to load — the class-name fallback covers it.
           def reqt_labels
             @reqt_labels ||= begin
-              require "isodoc-i18n"
-              gem_path = Gem.loaded_specs["mn-requirements"]&.full_gem_path
-              gem_path && require(File.join(gem_path, "lib/isodoc/i18n"))
-              i18n = IsoDoc::MnRequirementsI18n.new(context.language, nil)
+              require "metanorma/i18n"
+              i18n = Metanorma::Requirements::I18n.new(context.language, nil)
               req = Hash(i18n.get["requirements"])
               Hash(req["default"]).merge(Hash(req["modspec"]))
             rescue StandardError

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "isodoc/i18n"
+require "metanorma/i18n"
 require "metanorma/iso/i18n"
 
 module Metanorma

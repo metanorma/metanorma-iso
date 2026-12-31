@@ -736,20 +736,20 @@ RSpec.describe IsoDoc do
   private
 
   def mock_i18n
-    allow_any_instance_of(IsoDoc::I18n)
+    allow_any_instance_of(Metanorma::I18n)
       .to receive(:load_yaml)
       .with(anything, "Latn", nil, anything)
-      .and_return(IsoDoc::I18n.new("eo", "Latn")
+      .and_return(Metanorma::I18n.new("eo", "Latn")
       .normalise_hash(YAML.load_file("spec/assets/i18n.yaml")))
-    allow_any_instance_of(IsoDoc::I18n)
+    allow_any_instance_of(Metanorma::I18n)
       .to receive(:load_yaml)
       .with(anything, "Latn", "spec/assets/i18n.yaml", anything)
-      .and_return(IsoDoc::I18n.new("eo", "Latn")
+      .and_return(Metanorma::I18n.new("eo", "Latn")
       .normalise_hash(YAML.load_file("spec/assets/i18n.yaml")))
-    allow_any_instance_of(IsoDoc::I18n)
+    allow_any_instance_of(Metanorma::I18n)
       .to receive(:load_yaml)
       .with(anything, "Latn", an_instance_of(Hash), anything)
-      .and_return(IsoDoc::I18n.new("eo", "Latn")
+      .and_return(Metanorma::I18n.new("eo", "Latn")
       .normalise_hash(YAML.load_file("spec/assets/i18n.yaml")))
   end
 end
