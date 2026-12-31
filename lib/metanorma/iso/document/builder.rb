@@ -1243,9 +1243,7 @@ module Metanorma
 
         def bibitem_citeas(bibitemid)
           item = bibitems[bibitemid.to_s] or return nil
-          identifier = Array(item.docidentifier).find(&:primary) ||
-            Array(item.docidentifier).first
-          formatted_citeas_identifier(identifier)
+          formatted_citeas_identifier(citeas_identifier(item))
         end
 
         # The legacy ISO unpub_footnotes cleanup: the first citation of a
