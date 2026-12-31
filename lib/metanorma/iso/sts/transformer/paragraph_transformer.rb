@@ -213,6 +213,8 @@ module Metanorma
             class_name = node.class.name&.split("::")&.last
             return if PRESENTATION_CLASSES.include?(class_name)
             return if presentation_span?(node)
+            # BlockDispatcher emits the paragraph's notes as siblings.
+            return if class_name == "NoteBlock"
 
             case class_name
             when "SemxElement"

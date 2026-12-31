@@ -22,6 +22,13 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
           <preferred><expression><name>dog</name></expression></preferred>
           <definition><verbal-definition><p id="dp2">other animal</p></verbal-definition></definition>
         </term>
+        <term id="tm3">
+          <preferred><expression><name>distance</name></expression></preferred>
+          <definition><verbal-definition>
+            <p id="symbol"><stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>d</mi></math></stem></p>
+            <p id="meaning">distance between <em>two</em> points</p>
+          </verbal-definition></definition>
+        </term>
       </terms>
     XML
   end
@@ -63,6 +70,14 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
     end
 
     expect(tigs).to eq("cat" => "preferredTerm", "kitty" => "admittedTerm", "moggy" => "deprecatedTerm")
+  end
+
+  it "keeps a leading formula before the next paragraph's prose", :aggregate_failures do
+    definition = term_xml("tm3").at_xpath("//langSet/definition")
+
+    expect(definition.at_xpath("inline-formula/math/mi").text).to eq("d")
+    expect(definition.children.map(&:name)).to eq(%w[inline-formula text italic text])
+    expect(definition.children.map(&:text)).to eq(["d", "distance between ", "two", " points"])
   end
 
   it "omits normativeAuthorization for a lone preferred designation" do
