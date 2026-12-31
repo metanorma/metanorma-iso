@@ -1,15 +1,20 @@
 require_relative "init"
-require "isodoc"
+require "metanorma/presentation"
 require_relative "presentation_xref"
 require_relative "presentation_bibdata"
 require_relative "presentation_section"
 require_relative "presentation_terms"
 require_relative "presentation_origin"
-require_relative "../../metanorma/iso/citation_style"
+require_relative "../citation_style"
 
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
+
+      def presentation_xml_converter
+        self.class.new(language: @lang, script: @script)
+      end
       def convert_i18n_init(docxml)
         super
         update_i18n(docxml)
@@ -286,4 +291,5 @@ module IsoDoc
       include Init
     end
   end
+end
 end

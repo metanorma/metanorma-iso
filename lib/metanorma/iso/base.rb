@@ -2,7 +2,7 @@ require "date"
 require "json"
 require "pathname"
 require "open-uri"
-require "isodoc"
+require "metanorma/presentation"
 require "fileutils"
 require_relative "processor"
 
@@ -39,11 +39,11 @@ module Metanorma
       def pdf_converter(node)
         return nil if node.attr("no-pdf")
 
-        IsoDoc::Iso::PdfConvert.new(pdf_extract_attributes(node))
+        Metanorma::Iso::PdfConvert.new(pdf_extract_attributes(node))
       end
 
       def presentation_xml_converter(node)
-        IsoDoc::Iso::PresentationXMLConvert
+        Metanorma::Iso::Presentation::XMLConvert
           .new(html_extract_attributes(node)
           .merge(output_formats: ::Metanorma::Iso::Processor.new.output_formats))
       end

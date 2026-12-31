@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Iso
-    class Xref < IsoDoc::Xref
+    module Presentation
+    class Xref < Metanorma::Presentation::Xref
       def subfigure_delim
         ")"
       end
@@ -51,7 +52,7 @@ module IsoDoc
       def sequential_figure_names(clause, container: false)
         j = 0
         clause.xpath(ns(FIGURE_NO_CLASS)).noblank
-          .each_with_object(IsoDoc::XrefGen::Counter.new) do |t, c|
+          .each_with_object(Metanorma::Presentation::XrefGen::Counter.new) do |t, c|
           j = subfigure_increment(j, c, t)
           sublabel = subfigure_label(j)
           figure_anchor(t, sublabel, c.print, "figure", container: container)
@@ -64,7 +65,7 @@ module IsoDoc
         j = 0
         clause.xpath(ns(".//figure[@class][not(@class = 'pseudocode')]"))
           .each do |t|
-          c[t["class"]] ||= IsoDoc::XrefGen::Counter.new
+          c[t["class"]] ||= Metanorma::Presentation::XrefGen::Counter.new
           j = subfigure_increment(j, c[t["class"]], t)
           sublabel = j.zero? ? nil : "#{(j + 96).chr})"
           figure_anchor(t, sublabel, c.print, t["class"], container: container)
@@ -72,7 +73,7 @@ module IsoDoc
       end
 
       def hierarchical_figure_names(clause, num)
-        c = IsoDoc::XrefGen::Counter.new
+        c = Metanorma::Presentation::XrefGen::Counter.new
         j = 0
         clause.xpath(ns(FIGURE_NO_CLASS)).noblank.each do |t|
           j = subfigure_increment(j, c, t)
@@ -87,7 +88,7 @@ module IsoDoc
         j = 0
         clause.xpath(ns(".//figure[@class][not(@class = 'pseudocode')]"))
           .noblank.each do |t|
-          c[t["class"]] ||= IsoDoc::XrefGen::Counter.new
+          c[t["class"]] ||= Metanorma::Presentation::XrefGen::Counter.new
           j = subfigure_increment(j, c[t["class"]], t)
           sublabel = j.zero? ? nil : "#{(j + 96).chr})"
           figure_anchor(t, sublabel, hiersemx(clause, num, c[t["class"]], t),
@@ -96,4 +97,5 @@ module IsoDoc
       end
     end
   end
+end
 end

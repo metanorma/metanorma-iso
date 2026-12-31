@@ -3,7 +3,7 @@
 require_relative "../spec_helper"
 
 RSpec.describe "Bibliography footnote spacing" do # rubocop:disable RSpec/DescribeClass
-  let(:converter) { IsoDoc::Iso::PresentationXMLConvert.new({}) }
+  let(:converter) { Metanorma::Iso::Presentation::XMLConvert.new({}) }
   let(:note) { "<fn id='a'><p>Under <em>review</em> now.</p></fn>" }
 
   def entry(datefn, ids = { sdo: "ISO 1:2010" })

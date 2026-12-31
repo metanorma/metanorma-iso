@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
       def comments(docxml)
         warning_for_missing_metadata(docxml)
         super
@@ -153,4 +154,5 @@ module IsoDoc
       end
     end
   end
+end
 end

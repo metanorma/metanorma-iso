@@ -477,7 +477,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output)
@@ -486,7 +486,7 @@ RSpec.describe IsoDoc do
   end
 
   it "defaults to English" do
-    output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", <<~INPUT, true)
         <iso-standard xmlns="http://riboseinc.com/isoxml">
           <bibdata>
@@ -1092,7 +1092,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output)
@@ -1576,7 +1576,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output)
@@ -2093,7 +2093,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output)
@@ -2166,7 +2166,7 @@ RSpec.describe IsoDoc do
          </p>
       </foreword>
     OUTPUT
-    expect(strip_guid(moxml_tree(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(moxml_tree(Metanorma::Iso::Presentation::XMLConvert
       .new({}).convert("test", input, true))
       .at("//xmlns:foreword").to_xml))
       .to be_xml_equivalent_to presxml

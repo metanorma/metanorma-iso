@@ -1,8 +1,9 @@
-require "isodoc"
+require "metanorma/presentation"
 
-module IsoDoc
+module Metanorma
   module Iso
-    class Metadata < IsoDoc::Metadata
+    module Presentation
+    class Metadata < Metanorma::Presentation::Metadata
       def initialize(lang, script, locale, i18n)
         super
         DATETYPES.each { |w| @metadata[:"#{w.gsub('-', '_')}date"] = nil }
@@ -240,4 +241,5 @@ module IsoDoc
       end
     end
   end
+end
 end

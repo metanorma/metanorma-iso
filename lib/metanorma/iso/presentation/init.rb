@@ -1,12 +1,13 @@
-require "isodoc"
+require "metanorma/presentation"
 require_relative "base_convert"
 require_relative "metadata"
 require_relative "xref"
 require "metanorma/iso/i18n"
-require_relative "../../metanorma/iso/citation_style"
+require_relative "../citation_style"
 
-module IsoDoc
+module Metanorma
   module Iso
+    module Presentation
     module Init
       def metadata_init(lang, script, locale, i18n)
         @meta = Metadata.new(lang, script, locale, i18n)
@@ -61,9 +62,10 @@ module IsoDoc
       end
     end
 
-    class XrefHost < IsoDoc::Convert
+    class XrefHost < Metanorma::Presentation::Convert
       include BaseConvert
       include Init
     end
   end
+end
 end

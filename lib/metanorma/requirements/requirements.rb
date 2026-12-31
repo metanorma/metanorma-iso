@@ -5,7 +5,7 @@ module Metanorma
   class Requirements
     class Iso < ::Metanorma::Requirements
       def create(type)
-        conv = ::IsoDoc::Iso::PresentationXMLConvert.new({})
+        conv = ::Metanorma::Iso::Presentation::XMLConvert.new({})
         case type
         when :modspec, :ogc
           ::Metanorma::Requirements::Modspec::Iso.new(parent: self,

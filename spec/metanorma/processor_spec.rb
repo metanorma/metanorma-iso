@@ -223,8 +223,8 @@ RSpec.describe "Metanorma::Iso::Processor" do
     after { FileUtils.remove_entry(dir) }
 
     it "has no legacy isodoc Word (MHTML) converter" do
-      expect([defined?(IsoDoc::Iso::WordConvert),
-              defined?(IsoDoc::Iso::WordDISConvert)]).to all(be_nil)
+      expect([defined?(Metanorma::Iso::Presentation::WordConvert),
+              defined?(Metanorma::Iso::Presentation::WordDISConvert)]).to all(be_nil)
     end
 
     context "with the adapter stubbed" do

@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
       def origin(docxml)
         short_style_origin(docxml)
         super
@@ -121,4 +122,5 @@ module IsoDoc
       end
     end
   end
+end
 end

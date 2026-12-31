@@ -3,7 +3,7 @@
 require "tmpdir"
 require "zip"
 
-module IsoDoc
+module Metanorma
   module Iso
     module Docx
       # Test helper: unpacks a DOCX package into a temp dir and exposes

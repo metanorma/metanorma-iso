@@ -20,8 +20,8 @@ $LOAD_PATH.unshift(File.expand_path(base_lib)) if base_lib
 require "fileutils"
 require "json"
 require "metanorma-iso"
-require "isodoc/iso/docx/adapter"
-warn "using #{IsoDoc::Iso::Docx::PrefaceRenderer.instance_method(:render).source_location.first}"
+require "metanorma/iso/docx"
+warn "using #{Metanorma::Iso::Docx::PrefaceRenderer.instance_method(:render).source_location.first}"
 load ENV.fetch("CHECK_SCRIPT")
 
 list = File.expand_path(list)
@@ -34,7 +34,7 @@ File.readlines(list, chomp: true).reject(&:empty?).each do |line|
   docx = File.join(out, "#{idx}.docx")
   begin
     Dir.chdir(File.dirname(xml)) do
-      IsoDoc::Iso::Docx::Adapter.new(template: :dis).convert(File.read(xml), docx)
+      Metanorma::Iso::Docx::Adapter.new(template: :dis).convert(File.read(xml), docx)
     end
     report = DocxContentCheck.check(xml, docx)
     File.write(File.join(out, "#{idx}.json"), JSON.pretty_generate(report))

@@ -25,7 +25,7 @@ RSpec.describe "DOCX number-only stems in table cells", type: :feature do
       | stem:[0] | stem:[101325]
       |===
     ADOC
-    IsoDoc::Iso::PresentationXMLConvert.new({})
+    Metanorma::Iso::Presentation::XMLConvert.new({})
       .convert("test", Asciidoctor.convert(adoc, backend: :iso, header_footer: true), true)
   end
 

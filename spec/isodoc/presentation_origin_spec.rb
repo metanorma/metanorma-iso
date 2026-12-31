@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe IsoDoc::Iso::PresentationXMLConvert do
+RSpec.describe Metanorma::Iso::Presentation::XMLConvert do
   subject(:conv) { described_class.new({ semanticxmlinsert: "false" }) }
 
   let(:docxml) do

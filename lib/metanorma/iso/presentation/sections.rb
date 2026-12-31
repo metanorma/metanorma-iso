@@ -1,5 +1,6 @@
-module IsoDoc
+module Metanorma
   module Iso
+    module Presentation
     module BaseConvert
       def annex(node, out)
         amd?(node.document) and
@@ -20,4 +21,5 @@ module IsoDoc
       end
     end
   end
+end
 end

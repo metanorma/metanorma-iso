@@ -1,8 +1,9 @@
 require "pubid"
 
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
       def xref_init(lang, script, _klass, labels, options)
         @xrefs = Xref.new(lang, script, xref_host(@lang, @script), labels,
                           options)
@@ -173,4 +174,5 @@ module IsoDoc
       end
     end
   end
+end
 end

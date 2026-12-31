@@ -96,8 +96,8 @@ RSpec.describe Metanorma::Iso::Converter do
     let(:converter) { flavor.new("iso", {}) }
 
     before do
-      presentation = instance_spy(IsoDoc::Iso::PresentationXMLConvert)
-      html = instance_spy(IsoDoc::Convert)
+      presentation = instance_spy(Metanorma::Iso::Presentation::XMLConvert)
+      html = instance_spy(Metanorma::Presentation::Convert)
       allow(converter).to receive_messages(presentation_xml_converter: presentation,
                                            html_converter: html, pdf_converter: nil)
     end

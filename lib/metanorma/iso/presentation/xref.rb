@@ -1,12 +1,13 @@
 require_relative "xref_section"
 require_relative "xref_figure"
 
-module IsoDoc
+module Metanorma
   module Iso
-    class Counter < IsoDoc::XrefGen::Counter
+    module Presentation
+    class Counter < Metanorma::Presentation::XrefGen::Counter
     end
 
-    class Xref < IsoDoc::Xref
+    class Xref < Metanorma::Presentation::Xref
       attr_accessor :anchors_previous, :anchors
 
       def initial_anchor_names(doc)
@@ -23,7 +24,7 @@ module IsoDoc
       end
 
       def hierarchical_formula_names(clause, num)
-        c = IsoDoc::XrefGen::Counter.new
+        c = Metanorma::Presentation::XrefGen::Counter.new
         clause.xpath(ns(".//formula")).noblank.each do |t|
           @anchors[t["id"]] = anchor_struct(
             hiersemx(clause, num, c.increment(t), t), t,
@@ -166,4 +167,5 @@ container: false)
       end
     end
   end
+end
 end

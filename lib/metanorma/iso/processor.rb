@@ -82,12 +82,12 @@ module Metanorma
         when :doc, :docx
           output_word(isodoc_node, inname, outname, options)
         when :pdf
-          IsoDoc::Iso::PdfConvert.new(options)
+          Metanorma::Iso::PdfConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
         when :sts_html
           output_sts_html(isodoc_node, inname, outname)
         when :presentation
-          IsoDoc::Iso::PresentationXMLConvert.new(options)
+          Metanorma::Iso::Presentation::XMLConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
         else
           super

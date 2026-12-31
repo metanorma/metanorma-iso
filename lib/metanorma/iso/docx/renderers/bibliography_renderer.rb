@@ -39,7 +39,7 @@ module Metanorma
           # BiblioDescription paragraphs directly after the entry.
           #
           # Unpublished-Status notes are NOT body content: the presentation
-          # layer (IsoDoc::PresentationXMLConvert#date_note_process) already
+          # layer (Metanorma::Presentation::XMLConvert#date_note_process) already
           # lifts them into an <fn> attached to the biblio-tag, which the
           # inline renderer turns into a real footnote reference. Rendering
           # them again here duplicated the footnote body as a plain body

@@ -3,7 +3,7 @@ require "spec_helper"
 # metanorma-iso#1897: the ISO templates read plain bibdata values through the
 # `bibdata.*` Liquid object (isodoc#784) instead of the flat metadata keys.
 # Each changed field must render the same output as the flat key.
-RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
+RSpec.describe Metanorma::Iso::Presentation::Metadata, "bibdata.* Liquid paths in templates" do
   docyear = '{{ bibdata.copyright | map: "from" | compact | first }}'
   ics_codes = '{% assign ics_codes = bibdata.ext.ics | map: "code" | compact %}'
 
@@ -73,7 +73,7 @@ RSpec.describe IsoDoc::Iso::Metadata, "bibdata.* Liquid paths in templates" do
   end
 
   def converter(**opts)
-    c = IsoDoc::Iso::XrefHost.new({})
+    c = Metanorma::Iso::Presentation::XrefHost.new({})
     c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT

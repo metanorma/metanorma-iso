@@ -12,7 +12,7 @@ require "bundler/setup"
 require "fileutils"
 $LOAD_PATH.unshift(ENV["LUTAML_LIB"]) if ENV["LUTAML_LIB"]
 require "metanorma-iso"
-require "isodoc/iso/presentation_xml_convert"
+require "metanorma/iso/presentation/presentation_xml_convert"
 
 sources, root, out = ARGV
 FileUtils.mkdir_p(out)
@@ -26,7 +26,7 @@ File.readlines(sources, chomp: true).reject(&:empty?).each do |line|
                                            safe: :unsafe, base_dir: dir,
                                            attributes: { "docfile" => file })
     end
-    pres = IsoDoc::Iso::PresentationXMLConvert.new({}).convert(idx, xml, true)
+    pres = Metanorma::Iso::Presentation::XMLConvert.new({}).convert(idx, xml, true)
     File.write(File.join(out, "#{idx}.presentation.xml"), pres)
     warn "built #{idx} #{pres.size}"
   rescue Exception => e # rubocop:disable Lint/RescueException -- the logger raises SystemExit

@@ -537,7 +537,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
@@ -652,7 +652,7 @@ RSpec.describe IsoDoc do
       </iso-standard>
     OUTPUT
 
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)))
       .to be_xml_equivalent_to presxml
@@ -735,7 +735,7 @@ RSpec.describe IsoDoc do
        </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
@@ -865,7 +865,7 @@ RSpec.describe IsoDoc do
            </sections>
         </metanorma>
     OUTPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     xml = moxml_tree(pres_output)
@@ -926,7 +926,7 @@ RSpec.describe IsoDoc do
          </sections>
        </iso-standard>
     INPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     xml = moxml_tree(pres_output)
@@ -984,7 +984,7 @@ RSpec.describe IsoDoc do
          </sections>
        </iso-standard>
     INPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     xml = moxml_tree(pres_output)
@@ -1230,7 +1230,7 @@ RSpec.describe IsoDoc do
          </indexsect>
       </iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output

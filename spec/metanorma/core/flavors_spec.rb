@@ -18,7 +18,7 @@ RSpec.describe Metanorma::Core::Flavors do
                                            html_engine: :isodoc)
     end
     let(:iso_converter) do
-      IsoDoc::Iso::PresentationXMLConvert.new({}).tap do |c|
+      Metanorma::Iso::Presentation::XMLConvert.new({}).tap do |c|
         c.i18n_init("en", "Latn", nil, nil)
       end
     end

@@ -10,7 +10,7 @@ RSpec.describe IsoDoc do
   it "generates Pdf output docs with null configuration from file" do
     FileUtils.rm_rf "spec/assets/iso.pdf"
     mock_pdf
-    IsoDoc::Iso::PdfConvert
+    Metanorma::Iso::PdfConvert
       .new(WORD_HTML_CSS.dup)
       .convert("spec/assets/iso.xml", nil, false)
     expect(File.exist?("spec/assets/iso.pdf")).to be true
@@ -123,7 +123,7 @@ RSpec.describe IsoDoc do
       </iso-standard>
     OUTPUT
 
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(WORD_HTML_CSS.dup
       .merge(presxml_options))
       .convert("test", input, true)

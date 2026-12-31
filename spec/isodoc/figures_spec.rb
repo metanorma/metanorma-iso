@@ -146,7 +146,7 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    pres_output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
@@ -349,7 +349,7 @@ RSpec.describe IsoDoc do
          </preface>
       </iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    pres_output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
       .gsub("&lt;", "&#x3c;")))
@@ -470,7 +470,7 @@ RSpec.describe IsoDoc do
          </sections>
       </iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))
@@ -772,7 +772,7 @@ RSpec.describe IsoDoc do
          </fmt-footnote-container>
       </iso-standard>
     OUTPUT
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert
        .new(presxml_options)
        .convert("test", input, true).gsub("&lt;", "&#x3c;")))
       .to be_xml_equivalent_to presxml

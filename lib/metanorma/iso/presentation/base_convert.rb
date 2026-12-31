@@ -1,9 +1,10 @@
-require "isodoc"
+require "metanorma/presentation"
 require_relative "sections"
 require "fileutils"
 
-module IsoDoc
+module Metanorma
   module Iso
+    module Presentation
     module BaseConvert
       def example_span_label(_node, div, name)
         name.nil? and return
@@ -119,4 +120,5 @@ module IsoDoc
       end
     end
   end
+end
 end

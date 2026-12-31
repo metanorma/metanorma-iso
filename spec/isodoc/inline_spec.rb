@@ -385,7 +385,7 @@ RSpec.describe IsoDoc do
           </preface>
        </iso-standard>
     OUTPUT
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true))
       .sub(%r{<localized-strings>.*</localized-strings>}m, ""))
@@ -393,7 +393,7 @@ RSpec.describe IsoDoc do
   end
 
   it "processes eref types" do
-    output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", <<~INPUT, true)
         <iso-standard xmlns="http://riboseinc.com/isoxml">
           <preface>
@@ -507,7 +507,7 @@ RSpec.describe IsoDoc do
   end
 
   it "processes eref content" do
-    output = IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", <<~INPUT, true)
         <iso-standard xmlns="http://riboseinc.com/isoxml">
           <preface>
@@ -829,7 +829,7 @@ RSpec.describe IsoDoc do
              </p>
              </itu-standard>
     OUTPUT
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)))
       .to be_xml_equivalent_to output
   end
@@ -954,7 +954,7 @@ RSpec.describe IsoDoc do
          </fmt-footnote-container>
        </iso-standard>
     INPUT
-    pres_output = IsoDoc::Iso::PresentationXMLConvert
+    pres_output = Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output))

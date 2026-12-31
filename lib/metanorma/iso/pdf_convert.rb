@@ -1,14 +1,18 @@
-require_relative "base_convert"
+require_relative "presentation/base_convert"
 require "isodoc"
 
-module IsoDoc
+module Metanorma
   module Iso
     # A {Converter} implementation that generates HTML output, and a document
     # schema encapsulation of the document for validation
     #
     class PdfConvert < IsoDoc::XslfoPdfConvert
+      def presentation_xml_converter
+        Presentation::XMLConvert.new(language: @lang, script: @script)
+      end
+
       def initialize(options)
-        @libdir = File.dirname(__FILE__)
+        @libdir = File.expand_path("../../isodoc/iso", __dir__)
         super
       end
 

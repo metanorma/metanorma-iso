@@ -383,7 +383,7 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
       </ogc-standard>
     OUTPUT
 
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)))
       .to be_xml_equivalent_to presxml
@@ -718,7 +718,7 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
          </preface>
       </ogc-standard>
     OUTPUT
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)
       .gsub(%r{^.*<body}m, "<body")
       .gsub(%r{</body>.*}m, "</body>")))
@@ -876,7 +876,7 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
          </preface>
       </ogc-standard>
     PRESXML
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)))
       .to be_xml_equivalent_to presxml
   end
@@ -1190,7 +1190,7 @@ RSpec.describe Metanorma::Requirements::Iso::Modspec do
          </preface>
       </ogc-standard>
     PRESXML
-    expect(strip_guid(IsoDoc::Iso::PresentationXMLConvert.new(presxml_options)
+    expect(strip_guid(Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)))
       .to be_xml_equivalent_to presxml
   end

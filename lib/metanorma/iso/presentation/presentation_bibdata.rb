@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
       def bibdata_i18n(bib)
         hash_translate(bib, @i18n.get["doctype_dict"], "./ext/doctype",
                        "//presentation-metadata/doctype-alias", @lang)
@@ -60,4 +61,5 @@ module IsoDoc
       end
     end
   end
+end
 end

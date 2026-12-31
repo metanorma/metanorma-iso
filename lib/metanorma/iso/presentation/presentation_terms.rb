@@ -1,12 +1,13 @@
 require_relative "init"
-require "isodoc"
+require "metanorma/presentation"
 require_relative "presentation_xref"
 require_relative "presentation_bibdata"
-require_relative "../../metanorma/iso/citation_style"
+require_relative "../citation_style"
 
-module IsoDoc
+module Metanorma
   module Iso
-    class PresentationXMLConvert < IsoDoc::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Presentation::XMLConvert
       def concept(docxml)
         concept_term(docxml)
         (docxml.xpath(ns("//concept")) - docxml.xpath(ns("//term//concept")))
@@ -110,4 +111,5 @@ module IsoDoc
       end
     end
   end
+end
 end

@@ -3,7 +3,7 @@
 require "pathname"
 require "set"
 
-module IsoDoc
+module Metanorma
   module Iso
     module Docx
       # Compares a generated DOCX's used styleIds against a StyleLibrary
