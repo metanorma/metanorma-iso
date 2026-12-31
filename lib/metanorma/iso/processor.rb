@@ -131,7 +131,7 @@ module Metanorma
                     else isodoc_node.to_xml
                     end
         template = resolve_docx_template(xml_input, options)
-        adapter = IsoDoc::Iso::Docx::Adapter.new(template: template)
+        adapter = Metanorma::Iso::Docx::Adapter.new(template: template)
         if options[:collection_doc]
           adapter.convert_collection(xml_input, options[:collection_doc], target)
         else
@@ -144,7 +144,7 @@ module Metanorma
       # which the adapter would also render as MHTML).
       def docx_outname(outname)
         ext = File.extname(outname)
-        return outname unless IsoDoc::Iso::Docx::Adapter::MHTML_EXTENSIONS
+        return outname unless Metanorma::Iso::Docx::Adapter::MHTML_EXTENSIONS
           .include?(ext.downcase)
 
         "#{outname.delete_suffix(ext)}.docx"
