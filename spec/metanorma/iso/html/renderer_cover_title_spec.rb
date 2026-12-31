@@ -31,4 +31,13 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
     expect(cover_html(%(<title language="en" type="main">Invented English title</title>)))
       .to include("Invented English title")
   end
+
+  it "renders the French title box only for a French title", :aggregate_failures do
+    english = %(<title language="en" type="main">Invented English title</title>)
+    french = %(<title language="fr" type="main">Titre inventé</title>)
+
+    expect(cover_html(english)).not_to include("cover-title-fr")
+    expect(cover_html(english + french))
+      .to include('<div class="cover-title-fr"><span>Titre inventé</span></div>')
+  end
 end
