@@ -572,11 +572,11 @@ RSpec.describe Metanorma::Iso, type: :validation do
     INPUT
     expect(errors).to include("List entry of broken up sentence must start with lowercase letter: Sentence.")
     expect(errors).not_to include("List entry of broken up sentence must start with lowercase letter: another broken up;.")
-    expect(errors).to include("List entry of broken up sentence must end with semicolon: this is")
-    expect(errors).to include("Final list entry of broken up sentence must end with full stop: sentence")
-    expect(errors).not_to include("Final list entry of broken up sentence must end with full stop: sentence.")
+    expect(errors).to include("List entry must end with semicolon: this is")
+    expect(errors).to include("Final list entry must end with full stop: sentence")
+    expect(errors).not_to include("Final list entry must end with full stop: sentence.")
     expect(errors).not_to include("List entry of broken up sentence must start with lowercase letter: Another broken up.")
-    expect(errors).not_to include("List entry of broken up sentence must end with semicolon: This is.")
+    expect(errors).not_to include("List entry must end with semicolon: This is.")
   end
 
   it "Warn of list punctuation after full stop" do
@@ -596,11 +596,11 @@ RSpec.describe Metanorma::Iso, type: :validation do
       * <<x,b>> sentence.
 
     INPUT
-    expect(errors1).to include("List entry of separate sentences must end with full stop: This is;")
-    expect(errors1).not_to include("List entry of separate sentences must end with full stop: Another broken up.")
-    expect(errors1).to include("List entry of separate sentences must start with uppercase letter: sentence.")
-    expect(errors1).not_to include("List entry of separate sentences must start with uppercase letter: A sentence.")
-    expect(errors1).to include("List entry of separate sentences must start with uppercase letter: b sentence.")
+    expect(errors1).to include("List entry must end with full stop: This is;")
+    expect(errors1).not_to include("List entry must end with full stop: Another broken up.")
+    expect(errors1).to include("List entry must start with uppercase letter: sentence.")
+    expect(errors1).not_to include("List entry must start with uppercase letter: A sentence.")
+    expect(errors1).to include("List entry must start with uppercase letter: b sentence.")
 
     FileUtils.rm_rf("test.err.html")
     errors2 = convert_and_capture_errors(<<~"INPUT")
@@ -619,7 +619,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       * <<x>> bytes.
 
     INPUT
-    expect(errors2).not_to include("List entry of separate sentences must start with uppercase letter")
+    expect(errors2).not_to include("List entry must start with uppercase letter")
   end
 
   it "Skips punctuation check for short entries in lists" do
@@ -635,7 +635,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       * sentence
 
     INPUT
-    expect(errors).not_to include("List entry after full stop must end with full stop: This is")
+    expect(errors).not_to include("List entry must end with full stop: This is")
   end
 
   it "Skips punctuation check for lists within tables" do
@@ -653,7 +653,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       |===
 
     INPUT
-    expect(errors).not_to include("List entry after full stop must end with full stop: This is")
+    expect(errors).not_to include("List entry must end with full stop: This is")
   end
 
   it "warns of explicit style set on ordered list" do
