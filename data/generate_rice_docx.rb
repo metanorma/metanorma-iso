@@ -9,7 +9,7 @@
 require "bundler/setup"
 $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 
-require "isodoc/iso/docx"
+require "metanorma/iso/docx"
 
 # Prefer presentation XML (with fmt-name, fmt-preferred, etc.)
 xml_path = File.join(__dir__, "..", "spec", "examples", "rice.presentation.xml")
@@ -18,7 +18,7 @@ unless File.exist?(xml_path)
 end
 output_path = File.join(__dir__, "iso-rice-sample-output.docx")
 
-adapter = IsoDoc::Iso::Docx::Adapter.new(template: :dis)
+adapter = Metanorma::Iso::Docx::Adapter.new(template: :dis)
 adapter.convert(xml_path, output_path)
 
 puts "Generated: #{output_path}"

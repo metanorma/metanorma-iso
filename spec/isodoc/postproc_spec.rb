@@ -6,7 +6,7 @@ WORD_HTML_CSS = {
   htmlstylesheet: "spec/assets/html.css",
 }.freeze
 
-RSpec.describe IsoDoc do
+RSpec.describe Metanorma::Presentation do
   it "generates Pdf output docs with null configuration from file" do
     FileUtils.rm_rf "spec/assets/iso.pdf"
     mock_pdf

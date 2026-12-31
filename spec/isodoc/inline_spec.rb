@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc do
+RSpec.describe Metanorma::Presentation do
 
   it "localises numbers in MathML" do
     input = <<~INPUT

@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc do
+RSpec.describe Metanorma::Presentation do
   it "cross-references notes in amendments" do
     output = Metanorma::Iso::Presentation::XMLConvert.new(presxml_options)
       .convert("test", <<~INPUT, true)

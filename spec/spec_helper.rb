@@ -16,7 +16,7 @@ require "relaton/iso"
 
 Canon::Config.instance.profile = :metanorma
 
-require "isodoc/spec_helpers/canon_html_input_guard"
+require "metanorma/spec_helpers/canon_html_input_guard"
 require_relative "support/moxml_trees"
 
 RSpec.configure do |config|
