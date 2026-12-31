@@ -58,6 +58,7 @@ module Metanorma
           preamble = {}.compare_by_identity
           leading.each { |node| preamble[node] = true }
           bibliographies = []
+          @seen_section_headers = {}
           body.each_with_index do |node, index|
             next if preamble[node]
 
@@ -130,7 +131,7 @@ module Metanorma
         end
 
         def add_iso_section(root, node)
-          type = clause_type(node)
+          type = duplicate_section_header?(node) ? nil : clause_type(node)
           style = attribute_value(node, "style")
           obligation = attribute_value(node, "obligation") ||
             current_section_obligation
@@ -1397,6 +1398,30 @@ module Metanorma
         # normalizes markup, case, whitespace and a trailing period.
         def section_title(node)
           node.title.to_s.gsub(/<[^<>]+>/, "").strip
+        end
+
+        # Legacy sectiontype() suppresses a repeated top-level section
+        # header: the raw header (lowercased title or explicit heading) is
+        # tracked, and a duplicate without an authored heading falls through
+        # to a plain clause. Directives Part 2 repeats "Terms and
+        # definitions" as clause 16 after clause 3; clause 16 is a clause,
+        # not a second terms section.
+        def duplicate_section_header?(node)
+          heading = heading_attribute(node)
+          raw = raw_section_header(node)
+          seen = (@seen_section_headers ||= {})
+          duplicate = heading.nil? && seen[raw]
+          seen[heading ? heading.downcase : raw] = true unless raw.empty?
+          duplicate
+        end
+
+        def raw_section_header(node)
+          heading_attribute(node) ||
+            section_title(node).to_s
+              .gsub(%r{<index>.*?</index>}m, "")
+              .gsub(%r{<fn[^<>]*>.*?</fn>}m, "")
+              .gsub(/<[^<>]+>/, "")
+              .strip.downcase.sub(/\.$/, "")
         end
 
         # The clause type of a section. An authored `heading` block

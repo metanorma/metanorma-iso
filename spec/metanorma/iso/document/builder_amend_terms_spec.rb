@@ -362,4 +362,36 @@ RSpec.describe Metanorma::Iso::Document::Builder do
         .to eq("Replace “ISO 8351-2” with “ISO 8351-2:1994”.")
     end
   end
+
+  describe "repeated section headers" do
+    it "keeps a repeated Terms and definitions section as a clause" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        first term
+
+        first definition
+
+        == Scope
+
+        Scope text.
+
+        == Terms and definitions
+
+        === Purpose or rationale
+
+        Purpose text.
+      ADOC
+
+      expect(Array(root.sections.terms).size).to eq(1)
+      second = root.sections.clause.find do |clause|
+        text_of(clause.title) == "Terms and definitions"
+      end
+      expect(second).not_to be_nil
+      expect(text_of(second.clause.first.title)).to eq("Purpose or rationale")
+      expect(text_of(second.clause.first.paragraphs.first))
+        .to eq("Purpose text.")
+    end
+  end
 end
