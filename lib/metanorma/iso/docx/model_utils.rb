@@ -165,11 +165,18 @@ module Metanorma
         # Read a single attribute from +node+ if the attribute is
         # declared on its class. Returns nil otherwise. Avoids
         # NoMethodError when callers walk heterogeneous model trees.
+        # Parsing a bibitem yields the plain Relaton::Bib::ItemData object
+        # the wrapper classes model (a ReferenceItemData), which carries
+        # its values as accessors rather than Lutaml attributes.
         def attribute_value(node, attr)
-          return nil unless node.is_a?(Lutaml::Model::Serializable)
-          return nil unless node.class.attributes.key?(attr)
+          if node.is_a?(Lutaml::Model::Serializable)
+            return nil unless node.class.attributes.key?(attr)
 
-          node.public_send(attr)
+            node.public_send(attr)
+          elsif node.is_a?(::Relaton::Bib::ItemData) &&
+              node.respond_to?(attr)
+            node.public_send(attr)
+          end
         end
 
         # Read a collection-valued attribute from +node+. Always returns

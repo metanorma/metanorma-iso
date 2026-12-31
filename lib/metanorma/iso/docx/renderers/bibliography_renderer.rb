@@ -46,9 +46,7 @@ module Metanorma
           # paragraph (metanorma-pdfa#120). The PDF path's XSL applies the
           # same exclusion (note[not(@type='Unpublished-Status')]).
           def render_notes(bibitem, doc)
-            return unless bibitem.class.attributes.key?(:note)
-
-            Array(bibitem.note).each do |note|
+            attribute_collection(bibitem, :note).each do |note|
               next if footnote_carrier_note?(note)
 
               para = build_unstyled_paragraph
