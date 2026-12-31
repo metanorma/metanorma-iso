@@ -239,6 +239,13 @@ module Metanorma
           nil
         end
 
+        # The ISO ol_cleanup drops the implicit arabic type a default `.`
+        # marker would set; presentation enrichment assigns the depth-based
+        # list type instead.
+        def ordered_list_type_from_marker(_node)
+          nil
+        end
+
         # A bibliography-style section is the normative references section
         # when its declared clause type says so (the section title
         # classifies as normative-references).
