@@ -1081,6 +1081,10 @@ module Metanorma
             elsif definition_block?(child)
               verbal ||= new_verbal_definition
               block(verbal, child, at)
+            elsif term_entry_block?(child)
+              # Attached directly to the term model by build_term; the
+              # concept model carries no representation for these blocks.
+              next
             else
               unsupported(child, at, "term entry block")
             end
@@ -1114,6 +1118,17 @@ module Metanorma
             node.is_a?(CORE::Image)
         end
 
+        # Direct blocks of a term entry that stay on the term rather than
+        # inside its definition: quotes, sourcecode and admonitions (the
+        # legacy term children cleanup keeps them outside the definition).
+        def term_entry_block?(node)
+          node.is_a?(CORE::QuoteBlock) ||
+            node.is_a?(CORE::SourceBlock) ||
+            node.is_a?(CORE::ListingBlock) ||
+            (node.is_a?(CORE::AnnotationBlock) &&
+              !node.is_a?(CORE::ReviewerBlock) && !term_note?(node))
+        end
+
         # The term entry's block as a Glossarist concept source: the cited
         # document and locality in the Citation, the modification text as the
         # semantic markup of its paragraph.
@@ -1145,8 +1160,20 @@ module Metanorma
           term = Terminology.iso_term(term_concept(node))
           term.anchor = term_anchor(node)
           apply_term_title_content(term, node)
+          append_term_entry_blocks(term, node)
           register_term_designation(primary_designation(node), term.anchor)
           term
+        end
+
+        # The term entry's direct blocks (quotes, sourcecode, admonitions)
+        # the concept model does not hold.
+        def append_term_entry_blocks(term, node)
+          Array(node.children).each_with_index do |child, index|
+            next unless term_entry_block?(child)
+
+            block(term, child,
+                  "document/term/#{term_anchor(node)}/#{index}")
+          end
         end
 
         # The preferred designation's <name> is rebuilt from the term

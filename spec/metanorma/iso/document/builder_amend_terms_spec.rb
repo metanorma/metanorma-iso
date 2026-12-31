@@ -166,6 +166,60 @@ RSpec.describe Metanorma::Iso::Document::Builder do
         .to eq("Public or local power grid (AC or DC) or external generator.")
     end
 
+    it "builds a quote block of a term entry as the term's direct quote child" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        mains power
+
+        primary external source of electrical power for an instrument
+
+        ____
+        Quoted wording that introduces a term.
+        ____
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      term = root.sections.terms.first.term.first
+      expect(term.quote.size).to eq(1)
+      expect(text_of(term.quote.first.paragraphs.first))
+        .to include("Quoted wording that introduces a term.")
+      expect(term.definition.first.verbal_definition.p.map { |p| text_of(p) })
+        .to include("primary external source of electrical power for an instrument")
+    end
+
+    it "keeps sourcecode and admonition blocks directly on the term" do
+      root = build_source(<<~ADOC)
+        == Terms and definitions
+
+        === 3.1
+        mains power
+
+        primary external source of electrical power for an instrument
+
+        ----
+        code sample
+        ----
+
+        WARNING: Direct warning text.
+
+        == Scope
+
+        Scope text.
+      ADOC
+
+      term = root.sections.terms.first.term.first
+      expect(term.sourcecode.size).to eq(1)
+      expect(term.admonition.size).to eq(1)
+      expect(term.to_xml)
+        .to include("<sourcecode", "code sample", "<admonition",
+                    "Direct warning text.")
+    end
+
     it "relocates a review annotation of a term entry to the annotation container" do
       root = build_source(<<~ADOC)
         == Terms and definitions
