@@ -140,7 +140,9 @@ module Metanorma
           if appendix_section?(node) && node.level == 1
             add_annex(root, node, obligation)
           elsif type&.type == "foreword"
-            add_foreword(root, Array(node.children))
+            with_foreword_anchor(authored_anchor(node)) do
+              add_foreword(root, Array(node.children))
+            end
           elsif type&.type == "introduction"
             add_introduction(root, node, obligation)
           elsif type&.type == "scope"
@@ -180,9 +182,18 @@ module Metanorma
           root.preface.introduction = introduction
         end
 
+        def with_foreword_anchor(anchor)
+          previous = @foreword_anchor
+          @foreword_anchor = anchor
+          yield
+        ensure
+          @foreword_anchor = previous
+        end
+
         def add_foreword(root, nodes)
           foreword = ISO::Sections::IsoForewordSection.new
           foreword.id = "_#{Metanorma::Utils.random_uuid}"
+          foreword.anchor = @foreword_anchor unless @foreword_anchor.to_s.empty?
           foreword.obligation = "informative"
           foreword.title = foreword_title(
             preamble_title(nodes) || document_label("foreword") || "Foreword",
@@ -1474,7 +1485,13 @@ module Metanorma
             declared = types.entry_for_type(authored)
             return declared if declared
           end
-          title_clause_type(section_title(node))
+          declared = title_clause_type(section_title(node))
+          return declared if declared
+
+          style = attribute_value(node, "style").to_s.strip.sub(/\A\./, "")
+          return nil if style.empty?
+
+          types.entry_for_type(style)
         end
 
         # The title-to-type lookup; a flavor may restrict the label packs
