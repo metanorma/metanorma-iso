@@ -5,14 +5,6 @@ require "fileutils"
 module IsoDoc
   module Iso
     module BaseConvert
-      def convert1(docxml, filename, dir)
-        if amd?(docxml)
-          @oldsuppressheadingnumbers = @suppressheadingnumbers
-          @suppressheadingnumbers = true
-        end
-        super
-      end
-
       def example_span_label(_node, div, name)
         name.nil? and return
         div.span class: "example_label" do |p|
@@ -61,19 +53,6 @@ module IsoDoc
         end
       end
 
-      def cleanup(docxml)
-        super
-        table_th_center(docxml)
-        docxml
-      end
-
-      def table_th_center(docxml)
-        docxml.xpath("//thead//th | //thead//td").each do |th|
-          th["align"] = "center"
-          th["valign"] = "middle"
-        end
-      end
-
       def admonition_p_parse(node, div)
         admonition_name_in_first_para(node, div)
       end
@@ -81,28 +60,6 @@ module IsoDoc
       # TODO: To Presentation XML
       def admonition_name_para_delim(para)
         para << " "
-      end
-
-      def top_element_render(elem, out)
-        if %w(clause terms definitions).include?(elem.name) &&
-            elem.parent.name == "sections" &&
-            elem["type"] != "scope"
-          clause_etc1(elem, out, 0)
-        else super
-        end
-      end
-
-      def clause_etc1(clause, out, num)
-        out.div(**attr_code(
-          id: clause["id"],
-          class: clause.name == "definitions" ? "Symbols" : nil,
-        )) do |div|
-          num = num + 1
-          clause_name(clause, clause&.at(ns("./fmt-title")), div, nil)
-          clause.elements.each do |e|
-            parse(e, div) unless %w{fmt-title fmt-source}.include? e.name
-          end
-        end
       end
 
       def table_title_parse(node, out)
@@ -148,15 +105,6 @@ module IsoDoc
             end
           end
         end
-      end
-
-      def table_cleanup(docxml)
-        super
-        docxml.xpath("//tfoot//div[@class = 'figdl']/p[@class = 'ListTitle']")
-          .each do |p|
-          p["align"] = "left"
-        end
-        docxml
       end
 
       def convert_i18n_init(docxml)
