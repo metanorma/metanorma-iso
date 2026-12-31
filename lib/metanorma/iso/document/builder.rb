@@ -59,7 +59,6 @@ module Metanorma
           leading.each { |node| preamble[node] = true }
           bibliographies = []
           @seen_section_headers = {}
-          @authored_anchors = authored_anchor_map(body)
           body.each_with_index do |node, index|
             next if preamble[node]
 
@@ -1050,33 +1049,6 @@ module Metanorma
           @term_anchors[node.object_id] ||=
             authored_anchor(node) ||
             unique_anchor("term", primary_designation(node))
-        end
-
-        # An authored section anchor (Ceradoc keeps it in node.id while
-        # generating ids for unanchored sections with IdGenerator); the
-        # term anchor reuses it like the legacy converter.
-        def authored_anchor(node)
-          @authored_anchors ||= {}
-          @authored_anchors[node]
-        end
-
-        def authored_anchor_map(body)
-          anchors = {}.compare_by_identity
-          collect_authored_anchors(body, nil, anchors)
-          anchors
-        end
-
-        def collect_authored_anchors(nodes, parent_id, anchors)
-          Array(nodes).each do |node|
-            next unless node.is_a?(CORE::SectionElement)
-
-            id = node.id.to_s
-            generated = ::Ceradoc::CoreModel::IdGenerator.generate_from_title(
-              node.title.to_s, parent_id: parent_id,
-            ).to_s
-            anchors[node] = id unless id.empty? || id == generated
-            collect_authored_anchors(node.children, id, anchors)
-          end
         end
 
         def primary_designation(node)

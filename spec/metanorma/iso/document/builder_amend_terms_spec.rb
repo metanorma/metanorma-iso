@@ -18,9 +18,10 @@ RSpec.describe Metanorma::Iso::Document::Builder do
     :mn-document-class: iso
   ADOC
 
-  def build_source(body)
+  def build_source(body, extra_header: "")
     document = Metanorma::Document::Builder::Source.parse(
-      "#{HEADER}\n\n#{body}", format: :asciidoc, resolve_includes: false,
+      "#{HEADER}#{extra_header}\n\n#{body}", format: :asciidoc,
+      resolve_includes: false,
     )
     node = Metanorma::Document::Builder::Attributes.from_document(document)
     converter = Metanorma::Document::Builder::FlavorConverter.for(:iso, node)
@@ -439,6 +440,47 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       expect(text_of(definitions.title)).to eq("Abbreviated terms")
       expect(text_of(definitions.paragraphs.first))
         .to eq("The use of abbreviated terms shall be consistent.")
+    end
+  end
+
+  describe "authored anchors and bibliography organizations" do
+    it "keeps authored anchors on figures and examples" do
+      root = build_source(<<~ADOC)
+        == Scope
+
+        Scope text.
+
+        [[figure_1]]
+        .Overview
+        image::fig1.jpg[]
+
+        [[ex_30-1]]
+        ====
+        Example text.
+        ====
+      ADOC
+
+      clause = root.sections.clause.first
+      expect(clause.figures.first.anchor).to eq("figure_1")
+      expect(clause.examples.first.anchor).to eq("ex_30-1")
+    end
+
+    it "keeps the normative references anchor and expands ISO publisher" do
+      root = build_source(<<~ADOC, extra_header: ":no-isobib:\n")
+        [[cls_2]]
+        [bibliography]
+        == Normative references
+
+        * [[[ISO_128-30,ISO 128-30]]], ISO 128-30, _Technical drawings_
+      ADOC
+
+      references = root.bibliography.references.first
+      expect(references.anchor).to eq("cls_2")
+      item = Array(references.references).first
+      organization = item.contributor.first.organization
+      expect(organization.name.first.content)
+        .to eq("International Organization for Standardization")
+      expect(organization.abbreviation.content).to eq("ISO")
     end
   end
 end
