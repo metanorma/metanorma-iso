@@ -48,10 +48,13 @@ module Metanorma
           end
 
           # A Glossarist concept source holding the modification as its
-          # paragraph model.
+          # paragraph model, and the document model's origin element when
+          # one was built directly (the semantic termsource origin).
           class Source < ::Glossarist::ConceptSource
             attribute :modification_p,
                       ::Metanorma::Document::Components::Paragraphs::ParagraphBlock
+            attribute :origin_element,
+                      ::Metanorma::Document::Components::ReferenceElements::SourceOrigin
           end
 
           # A Glossarist concept for a term entry. +designations+ is the
@@ -83,17 +86,18 @@ module Metanorma
           end
 
           def self.source(status:, type: "authoritative", citeas: nil,
-                          bibitemid: nil, locality: nil, modification: nil)
-            origin = if citeas || bibitemid || locality
-                       Glossarist::Citation.new(
-                         ref: Glossarist::Citation::Ref.new(source: citeas,
-                                                            id: bibitemid),
-                         locality: locality,
-                       )
-                     end
+                          bibitemid: nil, locality: nil, modification: nil,
+                          origin: nil)
+            citation = if citeas || bibitemid || locality
+                         Glossarist::Citation.new(
+                           ref: Glossarist::Citation::Ref.new(source: citeas,
+                                                              id: bibitemid),
+                           locality: locality,
+                         )
+                       end
             Source.new(
-              status: status, type: type, origin: origin,
-              modification_p: modification,
+              status: status, type: type, origin: citation,
+              origin_element: origin, modification_p: modification,
             )
           end
 
@@ -151,7 +155,8 @@ module Metanorma
             element = ISO::Terms::TermSource.new(
               status: source.status, type: source.type,
             )
-            if (origin = source_origin(source.origin))
+            origin = source.origin_element || source_origin(source.origin)
+            if origin
               attach(element, "origin", origin)
             end
             if (modification = source_modification(source))

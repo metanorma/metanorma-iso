@@ -21,6 +21,7 @@ module Metanorma
           "sourcecode" => :sourcecode_blocks,
           "quote" => :quote_blocks,
           "termsource" => :term_sources,
+          "source" => :sources,
           "pre" => :literal_blocks,
           "toc" => :toc_blocks,
           "key" => :key,

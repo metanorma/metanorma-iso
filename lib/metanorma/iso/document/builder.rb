@@ -233,6 +233,12 @@ module Metanorma
           title.empty? ? nil : title
         end
 
+        # The ISO ol_cleanup drops an ordered list's type unless the
+        # author declared the style.
+        def ordered_list_default_type
+          nil
+        end
+
         # A bibliography-style section is the normative references section
         # when its declared clause type says so (the section title
         # classifies as normative-references).
@@ -262,6 +268,7 @@ module Metanorma
               sort_references(references.references)
             references.references = renumber_references(sorted)
           end
+          cleanup_references_section(references)
           append(root.bibliography, "references", references)
         end
 
@@ -293,7 +300,9 @@ module Metanorma
         end
 
         def bibliography
-          @bibliography ||= ::Metanorma::Document::Builder::Bibliography.new(@converter, @node)
+          @bibliography ||= ::Metanorma::Document::Builder::Bibliography.new(
+            @converter, @node, attachments: @extension_attachments,
+          )
         end
 
         def prefetch_bibliography(nodes)
@@ -354,10 +363,18 @@ module Metanorma
         def smartformat_item(item)
           Array(item.title).each { |title| smartformat_field(title) }
           Array(item.abstract).each { |abstract| smartformat_field(abstract) }
+          if item.docnumber.is_a?(String)
+            formatted = smartformat_string(item.docnumber)
+            item.docnumber = formatted unless formatted == item.docnumber
+          end
           Array(item.relation).each do |relation|
             smartformat_item(relation.bibitem) if relation.bibitem
           end
           item
+        end
+
+        def smartformat_string(text)
+          smartquotes? ? Metanorma::Utils.smartformat(text) : dumbquote_typography(text)
         end
 
         def smartformat_field(field)
@@ -541,6 +558,7 @@ module Metanorma
         end
 
         def build_terms(node)
+          add_term_sources(node)
           terms = ISO::Sections::IsoTermsSection.new
           section_identity(terms, node, obligation: "normative")
           terms.title = title_element(node)
@@ -553,6 +571,21 @@ module Metanorma
             end
           end
           terms
+        end
+
+        # The legacy terms build attaches a termdocsource for the section's
+        # source attribute; cleanup moves each one to the document root.
+        def add_term_sources(node)
+          source = attribute_value(node, "source")
+          return if source.nil? || source.empty?
+
+          citation_class =
+            ::Metanorma::Document::Components::ReferenceElements::Citation
+          citations = Array(@root.term_sources)
+          source.split(",").each do |item|
+            citations << citation_class.new(bibitemid: item)
+          end
+          @root.term_sources = citations
         end
 
         # The boilerplate a terms entries section opens with: the internal
@@ -648,6 +681,7 @@ module Metanorma
                            type: type || clause_type(node)&.variant,
                            obligation: "normative")
           definitions.title = title_element(node)
+          register_definition_section(definitions)
           previous = @in_definitions
           @in_definitions = true
           add_section_content(definitions, node)
@@ -853,12 +887,28 @@ module Metanorma
           children.each_with_index do |child, index|
             next if comment?(child) || consumed[child]
 
-            if child.is_a?(CORE::Bibliography)
-              # A `[bibliography]` section after a subsection: the source
-              # front end nests the bibliography in the preceding section;
-              # the references belong to the document bibliography.
-              add_references(@root, child,
-                             normative: normative_references?(child))
+            if child.is_a?(CORE::BibliographyEntry)
+              if section.is_a?(
+                ::Metanorma::Standoc::Document::Sections::StandardReferencesSection
+              )
+                append(section, "bibitem", resolve_entry(child))
+              else
+                block(section, child, "document/#{section.id}/#{index}")
+              end
+            elsif child.is_a?(CORE::Bibliography)
+              if section.is_a?(
+                ::Metanorma::Standoc::Document::Sections::StandardReferencesSection
+              )
+                Array(child.entries).each do |entry|
+                  append(section, "bibitem", resolve_entry(entry))
+                end
+              else
+                # A `[bibliography]` section after a subsection: the source
+                # front end nests the bibliography in the preceding section;
+                # the references belong to the document bibliography.
+                add_references(@root, child,
+                               normative: normative_references?(child))
+              end
             elsif child.is_a?(CORE::SectionElement)
               if appendix_section?(child)
                 append(section, "appendix", build_clause(child))
@@ -1082,21 +1132,11 @@ module Metanorma
                            )
                          end
           Terminology.source(
-            status: modification_children.empty? ? "identical" : "modified",
-            citeas: bibitem_citeas(reference.target),
-            bibitemid: reference.target.to_s,
-            locality: term_source_locality(reference.content.to_s),
+            status: source_status(paragraph, modification_children),
+            type: source_type(paragraph),
+            origin: source_origin_model(reference),
             modification: modification,
           )
-        end
-
-        def term_source_locality(text)
-          match = /\A(\w+)\s+(\S+)\z/.match(text.to_s.strip) or return nil
-          type = match[1].downcase
-          return nil unless LOCALITY_TYPES.include?(type)
-
-          reference = match[2].gsub(/\A["'“”‘’]+|["'“”‘’]+\z/, "")
-          Terminology.locality(type: type, reference_from: reference)
         end
 
         # A term entry transformed from its Glossarist concept into the ISO
@@ -1205,7 +1245,7 @@ module Metanorma
           item = bibitems[bibitemid.to_s] or return nil
           identifier = Array(item.docidentifier).find(&:primary) ||
             Array(item.docidentifier).first
-          identifier&.content&.to_s&.gsub(" ", "\u00a0")
+          formatted_citeas_identifier(identifier)
         end
 
         # The legacy ISO unpub_footnotes cleanup: the first citation of a
@@ -1345,7 +1385,15 @@ module Metanorma
             declared = types.entry_for_type(authored)
             return declared if declared
           end
-          types.type_for(section_title(node), language: document_language)
+          title_clause_type(section_title(node))
+        end
+
+        # The title-to-type lookup; a flavor may restrict the label packs
+        # legacy recognition read (PLATEAU reads the English streamlines).
+        def title_clause_type(title)
+          ::Metanorma::Document::ClauseTypes.default.type_for(
+            title, language: document_language,
+          )
         end
 
         # The `[heading=...]` block attribute: nil when absent or blank;
@@ -1362,8 +1410,7 @@ module Metanorma
         # no declared type.
         def heading_type(heading)
           types = ::Metanorma::Document::ClauseTypes.default
-          types.entry_for_type(heading) ||
-            types.type_for(heading, language: document_language)
+          types.entry_for_type(heading) || title_clause_type(heading)
         end
 
         # ---- boilerplate ----------------------------------------------------
