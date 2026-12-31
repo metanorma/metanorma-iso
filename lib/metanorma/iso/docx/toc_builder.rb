@@ -202,10 +202,18 @@ module Metanorma
         end
 
         def bibliographic_item?(node)
-          node.is_a?(Metanorma::Document::Components::BibData::BibliographicItem)
+          return true if node.is_a?(Metanorma::Document::Components::BibData::BibliographicItem)
+          return true if defined?(Metanorma::Document::ReferenceItem) &&
+            node.is_a?(Metanorma::Document::ReferenceItem)
+          return true if defined?(Metanorma::Document::ReferenceItemData) &&
+            node.is_a?(Metanorma::Document::ReferenceItemData)
+
+          false
         end
 
         def section_heading(node)
+          return nil unless node.is_a?(Lutaml::Model::Serializable)
+
           fmt = node.fmt_title if node.class.attributes.key?(:fmt_title)
           title = node.title if node.class.attributes.key?(:title)
           fmt || title
