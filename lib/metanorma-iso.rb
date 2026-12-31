@@ -1,4 +1,3 @@
-require "asciidoctor" unless defined? Asciidoctor::Converter
 require_relative "metanorma/iso/publisher_identity"
 require_relative "metanorma/iso/converter"
 require_relative "metanorma/iso/validate"
@@ -9,7 +8,6 @@ require_relative "metanorma/iso/pdf_convert"
 require_relative "metanorma/iso/presentation/presentation_xml_convert"
 require "metanorma/iso/docx"
 require_relative "metanorma/iso/sts"
-require "asciidoctor/extensions"
 require "metanorma-core"
 
 if defined? Metanorma::Registry

@@ -1,4 +1,3 @@
-require "asciidoctor"
 require "metanorma-standoc"
 require "metanorma/iso/version"
 require "metanorma/iso/base"
