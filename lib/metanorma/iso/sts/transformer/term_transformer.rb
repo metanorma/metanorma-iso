@@ -75,15 +75,19 @@ module Metanorma
           end
 
           def build_definition(defn)
-            # Track mixed content across paragraphs so a leading formula
-            # stays ahead of the text that follows it.
+            # Walk the source collections in order and track mixed content
+            # across paragraphs, including leading formulas.
             ::Sts::TbxIsoTml::Definition.new do |d|
-              Array(defn.verbal_definition&.p).each do |para|
-                inline_transformer.apply_inline_content(para, d)
+              SourceOrder.entries(defn, %i[verbal_definition p ul ol]).each do |kind, block|
+                case kind
+                when :verbal_definition
+                  Array(block.p).each { |para| inline_transformer.apply_inline_content(para, d) }
+                when :p
+                  inline_transformer.apply_inline_content(block, d)
+                when :ul, :ol
+                  d.list list_transformer.transform(block)
+                end
               end
-              Array(defn.p).each { |para| inline_transformer.apply_inline_content(para, d) }
-              Array(defn.ul).each { |ul| d.list list_transformer.transform(ul) }
-              Array(defn.ol).each { |ol| d.list list_transformer.transform(ol) }
             end
           end
 

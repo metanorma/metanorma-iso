@@ -35,6 +35,13 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
             <p id="limit">Maximum value. <note id="n"><p id="np">At sea level.</p></note></p>
           </verbal-definition></definition>
         </term>
+        <term id="tm5">
+          <preferred><expression><name>sequence</name></expression></preferred>
+          <definition>
+            <p>Start:</p><ul><li><p>first</p></li></ul>
+            <p>Then:</p><ol type="arabic"><li><p>second</p></li></ol><p>End.</p>
+          </definition>
+        </term>
       </terms>
     XML
   end
@@ -98,6 +105,15 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
     definition = term_xml("tm4").at_xpath("//langSet/definition")
 
     expect(definition.text).to eq("Maximum value. At sea level.")
+  end
+
+  it "preserves direct paragraphs interleaved with lists in a definition", :aggregate_failures do
+    definition = term_xml("tm5").at_xpath("//langSet/definition")
+
+    expect(definition.children.map(&:name)).to eq(%w[text list text list text])
+    expect(definition.xpath("text()").map(&:text)).to eq(["Start:", "Then:", "End."])
+    expect(definition.xpath("list/@list-type").map(&:value)).to eq(%w[bullet arabic])
+    expect(definition.xpath("list/list-item/p").map(&:text)).to eq(%w[first second])
   end
 
   context "when bibdata declares no language" do

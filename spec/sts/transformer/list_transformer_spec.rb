@@ -17,6 +17,7 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::ListTransformer do
         <ol id="o-roman" type="roman"><li id="r1"><p id="pr1">One</p></li><li id="r2"><p id="pr2">Two</p></li></ol>
         <ol id="o-arabic" type="arabic"><li id="z1"><p id="pz1">One</p></li><li id="z2"><p id="pz2">Two</p></li></ol>
         <ul id="o-bullet"><li id="u1"><p id="pu1">Dot</p></li></ul>
+        <ul id="o-bullet-note"><li><p>Item.<note id="note"><p>Item note.</p></note></p></li></ul>
         <dl id="dl1"><dt id="t1">AC</dt><dd id="d1"><p id="pd1">Alternating</p></dd><dt id="t2">DC</dt><dd id="d2"><p id="pd2">Direct</p></dd></dl>
       </clause>
     XML
@@ -66,6 +67,14 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::ListTransformer do
       expect(doc.at_xpath("/list/@list-type").value).to eq("bullet")
       expect(doc.xpath("/list/list-item/label")).to be_empty
       expect(doc.at_xpath("/list/list-item/p").text).to eq("Dot")
+    end
+
+    it "emits a paragraph note once after the list item text", :aggregate_failures do
+      item = list_xml("o-bullet-note").at_xpath("/list/list-item")
+
+      expect(item.at_xpath("p").text).to eq("Item.")
+      expect(item.element_children.map(&:name)).to eq(%w[p non-normative-note])
+      expect(item.at_xpath("non-normative-note/p").text).to eq("Item note.")
     end
 
     it "keeps a nested list inside the owning list-item" do
