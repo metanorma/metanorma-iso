@@ -32,6 +32,22 @@ RSpec.describe Metanorma::Iso, type: :validation do
     expect(errors).to include("Introduction may contain requirement")
   end
 
+  it "accepts the patent notice in the introduction, and nothing more" do
+    notice = "ISO shall not be held responsible for identifying any or all\n" \
+             "such patent rights."
+    requirement = "The widget is required not to be larger than 15 cm."
+    errors = [notice, "#{notice} #{requirement}"].map do |text|
+      convert_and_capture_errors(<<~"INPUT")
+        #{VALIDATING_BLANK_HDR}
+        == Introduction
+
+        #{text}
+      INPUT
+    end
+    expect(errors[0]).not_to include("Introduction may contain requirement")
+    expect(errors[1]).to include("Introduction may contain requirement")
+  end
+
   xit "warns that foreword may contain recommendation" do
     errors = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}

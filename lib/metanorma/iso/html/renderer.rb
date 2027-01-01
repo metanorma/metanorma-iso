@@ -101,24 +101,17 @@ module Metanorma
                         })
         end
 
+        # Read part by part, so that a formula in a title is kept. Flavours
+        # with another title model use the shared reading.
         def extract_display_title(bibdata)
           titles = safe_attr(bibdata, :titles)
-          return nil unless titles
+          titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) or
+            return super
 
-          own_language = @document ? language : "en"
-          own_title = if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection)
-                        bibdata.title_for(own_language)
-                      end
-          result = own_title&.to_s
-          return result if result && !result.empty?
-
-          if titles.is_a?(Metanorma::Iso::Document::Metadata::TitleCollection) && !titles.items.empty?
-            raw = titles.items.find do |t|
-              t.language == own_language
-            end || titles.items.first
-            return raw.value.to_s if raw&.value
-          end
-          nil
+          title = bibdata.title_for(@document ? language : "en") ||
+            Array(titles.per_language).first
+          text = title&.join { |part| extract_plain_text(part) }.to_s
+          text.empty? ? nil : text
         end
 
         def extract_stage(bibdata)

@@ -152,7 +152,15 @@ module Metanorma
 
       def foreword_style(_node); end
       def scope_style(node); style_no_guidance(node, extract_text(node), "Scope", code: "ISO_123"); end
-      def introduction_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124"); end
+      # The patent notice that the ISO/IEC Directives prescribe, not a
+      # requirement of the document.
+      PATENT_NOTICE = /[^.]*\bshall\s+not\s+be\s+held\s+responsible\s+for\s+identifying\s+any\s+or\s+all\s+such\s+patent\s+rights\b/i
+
+      def introduction_style(node)
+        r = requirement_check(extract_text(node).gsub(PATENT_NOTICE, "")) or return
+        style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124")
+      end
+
       def definition_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Definition may contain requirement", r, display: false, code: "ISO_125"); end
       def example_style(node)
         text = extract_text(node)

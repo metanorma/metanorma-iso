@@ -32,10 +32,6 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
   end
 
   it "keeps math written in a title" do
-    template = Gem.loaded_specs.fetch("metanorma-document").full_gem_path +
-      "/lib/metanorma/html/templates/_standard_doc_title.html.liquid"
-    skip "needs metanorma-document with title_html" unless File.read(template).include?("title_html")
-
     math = '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>NOX</mi></math>'
     titled = xml.sub("Céréales</title>",
                      %(Gaz <stem type="MathML">#{math}</stem></title>))
@@ -43,5 +39,33 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
       .generate_full_document(Metanorma::Iso::Document::Root.from_xml(titled))
 
     expect(html[%r{<p class="doc-title">.*?</p>}m]).to include("<mi>NOX</mi>")
+  end
+
+  it "reads a formula once in the page title" do
+    math = '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
+           "<msub><mi>x</mi><mn>1</mn></msub></math>"
+    stem = %(<stem type="MathML">#{math}<asciimath>x_1</asciimath></stem>)
+    titled = xml.sub("Céréales</title>", "Nombre #{stem} et plus</title>")
+    html = described_class.new
+      .generate_full_document(Metanorma::Iso::Document::Root.from_xml(titled))
+
+    expect(html[%r{<title>(.*?)</title>}m, 1].strip)
+      .to eq "Nombre x_1 et plus"
+  end
+
+  it "falls back to a title in another language" do
+    english = xml.sub(%r{<title language="fr".*?</title>}, "")
+    html = described_class.new
+      .generate_full_document(Metanorma::Iso::Document::Root.from_xml(english))
+
+    expect(html[%r{<title>(.*?)</title>}m, 1].strip).to eq "Cereals"
+  end
+
+  it "reads the title of a flavour with the plain title model" do
+    bibdata = Metanorma::Document::Components::BibData::BibData.from_xml(
+      '<bibdata><title language="en">My title</title></bibdata>',
+    )
+
+    expect(described_class.new.extract_display_title(bibdata)).to eq "My title"
   end
 end
