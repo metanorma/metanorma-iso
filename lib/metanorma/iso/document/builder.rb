@@ -30,6 +30,16 @@ module Metanorma
         autoload :Bibdata, "#{__dir__}/builder/bibdata"
         autoload :Terminology, "#{__dir__}/builder/terminology"
 
+        def build(document)
+          @embedded_headers = []
+          if document.is_a?(CORE::DocumentElement)
+            @embedded_headers = resolve_embeds_in(document, embed_base_dir)
+          end
+          root = super
+          add_embedded_relations(root)
+          root
+        end
+
         def build_body(root, body)
           root.preface ||= ISO::Sections::IsoPreface.new
           root.preface.foreword ||= []
@@ -140,6 +150,150 @@ module Metanorma
           raise ArgumentError, "The ISO document model needs the flavor converter" unless @converter
 
           Bibdata.build(@node, converter: @converter)
+        end
+
+        # ---- document adoption (embed::) -------------------------------------
+
+        # Splice each adopted document (its includes resolved, its own embeds
+        # resolved first) after the top-level section carrying the directive,
+        # matching the legacy embed preprocessor: the embedded header is not
+        # spliced (it becomes the derivedFrom bibliographic relation).
+        def resolve_embeds_in(document, base_dir)
+          headers = []
+          result = []
+          Array(document.children).each do |child|
+            embeds = []
+            collect_embeds(child, embeds)
+            if embeds.empty?
+              result << child
+              next
+            end
+            strip_embeds(child)
+            result << child unless child.is_a?(CORE::Embed)
+            embeds.each do |embed|
+              adopted = adopt_embed(embed, base_dir)
+              next unless adopted
+
+              headers << adopted[:header]
+              result.concat(adopted[:children])
+            end
+          end
+          document.children = result
+          headers
+        end
+
+        def collect_embeds(node, out)
+          out << node if node.is_a?(CORE::Embed)
+          return unless node.respond_to?(:children) &&
+            node.class.attributes.key?(:children)
+
+          Array(node.children).each { |child| collect_embeds(child, out) }
+        end
+
+        def strip_embeds(node)
+          return unless node.respond_to?(:children) &&
+            node.class.attributes.key?(:children)
+
+          children = Array(node.children)
+          filtered = children.reject { |child| child.is_a?(CORE::Embed) }
+          node.children = filtered if filtered.size != children.size
+          filtered.each { |child| strip_embeds(child) }
+        end
+
+        def adopt_embed(embed, base_dir)
+          target = embed.target.to_s.strip
+          return nil if target.empty?
+
+          full = File.expand_path(target, base_dir)
+          return nil unless File.file?(full)
+
+          embedded_dir = File.dirname(full)
+          core = ::Metanorma::Document::Builder::Source.parse(
+            File.read(full), base_dir: embedded_dir,
+            resolve_includes: true, docfile: full,
+          )
+          return nil unless core.is_a?(CORE::DocumentElement)
+
+          attrs = embedded_header_attributes(core, full)
+          child_headers = resolve_embeds_in(core, embedded_dir)
+          header = { path: full, attrs: attrs, embeds: child_headers }
+          children = Array(core.children).reject do |child|
+            child.is_a?(CORE::HeaderElement) ||
+              child.is_a?(CORE::CommentBlock) ||
+              child.is_a?(CORE::CommentLine)
+          end
+          { header: header, children: children }
+        end
+
+        def embedded_header_attributes(core, full)
+          attrs = ::Metanorma::Document::Builder::Attributes.from_document(
+            core, filename: full, backend: embedded_header_backend(core),
+          )
+          header_title = Array(core.children).find do |child|
+            child.is_a?(CORE::HeaderElement)
+          end&.title
+          attrs.set_attr("title", header_title.to_s) if header_title
+          attrs
+        end
+
+        def embedded_header_backend(core)
+          value = Array(core.attributes&.entries).find do |entry|
+            entry.key.to_s == "mn-document-class"
+          end&.value.to_s
+          case value
+          when "bsi" then :bsi
+          when "en" then :en
+          when "evs" then :evs
+          else :iso
+          end
+        end
+
+        def embed_base_dir
+          dir = @node&.attr("docdir").to_s
+          return dir unless dir.empty?
+
+          docfile = @node&.attr("docfile").to_s
+          docfile.empty? ? "" : File.dirname(File.expand_path(docfile))
+        end
+
+        # Each embedded document header becomes a derivedFrom relation, with
+        # nested adoptions as nested derivedFrom relations, as the legacy
+        # bibdata_embed_hdr_cleanup records.
+        def add_embedded_relations(root)
+          return if @embedded_headers.nil? || @embedded_headers.empty?
+          return unless root.bibdata
+
+          relations = @embedded_headers.filter_map do |header|
+            embedded_header_relation(header)
+          end
+          return if relations.empty?
+
+          root.bibdata.relation = Array(root.bibdata.relation) + relations
+        end
+
+        def embedded_header_relation(header)
+          attrs = header[:attrs] or return nil
+
+          ::Relaton::Bib::Relation.new(
+            type: "derivedFrom",
+            description: embedded_header_relation_description(attrs),
+            bibitem: embedded_header_item(header, attrs),
+          )
+        end
+
+        def embedded_header_item(header, attrs)
+          item = Bibdata.build(attrs, converter: @converter)
+          nested = Array(header[:embeds]).filter_map do |child|
+            embedded_header_relation(child)
+          end
+          item.relation = Array(item.relation) + nested unless nested.empty?
+          item
+        end
+
+        def embedded_header_relation_description(attrs)
+          doctype = attrs.attr("doctype").to_s
+          /european|regional/.match?(doctype) ? "regional standard" :
+            "international standard"
         end
 
         def add_iso_section(root, node)
@@ -1019,9 +1173,8 @@ module Metanorma
 
             if term_entry?(child)
               entries << term_entry_info(child)
-            else
-              collect_term_entries(child, entries)
             end
+            collect_term_entries(child, entries)
           end
         end
 
@@ -1147,6 +1300,9 @@ module Metanorma
               # Attached directly to the term model by build_term; the
               # concept model carries no representation for these blocks.
               next
+            elsif nested_term_section?(child)
+              # Attached directly to the term model by build_term.
+              next
             else
               unsupported(child, at, "term entry block")
             end
@@ -1223,8 +1379,24 @@ module Metanorma
           term.anchor = term_anchor(node)
           apply_term_title_content(term, node)
           append_term_entry_blocks(term, node)
+          append_nested_terms(term, node)
           register_term_designation(primary_designation(node), term.anchor)
           term
+        end
+
+        # A term entry nested under another term entry (a term whose
+        # definition precedes its subterms): the subterm entry becomes a
+        # nested term model of its parent.
+        def append_nested_terms(term, node)
+          Array(node.children).each do |child|
+            next unless nested_term_section?(child)
+
+            append(term, "term", build_term(child))
+          end
+        end
+
+        def nested_term_section?(node)
+          node.is_a?(CORE::SectionElement) && term_entry?(node)
         end
 
         # The term entry's direct blocks (quotes, sourcecode, admonitions)
