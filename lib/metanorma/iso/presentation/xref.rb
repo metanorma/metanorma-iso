@@ -41,9 +41,8 @@ module Metanorma
       end
 
       def list_anchor_names(sections)
-        sections.each do |s|
-          notes = s.xpath(ns(".//ol")) - s.xpath(ns(".//clause//ol")) -
-            s.xpath(ns(".//appendix//ol")) - s.xpath(ns(".//ol//ol"))
+        each_section(sections) do |s|
+          notes = top_level_content_elements(s, "ol")
           c = Counter.new
           notes.noblank.each do |n|
             @anchors[n["id"]] = anchor_struct(increment_label(notes, n, c), n,
@@ -52,7 +51,6 @@ module Metanorma
             list_item_anchor_names(n, @anchors[n["id"]], 1, "",
                                    !single_ol_for_xrefs?(notes))
           end
-          list_anchor_names(s.xpath(ns(CHILD_SECTIONS)))
         end
       end
 
