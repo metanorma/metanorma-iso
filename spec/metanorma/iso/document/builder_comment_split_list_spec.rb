@@ -16,6 +16,12 @@ RSpec.describe "ISO model comment-split ordered lists" do
     )
   end
 
+  def clause(root)
+    root.sections.clause.find do |c|
+      c.title&.text.to_s.include?("Clause 1")
+    end
+  end
+
   def context(root)
     state = Metanorma::Iso::Validation::ConverterState.new(document: "spec")
     Metanorma::Iso::Validation::Context.new(
@@ -52,14 +58,11 @@ RSpec.describe "ISO model comment-split ordered lists" do
   end
 
   it "parses a comment-flanked list as one ordered list" do
-    clause = root.sections.clause.find do |c|
-      c.title.to_s.include?("Clause 1")
-    end
-
-    expect(Array(clause.ordered_lists).size).to eq(1)
+    expect(Array(clause(root).ordered_lists).size).to eq(1)
   end
 
   it "raises no list-count or list-precedence style warning" do
+    expect(Array(clause(root).ordered_lists).size).to eq(1)
     rules = [Metanorma::Iso::Validation::Rules::ListCountRule,
              Metanorma::Iso::Validation::Rules::ListPunctuationRule]
     issues = rules.flat_map { |klass| klass.new.check(context(root)) }
