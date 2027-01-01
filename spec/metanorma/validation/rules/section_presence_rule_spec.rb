@@ -130,6 +130,19 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TermsPresenceRule do
       expect(rule.check(context_with(xml))).to eq([])
     end
 
+    it "passes when the terms are in a clause with the symbols" do
+      xml = <<~XML
+        <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+          <sections>
+            <clause id="c1"><title>Terms, definitions and symbols</title>
+              <terms id="t1"/><definitions id="d1"/>
+            </clause>
+          </sections>
+        </metanorma>
+      XML
+      expect(rule.check(context_with(xml))).to eq([])
+    end
+
     it "passes when sections has two sibling terms sections" do
       expect(rule.check(context_with(sibling_terms_xml))).to eq([])
     end

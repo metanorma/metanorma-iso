@@ -171,7 +171,7 @@ module Metanorma
         # own stage repertoire and docidentifier template: do not abort
         # when pubid cannot parse a taste-supplied stage
         @docstage_valid and return
-        clean_abort("Document identifier: #{e}", xml)
+        clean_abort("Document identifier: #{e}", xml.doc)
       end
 
       def cen_id_out(xml, params)

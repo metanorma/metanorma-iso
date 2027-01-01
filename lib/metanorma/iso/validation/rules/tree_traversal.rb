@@ -585,13 +585,26 @@ module Metanorma
             end
           end
 
-          def visit_definitions_in(holder, parent_symbol)
-            return unless holder
-            return unless holder.class.method_defined?(:definitions)
+          # Whether a terms clause is in +node+, at any depth, as in "Terms,
+          # definitions, symbols and abbreviated terms".
+          def terms_inside?(node)
+            return true if node.class.method_defined?(:terms) &&
+              Array(node.terms).any?
 
-            Array(holder.definitions).each do |d|
-              yield(d, parent_symbol)
-              Array(d.definitions).each { |sub| yield(sub, parent_symbol) }
+            node.class.method_defined?(:clause) &&
+              Array(node.clause).any? { |c| terms_inside?(c) }
+          end
+
+          def visit_definitions_in(holder, parent_symbol, &block)
+            return unless holder
+
+            %i[definitions clause terms].each do |name|
+              next unless holder.class.method_defined?(name)
+
+              Array(holder.public_send(name)).each do |child|
+                yield(child, parent_symbol) if name == :definitions
+                visit_definitions_in(child, parent_symbol, &block)
+              end
             end
           end
 

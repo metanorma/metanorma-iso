@@ -906,6 +906,36 @@ RSpec.describe Metanorma::Iso, type: :validation do
     end
   end
 
+  it "accepts the terms in a clause with the symbols" do
+    errors = convert_and_capture_errors(<<~"INPUT")
+      #{VALIDATING_BLANK_HDR}
+
+      .Foreword
+      Text
+
+      == Scope
+      Text
+
+      [bibliography]
+      == Normative references
+
+      == Terms, definitions, symbols and abbreviated terms
+
+      === Terms and definitions
+
+      ==== Term 1
+
+      === Symbols
+
+      x:: length
+
+      == Clause
+      Text
+    INPUT
+    expect(errors).not_to include("Terms & definitions missing")
+    expect(errors).not_to include("must be followed by Terms and Definitions")
+  end
+
   it "Each first-level subclause must have a title" do
     errors = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
