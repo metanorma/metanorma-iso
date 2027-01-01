@@ -130,4 +130,81 @@ RSpec.describe Metanorma::Iso::Document::Builder do
     expect(subdivision.type).to eq("Technical committee")
     expect(subdivision.subtype).to eq("TC")
   end
+
+  describe "nested section structure" do
+    def build_root(source)
+      core = Metanorma::Document::Builder::Source.parse(source)
+      node = Metanorma::Document::Builder::Attributes.from_document(
+        core, backend: "iso",
+      )
+      converter = Metanorma::Document::Builder::FlavorConverter.for("iso", node)
+      Metanorma::Document::Builder.build(
+        core, root_class: Metanorma::Iso::Document::Root,
+              converter: converter, node: node,
+      )
+    end
+
+    it "nests definitions subclauses as definitions sections" do
+      root = build_root(<<~ADOC)
+        = Test document
+
+        :docnumber: 99999
+        :language: en
+        :mn-document-class: iso
+        :title-main-en: Test document
+
+        == Scope
+
+        Text.
+
+        == Symbols and Abbreviations
+
+        === Operators
+
+        Ops.
+
+        === Symbols
+
+        Symbols.
+
+        === Abbreviations
+
+        Abbrevs.
+      ADOC
+      definitions = root.sections.definitions
+      expect(definitions.definitions.map do |section|
+        [section.title.text.join, section.type]
+      end).to eq([
+        ["Operators", nil],
+        ["Symbols", "symbols"],
+        ["Abbreviations", "abbreviated_terms"],
+      ])
+    end
+
+    it "keeps an appendix-styled nested subsection as a clause" do
+      root = build_root(<<~ADOC)
+        = Test document
+
+        :docnumber: 99999
+        :language: en
+        :mn-document-class: iso
+        :title-main-en: Test document
+
+        == Clause
+
+        === Subsection
+
+        Text.
+
+        [appendix]
+        === Marked subsection
+
+        More text.
+      ADOC
+      clause = root.sections.clause.find { |c| c.title.text.join == "Clause" }
+      expect(clause.clause.map { |c| c.title.text.join })
+        .to eq(["Subsection", "Marked subsection"])
+      expect(root.annex).to be_empty
+    end
+  end
 end

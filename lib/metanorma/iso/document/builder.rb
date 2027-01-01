@@ -960,7 +960,7 @@ module Metanorma
                                normative: normative_references?(child))
               end
             elsif child.is_a?(CORE::SectionElement)
-              if appendix_section?(child)
+              if appendix_section?(child) && child.level == 1
                 append(section, "appendix", build_clause(child))
               elsif (type = clause_type(child))&.type == "definitions"
                 append(section, "definitions",
@@ -1484,6 +1484,9 @@ module Metanorma
         # resolved through the declarative clause-type declarations (any
         # language the i18n label packs carry); nil is a plain clause.
         def clause_type(node)
+          if @in_definitions && node.is_a?(CORE::SectionElement)
+            return definitions_entry(node)
+          end
           if (heading = heading_attribute(node))
             return heading_type(heading)
           end
@@ -1501,6 +1504,22 @@ module Metanorma
           return nil if style.empty?
 
           types.entry_for_type(style)
+        end
+
+        # A subsection of a definitions clause is itself a definitions
+        # clause (the legacy symbols_parse recurses into its subclauses).
+        def definitions_entry(node)
+          ::Metanorma::Document::ClauseTypes::Entry.new(
+            type: "definitions", element: "definitions",
+            attributes: {}, variant: definitions_variant(node), language: nil,
+          )
+        end
+
+        def definitions_variant(node)
+          case raw_section_header(node)
+          when "symbols" then "symbols"
+          when "abbreviated terms", "abbreviations" then "abbreviated_terms"
+          end
         end
 
         # The title-to-type lookup; a flavor may restrict the label packs
