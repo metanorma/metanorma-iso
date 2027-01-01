@@ -32,6 +32,7 @@ module Metanorma
                  "metanorma/iso/docx/renderers/table_attachment_buffer"
         autoload :ListItemContent, "metanorma/iso/docx/renderers/list_item_content"
         autoload :ListAttachments, "metanorma/iso/docx/renderers/list_attachments"
+        autoload :BulletlessList, "metanorma/iso/docx/renderers/bulletless_list"
         autoload :TableCellElement, "metanorma/iso/docx/renderers/table_cell_element"
         autoload :ImageRenderer,        "metanorma/iso/docx/renderers/image_renderer"
         autoload :SectionRenderer,      "metanorma/iso/docx/renderers/section_renderer"
