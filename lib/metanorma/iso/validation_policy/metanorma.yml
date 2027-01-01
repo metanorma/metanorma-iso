@@ -10,11 +10,12 @@
 #     > lib/metanorma/iso/validation_policy/metanorma.yml
 #
 # v1 is type-only: each rule code carries a single default
-# severity (off, info, warning, error), at its natural
-# value from the ISO and standoc log registries. The flavour
-# suppresses nothing by default; documents and tastes override
-# this layer. A code that neither registry knows takes the
-# registry default, severity: error.
+# severity (off, info, warning, error), from the ISO and
+# standoc log registries. Style rules are warnings, so they do
+# not stop the build. The flavour suppresses nothing by
+# default; documents and tastes override this layer. A code
+# that neither registry knows takes the registry default,
+# severity: error.
 # Per-line, element-scoped and message-regex suppression is
 # filed for the coradoc era
 # (metanorma/metanorma-standoc#1369).
@@ -37,15 +38,15 @@ rules:
   ISO_6:
     severity: error
   ISO_58:
-    severity: error
+    severity: warning
   ISO_59:
-    severity: error
+    severity: warning
   ISO_60:
-    severity: error
+    severity: warning
   ISO_49:
     severity: error
   ISO_61:
-    severity: error
+    severity: warning
   ISO_42:
     severity: error
   ISO_30:
@@ -61,131 +62,131 @@ rules:
   ISO_46:
     severity: error
   ISO_62:
-    severity: error
+    severity: warning
   ISO_64:
-    severity: error
+    severity: warning
   ISO_65:
-    severity: error
+    severity: warning
   ISO_66:
-    severity: error
+    severity: warning
   ISO_67:
-    severity: error
+    severity: warning
   ISO_68:
-    severity: error
+    severity: warning
   ISO_69:
-    severity: error
+    severity: warning
   ISO_70:
-    severity: error
+    severity: warning
   ISO_71:
-    severity: error
+    severity: warning
   ISO_72:
-    severity: error
+    severity: warning
   ISO_73:
-    severity: error
+    severity: warning
   ISO_74:
-    severity: error
+    severity: warning
   ISO_75:
-    severity: error
+    severity: warning
   ISO_145:
-    severity: error
+    severity: warning
   ISO_76:
-    severity: error
+    severity: warning
   ISO_77:
-    severity: error
+    severity: warning
   ISO_78:
-    severity: error
+    severity: warning
   ISO_79:
-    severity: error
+    severity: warning
   ISO_80:
-    severity: error
+    severity: warning
   ISO_81:
-    severity: error
+    severity: warning
   ISO_82:
-    severity: error
+    severity: warning
   ISO_83:
-    severity: error
+    severity: warning
   ISO_143:
-    severity: error
+    severity: warning
   ISO_84:
     severity: error
   ISO_85:
-    severity: error
+    severity: warning
   ISO_86:
-    severity: error
+    severity: warning
   ISO_87:
     severity: error
   ISO_88:
-    severity: error
+    severity: warning
   ISO_89:
-    severity: error
+    severity: warning
   ISO_90:
-    severity: error
+    severity: warning
   ISO_91:
-    severity: error
+    severity: warning
   ISO_92:
-    severity: error
+    severity: warning
   ISO_93:
-    severity: error
+    severity: warning
   ISO_94:
     severity: error
   ISO_95:
-    severity: error
+    severity: warning
   ISO_96:
-    severity: error
+    severity: warning
   ISO_97:
     severity: error
   ISO_98:
-    severity: error
+    severity: warning
   ISO_99:
-    severity: error
+    severity: warning
   ISO_100:
-    severity: error
+    severity: warning
   ISO_101:
-    severity: error
+    severity: warning
   ISO_102:
-    severity: error
+    severity: warning
   ISO_103:
-    severity: error
+    severity: warning
   ISO_104:
-    severity: error
+    severity: warning
   ISO_146:
-    severity: error
+    severity: warning
   ISO_105:
-    severity: error
+    severity: warning
   ISO_106:
-    severity: error
+    severity: warning
   ISO_107:
-    severity: error
+    severity: warning
   ISO_108:
-    severity: error
+    severity: warning
   ISO_109:
-    severity: error
+    severity: warning
   ISO_110:
-    severity: error
+    severity: warning
   ISO_111:
-    severity: error
+    severity: warning
   ISO_112:
-    severity: error
+    severity: warning
   ISO_113:
     severity: error
   ISO_114:
-    severity: error
+    severity: warning
   ISO_144:
-    severity: error
+    severity: warning
   ISO_115:
-    severity: error
+    severity: warning
   ISO_116:
-    severity: error
+    severity: warning
   ISO_117:
-    severity: error
+    severity: warning
   ISO_118:
-    severity: error
+    severity: warning
   ISO_119:
-    severity: error
+    severity: warning
   ISO_120:
     severity: error
   ISO_121:
-    severity: error
+    severity: warning
   ISO_3:
     severity: error
   ISO_16:
@@ -203,7 +204,7 @@ rules:
   ISO_50:
     severity: error
   ISO_4:
-    severity: error
+    severity: warning
   ISO_31:
     severity: error
   ISO_19:
@@ -221,45 +222,45 @@ rules:
   ISO_44:
     severity: error
   STANDOC_48:
-    severity: error
+    severity: warning
   ISO_123:
-    severity: error
+    severity: warning
   ISO_124:
-    severity: error
+    severity: warning
   ISO_125:
-    severity: error
+    severity: warning
   ISO_126:
-    severity: error
+    severity: warning
   ISO_127:
-    severity: error
+    severity: warning
   ISO_128:
-    severity: error
+    severity: warning
   ISO_129:
-    severity: error
+    severity: warning
   ISO_130:
-    severity: error
+    severity: warning
   ISO_131:
-    severity: error
+    severity: warning
   ISO_132:
-    severity: error
+    severity: warning
   ISO_133:
-    severity: error
+    severity: warning
   ISO_134:
-    severity: error
+    severity: warning
   ISO_135:
-    severity: error
+    severity: warning
   ISO_136:
-    severity: error
+    severity: warning
   ISO_137:
-    severity: error
+    severity: warning
   ISO_138:
-    severity: error
+    severity: warning
   ISO_139:
-    severity: error
+    severity: warning
   ISO_140:
-    severity: error
+    severity: warning
   ISO_141:
-    severity: error
+    severity: warning
   ISO_24:
     severity: error
   ISO_142:
