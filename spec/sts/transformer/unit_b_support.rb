@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../spec_helper"
+require "moxml"
+require "metanorma/iso/document"
+require "metanorma/iso/sts"
 
 # Builds a typed MN source tree from a hand-written XML string and hands
 # back the typed nodes, so a transformer can be driven in isolation.
@@ -48,8 +50,8 @@ module TransformerUnitSupport
     id ? found.find { |n| n.id == id } : found.first
   end
 
-  # Serialized model as a namespace-free Nokogiri document.
+  # Serialized model as a namespace-free XML document.
   def xml_of(model)
-    Nokogiri::XML(model.to_xml).remove_namespaces!
+    Moxml.parse(model.to_xml).remove_namespaces!
   end
 end

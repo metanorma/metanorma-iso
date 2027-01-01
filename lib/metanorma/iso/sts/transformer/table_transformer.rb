@@ -129,16 +129,15 @@ module Metanorma
                 when :bold then c.bold value
                 when :italic then c.italic value
                 when :paragraph
-                  paragraph = paragraph_transformer.transform(value)
+                  sibling_notes = value.class.attributes.key?(:note) ? Array(value.note) : []
+                  paragraph = paragraph_transformer.transform(value, sibling_notes:)
                   c.paragraph paragraph if paragraph
                   # MN nests trailing notes/examples inside the cell
                   # paragraph's last <p>; the cell carries them as
                   # all-notes.class members.
-                  if value.class.attributes.key?(:note)
-                    Array(value.note).each do |n|
-                      model = note_transformer.transform(n)
-                      c.non_normative_note model if model
-                    end
+                  sibling_notes.each do |n|
+                    model = note_transformer.transform(n)
+                    c.non_normative_note model if model
                   end
                   if value.class.attributes.key?(:example)
                     Array(value.example).each do |e|

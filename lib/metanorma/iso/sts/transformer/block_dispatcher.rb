@@ -62,7 +62,7 @@ module Metanorma
           # These are NOT yielded by each_mixed_content; we iterate them
           # explicitly to dispatch tables, lists, notes, etc.
           TYPED_ATTR_DISPATCH = {
-            paragraphs: :dispatch_via_paragraph,
+            paragraphs: :dispatch_section_paragraph,
             unordered_lists: :dispatch_via_list,
             ordered_lists: :dispatch_via_list,
             tables: :dispatch_via_table,
@@ -81,7 +81,7 @@ module Metanorma
             # IsoTermsSection names its block collections by element
             # (p, ul, example, admonition, dl) instead of the
             # ContentSection names above.
-            p: :dispatch_via_paragraph,
+            p: :dispatch_section_paragraph,
             ul: :dispatch_via_list,
             example: :dispatch_via_note,
             admonition: :dispatch_via_note,
@@ -155,6 +155,13 @@ module Metanorma
 
           def dispatch_via_section(obj);   section_transformer.transform(obj);   end
           def dispatch_via_paragraph(obj); paragraph_transformer.transform(obj); end
+
+          # Only dispatch_block follows the paragraph with its sibling notes.
+          def dispatch_section_paragraph(obj)
+            notes = paragraph_block?(obj) ? Array(obj.note) : []
+            paragraph_transformer.transform(obj, sibling_notes: notes)
+          end
+
           # List items carry tables, figures and formulas as typed slots;
           # the STS list model has no such slots, so they surface as
           # sibling blocks after their list (document order across items).

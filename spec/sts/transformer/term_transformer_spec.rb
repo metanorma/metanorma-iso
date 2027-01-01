@@ -22,6 +22,26 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
           <preferred><expression><name>dog</name></expression></preferred>
           <definition><verbal-definition><p id="dp2">other animal</p></verbal-definition></definition>
         </term>
+        <term id="tm3">
+          <preferred><expression><name>distance</name></expression></preferred>
+          <definition><verbal-definition>
+            <p id="symbol"><stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>d</mi></math></stem></p>
+            <p id="meaning">distance between <em>two</em> points</p>
+          </verbal-definition></definition>
+        </term>
+        <term id="tm4">
+          <preferred><expression><name>limit</name></expression></preferred>
+          <definition><verbal-definition>
+            <p id="limit">Maximum value. <note id="n"><p id="np">At sea level.</p></note></p>
+          </verbal-definition></definition>
+        </term>
+        <term id="tm5">
+          <preferred><expression><name>sequence</name></expression></preferred>
+          <definition>
+            <p>Start:</p><ul><li><p>first</p></li></ul>
+            <p>Then:</p><ol type="arabic"><li><p>second</p></li></ol><p>End.</p>
+          </definition>
+        </term>
       </terms>
     XML
   end
@@ -65,12 +85,35 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TermTransformer do
     expect(tigs).to eq("cat" => "preferredTerm", "kitty" => "admittedTerm", "moggy" => "deprecatedTerm")
   end
 
+  it "keeps a leading formula before the next paragraph's prose", :aggregate_failures do
+    definition = term_xml("tm3").at_xpath("//langSet/definition")
+
+    expect(definition.at_xpath("inline-formula/math/mi").text).to eq("d")
+    expect(definition.children.map(&:name)).to eq(%w[inline-formula text italic text])
+    expect(definition.children.map(&:text)).to eq(["d", "distance between ", "two", " points"])
+  end
+
   it "omits normativeAuthorization for a lone preferred designation" do
     doc = term_xml("tm2")
 
     expect(doc.xpath("//langSet/tig").size).to eq(1)
     expect(doc.at_xpath("//langSet/tig/term").text).to eq("dog")
     expect(doc.xpath("//langSet/tig/normativeAuthorization")).to be_empty
+  end
+
+  it "keeps an attached note in a verbal definition without sibling dispatch" do
+    definition = term_xml("tm4").at_xpath("//langSet/definition")
+
+    expect(definition.text).to eq("Maximum value. At sea level.")
+  end
+
+  it "preserves direct paragraphs interleaved with lists in a definition", :aggregate_failures do
+    definition = term_xml("tm5").at_xpath("//langSet/definition")
+
+    expect(definition.children.map(&:name)).to eq(%w[text list text list text])
+    expect(definition.xpath("text()").map(&:text)).to eq(["Start:", "Then:", "End."])
+    expect(definition.xpath("list/@list-type").map(&:value)).to eq(%w[bullet arabic])
+    expect(definition.xpath("list/list-item/p").map(&:text)).to eq(%w[first second])
   end
 
   context "when bibdata declares no language" do
