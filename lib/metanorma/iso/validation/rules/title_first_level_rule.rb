@@ -43,7 +43,11 @@ module Metanorma
             return enum_for(__method__, root) unless block_given?
 
             sections = root.sections
-            yield(sections) if sections
+            if sections
+              yield(sections)
+              yield_collection(sections, :clause) { |clause| yield(clause) }
+              yield_collection(sections, :terms) { |terms| yield(terms) }
+            end
             Array(root.annex).each { |annex| yield(annex) }
           end
 

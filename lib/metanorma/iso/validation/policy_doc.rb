@@ -92,6 +92,12 @@ module Metanorma
         # numbers and lists.
         STYLE_CATEGORY = "style"
 
+        # Structure and reference rules that do not stop the build: the
+        # footnote of an unpublished reference, a title for each subclause,
+        # one symbols section, and the normative references, which documents
+        # of the flavours that use these rules can lack.
+        WARNING_CODES = %w[ISO_8 ISO_19 ISO_25 ISO_30].freeze
+
         # Citation source vocabulary to its page label.
         SOURCE_LABELS = {
           house_style: "ISO House Style",
@@ -151,7 +157,7 @@ module Metanorma
             code = entry[:code]
             next if rules.key?(code)
 
-            level = severity_name(severity_for(code), entry[:mn_category])
+            level = severity_name(severity_for(code), entry)
             rules[code] = { "severity" => level }
           end
         end
@@ -161,10 +167,19 @@ module Metanorma
         # breaks a style rule is still valid, so a style rule is a warning
         # unless its log severity is 0 (abort). A code neither registry
         # knows falls back to {BASELINE_DEFAULT_SEVERITY}.
-        def severity_name(severity, mn_category)
-          return "warning" if severity == 2 && mn_category == STYLE_CATEGORY
+        def severity_name(severity, entry)
+          return "warning" if severity == 2 && warning_rule?(entry)
 
           SEVERITY_NAMES[severity] || BASELINE_DEFAULT_SEVERITY
+        end
+
+        # A rule on how to cite is style when only the House Style asks
+        # for it, such as "this document" for the current document.
+        def warning_rule?(entry)
+          WARNING_CODES.include?(entry[:code]) ||
+            entry[:mn_category] == STYLE_CATEGORY ||
+            (entry[:mn_category] == "references" &&
+              entry[:sources] == ["house_style"])
         end
 
         # Baseline document as a plain data tree (Psych-dumped into
@@ -362,7 +377,7 @@ module Metanorma
         def page_severity(row)
           return "unknown" unless row[:severity]
 
-          severity_name(row[:severity], row[:mn_category])
+          severity_name(row[:severity], row)
         end
 
         def citations(row)

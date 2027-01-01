@@ -24,7 +24,8 @@ module Metanorma
 
           def check(context)
             return [] unless context.root.sections
-            return [] unless Array(context.root.sections.terms).empty?
+            return [] if [context.root.sections, *context.root.annex]
+              .any? { |holder| terms_inside?(holder) }
 
             [build_issue(location: "IsoSections", params: [])]
           end

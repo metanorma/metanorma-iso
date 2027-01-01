@@ -91,4 +91,34 @@ RSpec.describe Metanorma::Iso::Validation::Rules::TermXrefsRule do
     XML
     expect(rule.check(context_with(xml))).to eq([])
   end
+
+  def codes_for(sections)
+    xml = <<~XML
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" flavor="iso">
+        <sections>#{sections}</sections>
+      </metanorma>
+    XML
+    rule.check(context_with(xml)).map { |i| [i.code, i.params] }
+  end
+
+  def term_with(target)
+    <<~XML
+      <term id="t1" anchor="widget"><preferred><expression><name>widget</name></expression></preferred>
+        <definition><verbal-definition><p id="p1"><em><xref target="#{target}"/></em></p></verbal-definition></definition>
+      </term>
+    XML
+  end
+
+  let(:body) { '<clause id="c1" anchor="body"><p id="p2"><xref target="widget"/></p></clause>' }
+
+  it "flags a clause that refers to a term, and not the term itself" do
+    terms = %(<terms id="t">#{term_with('widget')}</terms>)
+    expect(codes_for(terms + body)).to eq([["ISO_50", ["widget"]]])
+  end
+
+  it "flags a term that refers to a clause outside the terms clause" do
+    terms = %(<clause id="t0"><terms id="t">#{term_with('body')}</terms></clause>)
+    expect(codes_for(terms + '<clause id="c1" anchor="body"/>'))
+      .to eq([["ISO_51", ["body"]]])
+  end
 end

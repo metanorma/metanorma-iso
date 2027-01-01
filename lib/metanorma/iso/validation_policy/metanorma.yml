@@ -50,7 +50,7 @@ rules:
   ISO_42:
     severity: error
   ISO_30:
-    severity: error
+    severity: warning
   ISO_43:
     severity: error
   ISO_29:
@@ -108,7 +108,7 @@ rules:
   ISO_143:
     severity: warning
   ISO_84:
-    severity: error
+    severity: warning
   ISO_85:
     severity: warning
   ISO_86:
@@ -128,13 +128,13 @@ rules:
   ISO_93:
     severity: warning
   ISO_94:
-    severity: error
+    severity: warning
   ISO_95:
     severity: warning
   ISO_96:
     severity: warning
   ISO_97:
-    severity: error
+    severity: warning
   ISO_98:
     severity: warning
   ISO_99:
@@ -168,7 +168,7 @@ rules:
   ISO_112:
     severity: warning
   ISO_113:
-    severity: error
+    severity: warning
   ISO_114:
     severity: warning
   ISO_144:
@@ -184,7 +184,7 @@ rules:
   ISO_119:
     severity: warning
   ISO_120:
-    severity: error
+    severity: warning
   ISO_121:
     severity: warning
   ISO_3:
@@ -196,19 +196,19 @@ rules:
   ISO_26:
     severity: error
   ISO_25:
-    severity: error
+    severity: warning
   ISO_2:
     severity: error
   ISO_55:
     severity: warning
   ISO_50:
-    severity: error
+    severity: warning
   ISO_4:
     severity: warning
   ISO_31:
     severity: error
   ISO_19:
-    severity: error
+    severity: warning
   ISO_17:
     severity: error
   ISO_10:
@@ -222,6 +222,8 @@ rules:
   ISO_44:
     severity: error
   STANDOC_48:
+    severity: warning
+  ISO_8:
     severity: warning
   ISO_123:
     severity: warning
