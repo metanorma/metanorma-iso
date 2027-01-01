@@ -1366,8 +1366,11 @@ module Metanorma
             section.anchor = anchor
           end
           declared = type || attribute_value(node, "type")
-          section.type = declared if declared
-          if (level = attribute_value(node, "level"))
+          if declared && section.class.attributes.key?(:type)
+            section.type = declared
+          end
+          if (level = attribute_value(node, "level")) &&
+              section.class.attributes.key?(:level)
             section.level = level
           end
           section.obligation = obligation.to_s.delete('"') if obligation

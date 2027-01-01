@@ -62,6 +62,23 @@ RSpec.describe "Metanorma::Iso::Document::Builder express clause attributes" do
     expect(nested.to_xml).to include('level="3"')
   end
 
+  it "carries the type of an appendix annex into the model" do
+    root = build_source(<<~ADOC)
+      [[annex_expg]]
+      [type=express]
+      [appendix,obligation=informative]
+      == EXPRESS-G diagrams
+
+      Diagram text.
+    ADOC
+
+    annex = root.annex.first
+    expect(annex.anchor).to eq("annex_expg")
+    expect(annex.type).to eq("express")
+    expect(annex.obligation).to eq("informative")
+    expect(annex.to_xml).to include('type="express"')
+  end
+
   it "ignores comment lines in a terms section" do
     root = build_source(<<~ADOC)
       [[defns]]
