@@ -1367,6 +1367,9 @@ module Metanorma
           end
           declared = type || attribute_value(node, "type")
           section.type = declared if declared
+          if (level = attribute_value(node, "level"))
+            section.level = level
+          end
           section.obligation = obligation.to_s.delete('"') if obligation
           unless amendment_document?
             section.inline_header = inline_header && section_inline_header?(node) if inline_header
