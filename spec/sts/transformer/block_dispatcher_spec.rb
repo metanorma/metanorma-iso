@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "../spec_helper"
+require_relative "unit_b_support"
 
 RSpec.describe Metanorma::Iso::Sts::Transformer::BlockDispatcher do
+  include TransformerUnitSupport
+
   let(:t) { Metanorma::Iso::Sts::Transformer }
 
   let(:source) do
@@ -45,21 +47,29 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::BlockDispatcher do
       sec = dispatcher.dispatch(clause)
 
       expect(sec).to be_a(Sts::NisoSts::Section)
-      expect(Nokogiri::XML(sec.to_xml).root.name).to eq("sec")
+      expect(xml_of(sec).root.name).to eq("sec")
     end
 
     it "routes a paragraph to <p>" do
       p_el = dispatcher.dispatch(clause.paragraphs.first)
 
       expect(p_el).to be_a(Sts::NisoSts::Paragraph)
-      expect(Nokogiri::XML(p_el.to_xml).root.name).to eq("p")
+      expect(xml_of(p_el).root.name).to eq("p")
+    end
+
+    it "keeps note text when dispatching just the paragraph" do
+      paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock.from_xml(
+        "<p>Lead. <note><p>After lead.</p></note></p>",
+      )
+
+      expect(xml_of(dispatcher.dispatch(paragraph)).root.text).to eq("Lead. After lead.")
     end
 
     it "routes an unordered list to <list>" do
       list = Array(dispatcher.dispatch(clause.unordered_lists.first)).first
 
       expect(list).to be_a(Sts::NisoSts::List)
-      expect(Nokogiri::XML(list.to_xml).root["list-type"]).to eq("bullet")
+      expect(xml_of(list).root["list-type"]).to eq("bullet")
     end
 
     it "routes a definition list to <def-list>" do

@@ -57,6 +57,44 @@ Layout/ArgumentAlignment:
     - 'spec/requirements/requirements_spec.rb'
     - 'spec/sts/iso_meta_transformer_spec.rb'
     - 'spec/sts/transformer_loading_spec.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/colophon_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/context_spec.rb'
+    - 'spec/metanorma/iso/docx/cover_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/docx_validation_helper.rb'
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/indexsect_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
+    - 'spec/metanorma/iso/docx/list_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/middle_title_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/admonition_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/amend_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/annex_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/example_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/figure_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/image_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/note_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/quote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/term_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/terms_section_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/unordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+    - 'spec/metanorma/iso/docx/template_provenance_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_style_spec.rb'
 
 # Offense count: 3
 # This cop supports safe autocorrection (--autocorrect).
@@ -96,6 +134,7 @@ Layout/BlockEndNewline:
     - 'lib/metanorma/iso/sts/transformer/reference_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/table_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/term_transformer.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
 
 # Offense count: 11
 # This cop supports safe autocorrection (--autocorrect).
@@ -118,6 +157,19 @@ Layout/EmptyLineAfterGuardClause:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/back_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/context.rb'
+    - 'lib/metanorma/iso/docx/bibdata_text.rb'
+    - 'lib/metanorma/iso/docx/context.rb'
+    - 'lib/metanorma/iso/docx/cover_renderer.rb'
+    - 'lib/metanorma/iso/docx/definition_list_renderer.rb'
+    - 'lib/metanorma/iso/docx/document_properties.rb'
+    - 'lib/metanorma/iso/docx/style_library.rb'
+    - 'lib/metanorma/iso/docx/style_mapping.rb'
+    - 'lib/metanorma/iso/docx/style_mapping_validator.rb'
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+    - 'lib/metanorma/iso/docx/template_provenance.rb'
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -132,12 +184,17 @@ Layout/EmptyLines:
   Exclude:
     - 'spec/requirements/requirements_spec.rb'
     - 'spec/spec_helper.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
 Layout/EmptyLinesAfterModuleInclusion:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/iso_meta_transformer.rb'
+
+Layout/EmptyLinesAroundAttributeAccessor:
+  Exclude:
+    - 'lib/metanorma/iso/docx/context.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -177,6 +234,16 @@ Layout/EmptyLinesAroundModuleBody:
 Layout/ExtraSpacing:
   Exclude:
     - 'spec/isodoc/metadata_spec.rb'
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+
+Layout/FirstArgumentIndentation:
+  Exclude:
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
+
+Layout/FirstArrayElementIndentation:
+  Exclude:
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
 
 # Offense count: 88
 # This cop supports safe autocorrection (--autocorrect).
@@ -246,6 +313,7 @@ Layout/LineEndStringConcatenationIndentation:
     - 'lib/isodoc/iso/metadata.rb'
     - 'lib/isodoc/iso/presentation_origin.rb'
     - 'lib/metanorma/iso/validate_xref.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
 
 # Offense count: 299
 # This cop supports safe autocorrection (--autocorrect).
@@ -253,6 +321,10 @@ Layout/LineEndStringConcatenationIndentation:
 # URISchemes: http, https
 Layout/LineLength:
   Enabled: false
+
+Layout/MultilineBlockLayout:
+  Exclude:
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).
@@ -270,6 +342,11 @@ Layout/MultilineMethodCallIndentation:
   Exclude:
     - 'spec/isodoc/postproc_spec.rb'
     - 'spec/requirements/requirements_spec.rb'
+    - 'lib/metanorma/iso/docx/adapter.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/support/docx_unpacker.rb'
+    - 'spec/metanorma/iso/docx/support/style_id_asserter.rb'
 
 # Offense count: 4
 # This cop supports safe autocorrection (--autocorrect).
@@ -279,12 +356,20 @@ Layout/MultilineOperationIndentation:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/content_text.rb'
     - 'lib/metanorma/iso/sts/transformer/id_generator.rb'
+    - 'lib/metanorma/iso/docx/core_properties_builder.rb'
+    - 'lib/metanorma/iso/docx/style_mapping.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).
 Layout/SpaceAfterComma:
   Exclude:
     - 'spec/isodoc/metadata_spec.rb'
+
+Layout/SpaceAroundOperators:
+  Exclude:
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).
@@ -303,6 +388,7 @@ Layout/TrailingEmptyLines:
   Exclude:
     - 'Gemfile'
     - 'lib/isodoc/iso/pdf_convert.rb'
+    - 'lib/metanorma/iso/docx/renderers/table_attachment_buffer.rb'
 
 # Offense count: 57
 # This cop supports safe autocorrection (--autocorrect).
@@ -320,11 +406,25 @@ Lint/AmbiguousOperatorPrecedence:
     - 'lib/metanorma/iso/validate_xref.rb'
     - 'lib/metanorma/requirements/modspec.rb'
 
+Lint/AmbiguousRange:
+  Exclude:
+    - 'spec/metanorma/iso/docx/renderers/note_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+
 # Offense count: 1
 # Configuration parameters: AllowComments, AllowEmptyLambdas.
 Lint/EmptyBlock:
   Exclude:
     - 'lib/isodoc/iso/word_convert.rb'
+    - 'spec/metanorma/iso/docx/colophon_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/model_utils_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -338,6 +438,15 @@ Lint/EmptyConditionalBody:
 Lint/MissingSuper:
   Exclude:
     - 'lib/isodoc/iso/isosts_convert.rb'
+
+Lint/PercentStringArray:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+
+Lint/RedundantRequireStatement:
+  Exclude:
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/support/style_id_asserter.rb'
 
 # Offense count: 55
 # This cop supports safe autocorrection (--autocorrect).
@@ -355,6 +464,7 @@ Lint/SymbolConversion:
 Lint/UnusedBlockArgument:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/document_transformer.rb'
+    - 'spec/metanorma/iso/docx/renderers/annex_renderer_spec.rb'
 
 # Offense count: 6
 # This cop supports safe autocorrection (--autocorrect).
@@ -367,6 +477,7 @@ Lint/UnusedMethodArgument:
     - 'lib/isodoc/iso/xref_figure.rb'
     - 'lib/metanorma/iso/front_id.rb'
     - 'lib/metanorma/requirements/modspec.rb'
+    - 'lib/metanorma/iso/docx/context.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -380,11 +491,16 @@ Lint/UselessAccessModifier:
 Lint/UselessAssignment:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/inline_transformer.rb'
+    - 'lib/metanorma/iso/docx/mhtml_parity.rb'
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
 
 # Offense count: 1
 Lint/UselessConstantScoping:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/block_dispatcher.rb'
+    - 'lib/metanorma/iso/docx/adapter.rb'
+    - 'lib/metanorma/iso/docx/mhtml_parity.rb'
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
 
 # Offense count: 86
 # Configuration parameters: AllowedMethods, AllowedPatterns, CountRepeatedAttributes, Max.
@@ -411,6 +527,8 @@ Metrics/CyclomaticComplexity:
 # Configuration parameters: CountComments, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
   Max: 42
+  Exclude:
+    - 'lib/metanorma/iso/docx/inline_renderers/registry.rb'
 
 # Offense count: 1
 # Configuration parameters: CountKeywordArgs, MaxOptionalParameters.
@@ -438,6 +556,7 @@ Naming/MethodName:
   Exclude:
     - 'lib/isodoc/iso/word_cleanup.rb'
     - 'lib/isodoc/iso/word_dis_convert.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 9
 # Configuration parameters: MinNameLength, AllowNamesEndingInNumbers, AllowedNames, ForbiddenNames.
@@ -448,6 +567,11 @@ Naming/MethodParameterName:
     - 'lib/metanorma/iso/sts/transformer/list_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/term_transformer.rb'
     - 'lib/metanorma/iso/validate_style.rb'
+    - 'lib/metanorma/iso/docx/definition_list_renderer.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+    - 'spec/metanorma/iso/docx/split_paragraph_parity_spec.rb'
+    - 'spec/metanorma/iso/docx/unnumbered_clause_bookmark_spec.rb'
+    - 'spec/metanorma/iso/docx/untitled_clause_number_spec.rb'
 
 # Offense count: 3
 # Configuration parameters: Mode, AllowedMethods, AllowedPatterns, AllowBangMethods, WaywardPredicates.
@@ -458,6 +582,15 @@ Naming/PredicateMethod:
     - 'lib/metanorma/iso/section.rb'
     - 'lib/metanorma/iso/sts/transformer/block_dispatcher.rb'
     - 'lib/metanorma/iso/validate_list.rb'
+    - 'lib/metanorma/iso/docx/inline_renderers/stem_renderer.rb'
+
+Naming/PredicatePrefix:
+  Exclude:
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+
+Naming/VariableName:
+  Exclude:
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 5
 # Configuration parameters: EnforcedStyle, CheckMethodNames, CheckSymbols, AllowedIdentifiers, AllowedPatterns.
@@ -467,6 +600,9 @@ Naming/VariableNumber:
   Exclude:
     - 'lib/metanorma/iso/front_id.rb'
     - 'spec/metanorma/validate_spec.rb'
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
+    - 'spec/metanorma/iso/docx/style_resolver_spec.rb'
 
 # Offense count: 2
 # Configuration parameters: MinSize.
@@ -474,12 +610,28 @@ Performance/CollectionLiteralInLoop:
   Exclude:
     - 'lib/isodoc/iso/word_cleanup.rb'
     - 'lib/isodoc/iso/xref.rb'
+    - 'spec/metanorma/iso/docx/amendment_doctype_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_blocks_loss_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/ordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+
+Performance/DeletePrefix:
+  Exclude:
+    - 'lib/metanorma/iso/docx/inline_renderers/link_renderer.rb'
 
 # Offense count: 1
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Performance/MapCompact:
   Exclude:
     - 'lib/isodoc/iso/presentation_origin.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/image_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/term_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/support/style_id_asserter.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -492,6 +644,333 @@ Performance/StringIdentifierArgument:
 Performance/StringInclude:
   Exclude:
     - 'lib/metanorma/requirements/modspec.rb'
+
+RSpec/Be:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+
+RSpec/BeEq:
+  Exclude:
+    - 'spec/metanorma/iso/docx/renderers/annex_renderer_spec.rb'
+
+RSpec/DescribeClass:
+  Exclude:
+    - '**/spec/features/**/*'
+    - '**/spec/requests/**/*'
+    - '**/spec/routing/**/*'
+    - '**/spec/system/**/*'
+    - '**/spec/views/**/*'
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/anchored_block_bookmarks_spec.rb'
+    - 'spec/metanorma/iso/docx/annex_heading_breaks_spec.rb'
+    - 'spec/metanorma/iso/docx/annex_hidden_title_link_spec.rb'
+    - 'spec/metanorma/iso/docx/block_bookmarks_spec.rb'
+    - 'spec/metanorma/iso/docx/concept_paragraph_links_spec.rb'
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_defects_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_link_only_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_links_spec.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
+    - 'spec/metanorma/iso/docx/list_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/long_id_bookmark_resolution_spec.rb'
+    - 'spec/metanorma/iso/docx/monospace_rich_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/list_item_content_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_xref_links_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+    - 'spec/metanorma/iso/docx/smoke_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
+    - 'spec/metanorma/iso/docx/table_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/table_footnote_spec.rb'
+    - 'spec/metanorma/iso/docx/table_gaps_spec.rb'
+    - 'spec/metanorma/iso/docx/table_rowspan_spec.rb'
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_inline_and_long_id_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_style_spec.rb'
+    - 'spec/metanorma/iso/docx/xref_spacing_spec.rb'
+
+RSpec/DescribeMethod:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/heading_unit_stem_paths_spec.rb'
+    - 'spec/metanorma/iso/docx/semantic_run_styles_spec.rb'
+    - 'spec/metanorma/iso/docx/split_paragraph_parity_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_spec.rb'
+    - 'spec/metanorma/iso/docx/style_resolver_spec.rb'
+    - 'spec/metanorma/iso/docx/unnumbered_clause_bookmark_spec.rb'
+    - 'spec/metanorma/iso/docx/untitled_clause_number_spec.rb'
+
+RSpec/DescribedClass:
+  Exclude:
+    - 'spec/metanorma/iso/docx/style_mapping_spec.rb'
+
+RSpec/EmptyLineAfterExample:
+  Exclude:
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
+
+RSpec/EmptyLineAfterFinalLet:
+  Exclude:
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+
+RSpec/ExampleLength:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/amendment_doctype_spec.rb'
+    - 'spec/metanorma/iso/docx/boilerplate_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/colophon_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/comment_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/context_spec.rb'
+    - 'spec/metanorma/iso/docx/core_properties_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/cover_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/docx_validation_helper.rb'
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_link_only_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_links_spec.rb'
+    - 'spec/metanorma/iso/docx/formula_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/indexsect_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/additional_handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/stem_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
+    - 'spec/metanorma/iso/docx/list_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/long_id_bookmark_resolution_spec.rb'
+    - 'spec/metanorma/iso/docx/math_conversion_spec.rb'
+    - 'spec/metanorma/iso/docx/middle_title_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/model_utils_spec.rb'
+    - 'spec/metanorma/iso/docx/monospace_rich_spec.rb'
+    - 'spec/metanorma/iso/docx/nested_block_content_spec.rb'
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
+    - 'spec/metanorma/iso/docx/preface_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/admonition_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/amend_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/annex_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_section_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/example_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/figure_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/image_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/list_item_content_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/note_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/ordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/quote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/term_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/terms_section_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/unordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/walker_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+    - 'spec/metanorma/iso/docx/section_manager_spec.rb'
+    - 'spec/metanorma/iso/docx/semantic_run_styles_spec.rb'
+    - 'spec/metanorma/iso/docx/smoke_spec.rb'
+    - 'spec/metanorma/iso/docx/sourcecode_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/split_paragraph_parity_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_spec.rb'
+    - 'spec/metanorma/iso/docx/style_resolver_spec.rb'
+    - 'spec/metanorma/iso/docx/table_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/table_footnote_spec.rb'
+    - 'spec/metanorma/iso/docx/table_rowspan_spec.rb'
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+    - 'spec/metanorma/iso/docx/template_provenance_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_hyperlinks_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_inline_and_long_id_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_style_spec.rb'
+    - 'spec/metanorma/iso/docx/unnumbered_clause_bookmark_spec.rb'
+    - 'spec/metanorma/iso/docx/untitled_clause_number_spec.rb'
+    - 'spec/metanorma/iso/docx/xref_spacing_spec.rb'
+
+RSpec/InstanceVariable:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/table_rowspan_spec.rb'
+
+RSpec/IteratedExpectation:
+  Exclude:
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+
+RSpec/LeakyConstantDeclaration:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+
+RSpec/LetBeforeExamples:
+  Exclude:
+    - 'spec/metanorma/iso/docx/cover_renderer_spec.rb'
+
+RSpec/MatchWithSimpleRegex:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+
+RSpec/MultipleDescribes:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/boilerplate_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/trivial_renderers_spec.rb'
+    - 'spec/metanorma/iso/docx/sourcecode_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_spec.rb'
+    - 'spec/metanorma/iso/docx/style_resolver_spec.rb'
+
+RSpec/MultipleExpectations:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/block_bookmarks_spec.rb'
+    - 'spec/metanorma/iso/docx/boilerplate_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/comment_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/context_spec.rb'
+    - 'spec/metanorma/iso/docx/core_properties_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/cover_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/footnote_links_spec.rb'
+    - 'spec/metanorma/iso/docx/formula_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/indexsect_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/additional_handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/stem_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
+    - 'spec/metanorma/iso/docx/list_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/math_conversion_spec.rb'
+    - 'spec/metanorma/iso/docx/middle_title_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/model_utils_spec.rb'
+    - 'spec/metanorma/iso/docx/monospace_rich_spec.rb'
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
+    - 'spec/metanorma/iso/docx/preface_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/admonition_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/amend_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/example_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/list_item_content_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/note_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/ordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/quote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_cell_element_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/term_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/trivial_renderers_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/unordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/walker_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_xref_links_spec.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
+    - 'spec/metanorma/iso/docx/section_manager_spec.rb'
+    - 'spec/metanorma/iso/docx/semantic_run_styles_spec.rb'
+    - 'spec/metanorma/iso/docx/smoke_spec.rb'
+    - 'spec/metanorma/iso/docx/sourcecode_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_validator_spec.rb'
+    - 'spec/metanorma/iso/docx/style_resolver_spec.rb'
+    - 'spec/metanorma/iso/docx/table_attached_note_spec.rb'
+    - 'spec/metanorma/iso/docx/table_footnote_spec.rb'
+    - 'spec/metanorma/iso/docx/table_gaps_spec.rb'
+    - 'spec/metanorma/iso/docx/table_rowspan_spec.rb'
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+    - 'spec/metanorma/iso/docx/template_provenance_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_style_spec.rb'
+    - 'spec/metanorma/iso/docx/xref_spacing_spec.rb'
+
+RSpec/MultipleMemoizedHelpers:
+  Exclude:
+    - 'spec/metanorma/iso/docx/boilerplate_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/comment_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/formula_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/stem_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/long_id_bookmark_resolution_spec.rb'
+    - 'spec/metanorma/iso/docx/math_conversion_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/sourcecode_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_validator_spec.rb'
+    - 'spec/metanorma/iso/docx/template_provenance_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+
+RSpec/NoExpectationExample:
+  Exclude:
+    - 'spec/metanorma/iso/docx/boilerplate_renderer_spec.rb'
+
+RSpec/ScatteredLet:
+  Exclude:
+    - 'spec/metanorma/iso/docx/end_to_end_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+
+RSpec/SpecFilePathFormat:
+  Exclude:
+    - '**/spec/routing/**/*'
+    - 'spec/metanorma/iso/docx/amendment_doctype_spec.rb'
+    - 'spec/metanorma/iso/docx/bibdata_text_spec.rb'
+    - 'spec/metanorma/iso/docx/colophon_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/comment_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/context_spec.rb'
+    - 'spec/metanorma/iso/docx/core_properties_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/cover_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/formula_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/heading_unit_stem_paths_spec.rb'
+    - 'spec/metanorma/iso/docx/indexsect_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/additional_handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/handlers_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/stem_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/math_conversion_spec.rb'
+    - 'spec/metanorma/iso/docx/middle_title_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/model_utils_spec.rb'
+    - 'spec/metanorma/iso/docx/nested_block_content_spec.rb'
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
+    - 'spec/metanorma/iso/docx/preface_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/admonition_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/amend_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/annex_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/clause_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_blocks_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_section_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/example_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/figure_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/image_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/note_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/ordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/quote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/registry_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_cell_element_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/term_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/terms_section_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/unordered_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/walker_spec.rb'
+    - 'spec/metanorma/iso/docx/section_manager_spec.rb'
+    - 'spec/metanorma/iso/docx/semantic_run_styles_spec.rb'
+    - 'spec/metanorma/iso/docx/split_paragraph_parity_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_excluded_styles_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_validator_spec.rb'
+    - 'spec/metanorma/iso/docx/template_provenance_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+    - 'spec/metanorma/iso/docx/unnumbered_clause_bookmark_spec.rb'
+    - 'spec/metanorma/iso/docx/untitled_clause_number_spec.rb'
 
 # Offense count: 17
 # This cop supports safe autocorrection (--autocorrect).
@@ -507,6 +986,7 @@ Style/BlockDelimiters:
     - 'lib/metanorma/iso/sts/transformer/reference_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/table_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/term_transformer.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -528,23 +1008,74 @@ Style/EmptyElse:
     - 'lib/metanorma/iso/sts/transformer/reference_transformer.rb'
     - 'spec/sts/spec_helper.rb'
 
+Style/ExplicitBlockArgument:
+  Exclude:
+    - 'spec/metanorma/iso/docx/split_paragraph_parity_spec.rb'
+    - 'spec/metanorma/iso/docx/unnumbered_clause_bookmark_spec.rb'
+    - 'spec/metanorma/iso/docx/untitled_clause_number_spec.rb'
+
+Style/InverseMethods:
+  Exclude:
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+
+Style/ItAssignment:
+  Exclude:
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+
+Style/KeywordParametersOrder:
+  Exclude:
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+
 # Offense count: 1
 # This cop supports unsafe autocorrection (--autocorrect-all).
 Style/MapIntoArray:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/term_transformer.rb'
 
+Style/MapToSet:
+  Exclude:
+    - 'lib/metanorma/iso/docx/errors.rb'
+
 # Offense count: 6
 # This cop supports safe autocorrection (--autocorrect).
 Style/MultilineIfModifier:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/table_transformer.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
 Style/MultilineIfThen:
   Exclude:
     - 'lib/html2doc/lists.rb'
+
+Style/MultipleComparison:
+  Exclude:
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+
+Style/MutableConstant:
+  Exclude:
+    - 'lib/metanorma/iso/docx/model_utils.rb'
+    - 'spec/metanorma/iso/docx/spec_helper.rb'
+
+Style/NegatedIfElseCondition:
+  Exclude:
+    - 'lib/metanorma/iso/docx/cover_renderer.rb'
+
+Style/NumericPredicate:
+  Exclude:
+    - 'spec/**/*'
+    - 'lib/metanorma/iso/docx/document_properties.rb'
+    - 'lib/metanorma/iso/docx/style_resolver.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
+    - 'spec/metanorma/iso/docx/integration_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/table_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
+
+Style/ObjectThen:
+  Exclude:
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 1
 # Configuration parameters: AllowedClasses.
@@ -564,6 +1095,7 @@ Style/OptionalBooleanParameter:
     - 'lib/isodoc/iso/word_convert.rb'
     - 'lib/metanorma/iso/cleanup.rb'
     - 'lib/metanorma/iso/section.rb'
+    - 'lib/metanorma/iso/docx/context.rb'
 
 # Offense count: 3
 # This cop supports unsafe autocorrection (--autocorrect-all).
@@ -571,6 +1103,8 @@ Style/ReduceToHash:
   Exclude:
     - 'lib/isodoc/iso/metadata.rb'
     - 'lib/metanorma/iso/validate_xref.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
 
 # Offense count: 3
 # This cop supports safe autocorrection (--autocorrect).
@@ -579,6 +1113,7 @@ Style/RedundantAssignment:
     - 'lib/metanorma/iso/sts/transformer/document_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/front_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/iso_meta_transformer.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -607,6 +1142,10 @@ Style/RedundantCurrentDirectoryInPath:
   Exclude:
     - 'lib/metanorma/iso.rb'
 
+Style/RedundantFreeze:
+  Exclude:
+    - 'lib/metanorma/iso/docx/mhtml_parity.rb'
+
 # Offense count: 19
 # This cop supports safe autocorrection (--autocorrect).
 Style/RedundantHeredocDelimiterQuotes:
@@ -623,6 +1162,7 @@ Style/RedundantHeredocDelimiterQuotes:
 Style/RedundantParentheses:
   Exclude:
     - 'lib/isodoc/iso/word_dis_styles.rb'
+    - 'lib/metanorma/iso/docx/style_library.rb'
 
 # Offense count: 18
 # This cop supports safe autocorrection (--autocorrect).
@@ -635,12 +1175,15 @@ Style/RedundantRegexpArgument:
     - 'spec/metanorma/section_spec.rb'
     - 'spec/metanorma/validate_style_spec.rb'
     - 'spec/sts/transformer_loading_spec.rb'
+    - 'spec/metanorma/iso/docx/adapter_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
 Style/RescueModifier:
   Exclude:
     - 'Gemfile'
+    - 'lib/metanorma/iso/docx/core_properties_builder.rb'
+    - 'spec/metanorma/iso/docx/sample_validation_spec.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -668,6 +1211,7 @@ Style/SafeNavigation:
     - 'lib/metanorma/iso/sts/transformer/quote_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/reference_transformer.rb'
     - 'lib/metanorma/iso/sts/transformer/term_transformer.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
 
 # Offense count: 3
 # Configuration parameters: Max.
@@ -675,6 +1219,8 @@ Style/SafeNavigationChainLength:
   Exclude:
     - 'lib/isodoc/iso/presentation_xref.rb'
     - 'lib/metanorma/iso/front.rb'
+    - 'lib/metanorma/iso/docx/document_properties.rb'
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
 
 # Offense count: 10
 # This cop supports unsafe autocorrection (--autocorrect-all).
@@ -683,6 +1229,11 @@ Style/StringConcatenation:
   Exclude:
     - 'lib/isodoc/iso/xref_figure.rb'
     - 'lib/metanorma/iso/sts/transformer/nbsp_processor.rb'
+    - 'lib/metanorma/iso/docx/errors.rb'
+    - 'lib/metanorma/iso/docx/style_library.rb'
+    - 'spec/metanorma/iso/docx/adapter_purity_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/style_mapping_integrity_spec.rb'
 
 # Offense count: 3
 # This cop supports safe autocorrection (--autocorrect).
@@ -692,6 +1243,9 @@ Style/StringLiterals:
   Exclude:
     - 'lib/metanorma/requirements/modspec.rb'
     - 'metanorma-iso.gemspec'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/stem_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
 
 # Offense count: 11
 # This cop supports safe autocorrection (--autocorrect).
@@ -705,6 +1259,7 @@ Style/StringLiteralsInInterpolation:
     - 'spec/isodoc/i18n_spec.rb'
     - 'spec/isodoc/inline_spec.rb'
     - 'spec/metanorma/section_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/paragraph_renderer_spec.rb'
 
 # Offense count: 15
 # This cop supports safe autocorrection (--autocorrect).
@@ -714,6 +1269,16 @@ Style/SymbolArray:
   EnforcedStyle: percent
   MinSize: 4
 
+Style/SymbolProc:
+  Exclude:
+    - 'spec/metanorma/iso/docx/header_footer_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/inline_renderers/footnote_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/definition_list_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/rice_docx_structural_fixes_spec.rb'
+    - 'spec/metanorma/iso/docx/section_manager_spec.rb'
+    - 'spec/metanorma/iso/docx/sourcecode_renderer_spec.rb'
+
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
 # Configuration parameters: EnforcedStyleForMultiline.
@@ -721,6 +1286,15 @@ Style/SymbolArray:
 Style/TrailingCommaInArguments:
   Exclude:
     - 'lib/metanorma/iso/sts/transformer/list_transformer.rb'
+    - 'lib/metanorma/iso/docx/adapter.rb'
+    - 'lib/metanorma/iso/docx/document_properties.rb'
+    - 'lib/metanorma/iso/docx/style_mapping_validator.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'
+    - 'spec/metanorma/iso/docx/comment_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/number_only_stem_spec.rb'
+    - 'spec/metanorma/iso/docx/renderers/bibliography_renderer_spec.rb'
+    - 'spec/metanorma/iso/docx/template_metrics_spec.rb'
+    - 'spec/metanorma/iso/docx/toc_builder_spec.rb'
 
 # Offense count: 2
 # This cop supports safe autocorrection (--autocorrect).
@@ -729,3 +1303,6 @@ Style/TrailingCommaInArguments:
 Style/TrailingCommaInHashLiteral:
   Exclude:
     - 'spec/isodoc/metadata_spec.rb'
+    - 'lib/metanorma/iso/docx/cover_renderer.rb'
+    - 'lib/metanorma/iso/docx/section_manager.rb'
+    - 'lib/metanorma/iso/docx/template_extractor.rb'

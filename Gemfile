@@ -9,6 +9,7 @@ gem "guard-rspec", "~> 4.7"
 gem "kaleidl", "~> 0.1"
 gem "leptris", "!= 1.9.466.0"
 gem "metanorma-plugin-lutaml", "~> 0.7"
+gem "nokogiri", group: :test
 gem "openssl"
 gem "rake", "~> 13.0"
 gem "rspec", "~> 3.6"

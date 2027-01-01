@@ -71,11 +71,12 @@ module Metanorma
               label = ordered ? (item_label(li) || fallback_marker) : nil
               item.label ::Sts::NisoSts::Label.new(content: [label]) if label
               Array(li.paragraphs).each do |p|
-                item.p paragraph_transformer.transform(p)
                 # MN nests the trailing note INSIDE the item's <p>
                 # (<p>text<note>…</note></p>); the STS list-item carries
                 # it as an all-notes.class member.
-                Array(p.note).each do |n|
+                sibling_notes = Array(p.note)
+                item.p paragraph_transformer.transform(p, sibling_notes:)
+                sibling_notes.each do |n|
                   note = note_transformer.transform(n)
                   item.non_normative_note note if note
                 end

@@ -13,7 +13,7 @@ end
 # suite is not part of `rake`, so without this task CI would never run any
 # DOCX spec (Phase 3 acceptance test, P3-005).
 RSpec::Core::RakeTask.new(:docx_e2e_spec) do |t|
-  t.pattern = "spec/isodoc/docx/rice_docx_e2e_spec.rb"
+  t.pattern = "spec/metanorma/iso/docx/rice_docx_e2e_spec.rb"
 end
 
 # Main spec suite blocked by rfcxml/lutaml-model version conflict upstream.

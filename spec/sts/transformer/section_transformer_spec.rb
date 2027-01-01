@@ -15,6 +15,9 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::SectionTransformer do
         <clause id="sub1"><title>Detail</title><p id="subp">Nested text</p></clause>
       </clause>
       <clause id="notitle"><p id="ntp">Untitled</p></clause>
+      <clause id="attached"><title>Limits</title>
+        <p id="limit">Maximum <strong>value</strong>.<note id="n"><p id="np">At sea level.</p></note></p>
+      </clause>
       <clause id="withterms"><title>Terms and definitions</title>
         <terms id="tsec"><title>General</title>
           <term id="tm1"><preferred><expression><name>cat</name></expression></preferred>
@@ -66,6 +69,15 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::SectionTransformer do
     expect(doc.at_xpath("/sec/sec/@id").value).to eq("sub1")
     expect(doc.at_xpath("/sec/sec/title").text).to eq("Detail")
     expect(doc.at_xpath("/sec/non-normative-note/p").text).to eq("A note")
+  end
+
+  it "emits a paragraph's trailing note only as a following sibling", :aggregate_failures do
+    doc = sec("attached")
+    para = doc.at_xpath("/sec/p[@id='limit']")
+
+    expect(para.text).to eq("Maximum value.")
+    expect(para.next_element.name).to eq("non-normative-note")
+    expect(doc.xpath("/sec/non-normative-note/p").map(&:text)).to eq(["At sea level."])
   end
 
   it "wraps a nested terms section as a sec-type terms sec holding term-secs" do
