@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "image_size"
+require "metanorma/image"
 
 module Metanorma
   module Iso
@@ -52,60 +52,24 @@ module Metanorma
           AUTO_MAX_DIM_EMU = 6_000_000
           private_constant :AUTO_MAX_DIM_EMU
 
-          # PX→EMU at 96 DPI.
-          PX_TO_EMU = 9525
-          private_constant :PX_TO_EMU
-
           # Metanorma's unitless image sizes are pixels. A single explicit
           # dimension scales both axes by the same factor.
           def resolved_image_dimensions(path, src_width, src_height)
-            width = dimension_emu(src_width)
-            height = dimension_emu(src_height)
-            return [width, height] if width && height
+            size = Metanorma::Image::Size.new(
+              Metanorma::Image::Size.parse_emu(src_width),
+              Metanorma::Image::Size.parse_emu(src_height),
+              unit: :emu,
+            )
+            return size.to_a if size.complete?
 
-            pixels = ImageSize.path(path)
-            return [width, height] unless pixels.width.to_i.positive? && pixels.height.to_i.positive?
+            pixels = Metanorma::Image.dimensions(path)
+            return size.to_a unless pixels &&
+              pixels.width.to_i.positive? && pixels.height.to_i.positive?
 
-            scale = if width
-                      width.fdiv(pixels.width)
-                    elsif height
-                      height.fdiv(pixels.height)
-                    else
-                      PX_TO_EMU
-                    end
-            scale_to_fit((pixels.width * scale).round, (pixels.height * scale).round)
-          end
-
-          def dimension_emu(value)
-            return if value.nil? || value == "auto"
-            return (value.to_f * PX_TO_EMU).round if /\A\d+(?:\.\d+)?\z/.match?(value)
-
-            dimension = parse_dimension(value)
-            value.end_with?("pt") ? twips_to_emu(dimension) : dimension
-          end
-
-          # Scale a (width, height) EMU pair to fit inside the
-          # AUTO_MAX_DIM_EMU box, preserving aspect ratio. The longer
-          # dimension is scaled down to the cap; the other dimension
-          # follows proportionally.
-          def scale_to_fit(emu_width, emu_height)
-            w = emu_width.to_i
-            h = emu_height.to_i
-            return [w, h] if w <= AUTO_MAX_DIM_EMU && h <= AUTO_MAX_DIM_EMU
-
-            if w >= h
-              ratio = AUTO_MAX_DIM_EMU.to_f / w
-              [AUTO_MAX_DIM_EMU, (h * ratio).to_i]
-            else
-              ratio = AUTO_MAX_DIM_EMU.to_f / h
-              [(w * ratio).to_i, AUTO_MAX_DIM_EMU]
-            end
-          end
-
-          def twips_to_emu(value)
-            return nil unless value
-
-            (value.to_i * 635).to_i
+            intrinsic = pixels.to_emu(rounding: :round)
+            filled = size.empty? ? intrinsic : size.fill(intrinsic, rounding: :round)
+            filled.fit_within(AUTO_MAX_DIM_EMU, AUTO_MAX_DIM_EMU,
+                              rounding: :truncate).to_a
           end
 
           def image_paragraph_style(width)
