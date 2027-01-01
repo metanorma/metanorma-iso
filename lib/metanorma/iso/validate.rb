@@ -152,7 +152,15 @@ module Metanorma
 
       def foreword_style(_node); end
       def scope_style(node); style_no_guidance(node, extract_text(node), "Scope", code: "ISO_123"); end
-      def introduction_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124"); end
+      # The patent notice that the ISO/IEC Directives prescribe, not a
+      # requirement of the document.
+      PATENT_NOTICE = /[^.]*\bshall\s+not\s+be\s+held\s+responsible\s+for\s+identifying\s+any\s+or\s+all\s+such\s+patent\s+rights\b/i
+
+      def introduction_style(node)
+        r = requirement_check(extract_text(node).gsub(PATENT_NOTICE, "")) or return
+        style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124")
+      end
+
       def definition_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Definition may contain requirement", r, display: false, code: "ISO_125"); end
       def example_style(node)
         text = extract_text(node)
@@ -229,13 +237,14 @@ module Metanorma
       end
 
       def style_number_grouping(node, text, code:)
-        regex = @validate_year ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
-        prev = @validate_year ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
+        regex = @validate_years ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
+        prev = @validate_years ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
         style_two_regex_not_prev(node, text, regex, prev, "number not broken up in threes: mark up numbers with stem:[]", code: code)
       end
 
       def style_percent(node, text)
         style_regex(/\b(?<num>[0-9.,]+%)/, "no space before percent sign", node, text, code: "ISO_136")
+        style_regex(/\b(?<num>[0-9.,]+\p{Zs}±\p{Zs}[0-9,.]+\p{Zs}%)/, "unbracketed tolerance before percent sign", node, text, code: "ISO_136")
       end
 
       def style_units(node, text)

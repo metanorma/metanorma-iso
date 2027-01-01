@@ -7,7 +7,8 @@ module Metanorma
         # ISO_21 / ISO_22: every numbered asset (annex, table, figure,
         # formula) must be cross-referenced at least once via <xref>.
         # Unreferenced assets clutter the document. ISO_22 fires for
-        # formulas; ISO_21 for the others.
+        # formulas; ISO_21 for the others. An asset inside a table, note,
+        # example or figure is part of that block and is not checked.
         class UnreferencedAssetsRule < Base
           code "ISO_21"
 
@@ -39,18 +40,27 @@ module Metanorma
             Metanorma::BasicDocument::AncillaryBlocks::FigureBlock
           ].freeze
 
+          ENCLOSING_CLASSES = [
+            Metanorma::Document::Components::Tables::TableBlock,
+            Metanorma::Document::Components::Blocks::NoteBlock,
+            Metanorma::Document::Components::AncillaryBlocks::ExampleBlock,
+            *FIGURE_CLASSES
+          ].freeze
+
           def applicable?(context)
             !context.root.nil?
           end
 
           def check(context)
-            referenced = collect_xref_targets(context.walk_cache, context.root)
+            positions = context.walk_cache.document_nodes_with_position(context.root)
+            referenced = collect_xref_targets(context, positions)
+            enclosed = enclosed_nodes(positions)
             issues = []
 
             collect_assets(context) do |asset_name, anchor, node|
               next if anchor.nil? || anchor.to_s.empty?
               next if referenced.include?(anchor)
-              next if unnumbered?(node)
+              next if unnumbered?(node) || enclosed.include?(node)
 
               issues << build_issue_explicit(asset_name, anchor, node)
             end
@@ -59,10 +69,38 @@ module Metanorma
 
           private
 
-          def collect_xref_targets(cache, root)
+          # The targets of every xref: its own, those of its locations, and
+          # everything between the two ends of a range.
+          def collect_xref_targets(context, positions)
             targets = Set.new
-            cache.xrefs(root).each { |x| targets << x.target.to_s if x.target }
+            ranges = []
+            context.walk_cache.xrefs(context.root).each do |x|
+              locations = Array(x.location)
+              [x, *locations].each { |t| targets << t.target.to_s if t.target }
+              ranges.concat(locations.each_cons(2)
+                .select { |_, to| to.connective == "to" })
+            end
+            ranges.empty? or targets.merge(anchors_in_ranges(ranges, positions))
             targets
+          end
+
+          def anchors_in_ranges(ranges, positions)
+            at = positions.each_with_object({}) do |(node, _, position), m|
+              anchor = read_anchor_attr(node) || read_id_attr(node)
+              m[anchor.to_s] ||= position if anchor
+            end
+            ranges.flat_map do |from, to|
+              first, last = at.values_at(from.target.to_s, to.target.to_s)
+              next [] unless first && last
+
+              at.filter_map { |a, position| a if position.between?(first, last) }
+            end
+          end
+
+          def enclosed_nodes(positions)
+            positions.each_with_object(Set.new.compare_by_identity) do |(node, ancestors, _), m|
+              m << node if ancestors.any? { |a| ENCLOSING_CLASSES.any? { |k| a.is_a?(k) } }
+            end
           end
 
           def collect_assets(context)

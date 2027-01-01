@@ -9,7 +9,7 @@ module Metanorma
         # misspelled_words_check.
         #
         #   - "and/or" is forbidden (use "A or B or both").
-        #   - "on-line", "cyber_security", "cyber-security" are misspellings.
+        #   - "on-line", "cyber security", "cyber-security" are misspellings.
         #   - "need to", "might", "could" are ambiguous modal verbs.
         class StyleAmbigWordsRule < StyleRule
           code "ISO_69"
@@ -24,7 +24,7 @@ module Metanorma
           AND_OR_REGEX = /\band\/or\b/i.freeze
           MISSPELLED = {
             /\bon-line\b/i => "on-line (use 'online')",
-            /\bcyber_security\b/i => "cyber_security (use 'cybersecurity')",
+            /\bcyber\s+security\b/i => "cyber security (use 'cybersecurity')",
             /\bcyber-security\b/i => "cyber-security (use 'cybersecurity')"
           }.freeze
           AMBIG = {
