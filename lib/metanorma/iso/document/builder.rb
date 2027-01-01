@@ -49,7 +49,15 @@ module Metanorma
           presort_bibliography(body)
 
           leading = preamble_blocks(body)
-          add_foreword(root, leading) if preamble_content?(leading)
+          if preamble_content?(leading)
+            add_foreword(root, leading)
+          else
+            # An annotation-only preamble has no foreword to carry it; the
+            # annotations still relocate to the annotation container.
+            leading.each_with_index do |node, index|
+              reviewer_annotation(node, "document/reviewer/#{index}")
+            end
+          end
 
           # The parser hoists the document's bibliography nodes to the front
           # of the body; the references sections belong at their source
@@ -67,7 +75,7 @@ module Metanorma
               add_iso_section(root, node)
             when CORE::Bibliography
               bibliographies << node
-            when CORE::ReviewerBlock
+            when CORE::ReviewerBlock, CORE::SidebarBlock
               reviewer_annotation(node, "document/reviewer/#{index}")
             end
           end
@@ -109,7 +117,10 @@ module Metanorma
         # (the annotations are relocated to the annotation container): no
         # foreword is emitted for it.
         def preamble_content?(leading)
-          leading.any? { |node| !node.is_a?(CORE::ReviewerBlock) }
+          leading.any? do |node|
+            !node.is_a?(CORE::ReviewerBlock) &&
+              !node.is_a?(CORE::SidebarBlock)
+          end
         end
 
         private
