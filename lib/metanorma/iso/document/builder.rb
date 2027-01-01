@@ -287,8 +287,28 @@ module Metanorma
               sort_references(references.references)
             references.references = renumber_references(sorted)
           end
+          renumber_reference_footnotes(references.references)
           cleanup_references_section(references)
           append(root.bibliography, "references", references)
+        end
+
+        # The legacy footnote cleanup numbers the document's footnotes in
+        # document order, sharing a reference between footnotes with the
+        # same content. The bibliography entries carry their footnotes as
+        # markup on the Relaton title, so number those after the body has
+        # been built, continuing its document footnote numbering.
+        def renumber_reference_footnotes(references)
+          seen = (@footnote_seen ||= {})[:document] ||= {}
+          references.each do |item|
+            Array(item.title).each do |title|
+              content = title.content.to_s
+              next unless content.include?("<fn")
+
+              title.content = ::Metanorma::Document::Builder::Bibliography
+                .renumber_markup_footnotes(content, seen)
+            end
+          end
+          references
         end
 
         # The legacy bibliography renumbering: numeric citation labels
