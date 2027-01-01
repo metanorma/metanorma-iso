@@ -237,13 +237,14 @@ module Metanorma
       end
 
       def style_number_grouping(node, text, code:)
-        regex = @validate_year ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
-        prev = @validate_year ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
+        regex = @validate_years ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
+        prev = @validate_years ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
         style_two_regex_not_prev(node, text, regex, prev, "number not broken up in threes: mark up numbers with stem:[]", code: code)
       end
 
       def style_percent(node, text)
         style_regex(/\b(?<num>[0-9.,]+%)/, "no space before percent sign", node, text, code: "ISO_136")
+        style_regex(/\b(?<num>[0-9.,]+\p{Zs}±\p{Zs}[0-9,.]+\p{Zs}%)/, "unbracketed tolerance before percent sign", node, text, code: "ISO_136")
       end
 
       def style_units(node, text)

@@ -3,7 +3,7 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso, type: :validation do
   before do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
   end
 
   context "Warns of missing scope" do
@@ -34,7 +34,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
     end
 
     let(:amendment_errors) do
-      FileUtils.rm_f "test.err.html"
+      FileUtils.rm_f "test.diagnostics.json"
       convert_and_capture_errors(<<~INPUT)
         = Document title
         Author
@@ -62,7 +62,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
 
   context "Warns of missing normative references" do
     let(:missing_normrefs_errors) do
-      FileUtils.rm_f "test.err.html"
+      FileUtils.rm_f "test.diagnostics.json"
       convert_and_capture_errors(<<~INPUT)
         = Document title
         Author

@@ -3,7 +3,7 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso, type: :validation do
   before do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
   end
 
   it "Warns of illegal doctype" do
@@ -168,7 +168,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       end.to raise_error(StandardError)
     rescue StandardError
     end
-    expect(File.read("test.err.html"))
+    expect(File.read("test.diagnostics.json"))
       .to include("IS stage document cannot have iteration")
   end
 
