@@ -207,4 +207,56 @@ RSpec.describe Metanorma::Iso::Document::Builder do
       expect(root.annex).to be_empty
     end
   end
+
+  describe "bibliography prefetch" do
+    it "prefetches all bibliography entries before resolving them" do
+      events = []
+      bibliography_class =
+        Class.new(Metanorma::Document::Builder::Bibliography) do
+          define_method(:prefetch) do |entries|
+            events << [:prefetch, Array(entries).map(&:anchor_name)]
+            super(entries)
+          end
+
+          define_method(:resolve) do |entry|
+            events << [:resolve, entry.anchor_name]
+            super(entry)
+          end
+        end
+
+      core = Metanorma::Document::Builder::Source.parse(<<~ADOC)
+        = Test document
+
+        :docnumber: 99999
+        :language: en
+        :mn-document-class: iso
+        :title-main-en: Test document
+        :no-isobib:
+
+        == Scope
+
+        Text.
+
+        [bibliography]
+        == Bibliography
+
+        * [[[ref_a,ISO 1:2020]]], Reference one
+        * [[[ref_b,ISO 2:2020]]], Reference two
+      ADOC
+      node = Metanorma::Document::Builder::Attributes.from_document(
+        core, backend: "iso",
+      )
+      converter = Metanorma::Document::Builder::FlavorConverter.for("iso", node)
+      builder = Class.new(described_class) do
+        attr_writer :bibliography
+      end.new(Metanorma::Iso::Document::Root, converter: converter, node: node)
+      builder.bibliography = bibliography_class.new(converter, node)
+      root = builder.build(core)
+
+      expect(events.first).to eq([:prefetch, %w(ref_a ref_b)])
+      expect(events.drop(1).map(&:first).uniq).to eq([:resolve])
+      expect(root.bibliography.references.first.references.map(&:anchor))
+        .to contain_exactly("ref_a", "ref_b")
+    end
+  end
 end

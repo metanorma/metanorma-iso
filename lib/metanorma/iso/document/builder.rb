@@ -41,7 +41,8 @@ module Metanorma
           # Resolve the bibliography entries before the body is built, so a
           # term source can read the cited item's identifier, and number the
           # bibliography in its sorted order before citations render their
-          # citeas identifiers.
+          # citeas identifiers. The records are prefetched concurrently
+          # before the entries are resolved.
           @eref_status_noted = {}
           @bibliography_orders = {}.compare_by_identity
           withdrawn_note(root.bibdata, add_id: false)
@@ -356,19 +357,26 @@ module Metanorma
         end
 
         def prefetch_bibliography(nodes)
+          entries = bibliography_entries(nodes)
+          bibliography.prefetch(entries) unless entries.empty?
+          entries.each { |entry| resolve_entry(entry) }
+        end
+
+        def bibliography_entries(nodes, out = [])
           Array(nodes).each do |node|
             case node
             when CORE::BibliographyEntry
-              resolve_entry(node)
+              out << node
             when CORE::Bibliography
-              Array(node.entries).each { |entry| resolve_entry(entry) }
+              out.concat(Array(node.entries))
             end
             next unless node.is_a?(CORE::DocumentElement) ||
                         node.is_a?(CORE::SectionElement) ||
                         node.is_a?(CORE::Block)
 
-            prefetch_bibliography(node.children)
+            bibliography_entries(node.children, out)
           end
+          out
         end
 
         # The non-normative bibliography entries are sorted and numbered
