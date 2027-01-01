@@ -61,4 +61,22 @@ RSpec.describe "Metanorma::Iso::Document::Builder express clause attributes" do
     expect(nested.level).to eq("3")
     expect(nested.to_xml).to include('level="3"')
   end
+
+  it "ignores comment lines in a terms section" do
+    root = build_source(<<~ADOC)
+      [[defns]]
+      == Terms and definitions
+
+      // TODO: the term source comment
+
+      [[term_1]]
+      === activity
+
+      Definition text.
+    ADOC
+
+    terms = root.sections.terms.first
+    expect(terms).not_to be_nil
+    expect(terms.to_xml).to include("activity")
+  end
 end
