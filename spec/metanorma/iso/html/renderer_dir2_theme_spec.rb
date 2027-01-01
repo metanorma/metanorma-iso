@@ -48,6 +48,13 @@ RSpec.describe Metanorma::Iso::Html::Renderer do
                               "fonts.googleapis.com/css2?family=Roboto")
     end
 
+    it "uses the full cover text colour for the document type and stage" do
+      expect(html).to include(<<~CSS.strip)
+        .title-section .cover-doctype,
+        .title-section .cover-stage p { color: inherit; }
+      CSS
+    end
+
     it "drops the legacy serif body" do
       expect(html).not_to include("Cambria")
     end

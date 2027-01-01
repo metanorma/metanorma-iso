@@ -1,7 +1,8 @@
 /* ==========================================================================
    ISO default HTML: document body in the house style of the consolidated
-   ISO/IEC Directives online edition. Scoped to .main-section so the reader
-   chrome (header, sidebar, cover) keeps the shared component styles.
+   ISO/IEC Directives online edition. Body styles are scoped to .main-section.
+   On the cover, only the document type and stage override the shared text
+   colours to maintain contrast against the background gradient.
    Sizes are in em so the reader's font-size control still scales the body.
    ========================================================================== */
 
@@ -22,6 +23,9 @@
   --iso-link: #6fb3f0;
   --iso-marker: #ff7a8a;
 }
+
+.title-section .cover-doctype,
+.title-section .cover-stage p { color: inherit; }
 
 /* --- Body text --- */
 .main-section {

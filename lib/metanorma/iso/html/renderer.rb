@@ -216,6 +216,7 @@ module Metanorma
           # each language's title on the isodoc titlepage.
           title_text = [title_text, amendment_title_line(bibdata, "en")].compact.join(" ")
           title_fr = [title_fr, amendment_title_line(bibdata, "fr")].compact.join(" ")
+          title_fr = nil if title_fr.strip.empty?
 
           # isodoc titlepage parity: the "<abbr> stage" cover line is
           # draft-only — a published document (stage 60 and above) carries
