@@ -79,6 +79,24 @@ RSpec.describe Metanorma::Iso::Docx::Renderers::ImageRenderer do
                               (intrinsic_h * (6_000_000.0 / intrinsic_w)).to_i]
   end
 
+  it "reads explicit pt/in dimensions and scales a height-only image" do
+    xml = minimal_iso_xml(<<~INNER)
+      <sections>
+        <clause id="c1">
+          <title>Scope</title>
+          <figure id="f1">
+            <image src="spec/assets/rice_image1.png" mimetype="image/png" width="72pt" height="1in"/>
+          </figure>
+          <figure id="f2">
+            <image src="spec/assets/rice_image1.png" mimetype="image/png" width="auto" height="100"/>
+          </figure>
+        </clause>
+      </sections>
+    INNER
+    expect(docx_image_extents(xml))
+      .to eq [[72 * 12_700, 914_400], [1_131_707, 100 * 9525]]
+  end
+
   def docx_image_extents(xml)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "output.docx")
