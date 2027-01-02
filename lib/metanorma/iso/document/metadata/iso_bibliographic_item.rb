@@ -14,7 +14,7 @@ module Metanorma
         attribute :contributor, Metanorma::Document::Relaton::ContributionInfo,
                   collection: true
         attribute :edition_variants, Metanorma::Document::Relaton::Edition,
-                  collection: true
+                  collection: true, initialize_empty: true
         attribute :edition, Metanorma::Document::Relaton::Edition,
                   method: :unlocalised_edition
         attribute :version, Metanorma::Document::Relaton::VersionInfo
@@ -227,14 +227,15 @@ module Metanorma
           map_attribute "semx-id", to: :semx_id
         end
 
-        # YAML and hashes carry the original list under edition. The scalar
-        # reader is for covers and must not become a second serialised field.
-        attributes.each_key do |name|
-          next if name == :edition
+        # Keep each flavor's default fields, but store the full edition list
+        # under the original key instead of serialising the cover reader.
+        def self.default_mappings(format)
+          mapping = super
+          return mapping unless %i[yaml hash].include?(format)
 
-          key = name == :edition_variants ? "edition" : name.to_s
-          yaml { map key, to: name }
-          hsh { map key, to: name }
+          mapping.mappings_hash.delete("edition_variants")
+          mapping.map "edition", to: :edition_variants
+          mapping
         end
 
         json do

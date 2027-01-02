@@ -22,6 +22,78 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
   let(:edition) { Metanorma::Document::Relaton::Edition }
   let(:renderer) { Metanorma::Iso::Docx::CoverRenderer.new(nil, nil) }
 
+  describe "bibdata without an edition" do
+    let(:bibdata) { described_class.new(type: "standard") }
+
+    it "has no edition when constructed directly" do
+      expect(bibdata.edition).to be_nil
+    end
+
+    it "has no edition when read from YAML" do
+      expect(described_class.from_yaml("type: standard\n").edition).to be_nil
+    end
+
+    it "has no edition when read from a hash" do
+      expect(described_class.from_hash("type" => "standard").edition).to be_nil
+    end
+
+    it "has no edition when read from JSON" do
+      expect(described_class.from_json('{"type":"standard"}').edition).to be_nil
+    end
+
+    it "omits the HTML cover label" do
+      expect(bibdata.cover_edition_display).to be_nil
+    end
+
+    it "renders both Liquid cover fields as blank" do
+      template = Liquid::Template.parse("[{{ bibdata.edition.content }}|{{ bibdata.edition_display }}]")
+      expect(template.render("bibdata" => bibdata.to_liquid)).to eq("[|]")
+    end
+
+    it "omits the DOCX cover label" do
+      expect(renderer.send(:edition_text, bibdata)).to be_nil
+    end
+
+    it "omits the DOCX edition property" do
+      document = Metanorma::Iso::Document::Root.new(bibdata: bibdata)
+      properties = Metanorma::Iso::Docx::DocumentProperties.new(document)
+      expect(properties.send(:ident_edition)).to be_nil
+    end
+  end
+
+  describe "flavor-specific bibdata attributes" do
+    let(:flavor) do
+      Class.new(described_class) do
+        attribute :extra, :string
+
+        xml do
+          element "bibdata"
+          map_element "extra", to: :extra
+        end
+      end
+    end
+
+    def fields
+      { "docnumber" => "1", "extra" => "x", "edition" => [{ "content" => "2" }] }
+    end
+
+    it "reads subclass attributes from YAML" do
+      expect(flavor.from_yaml(fields.to_yaml).extra).to eq("x")
+    end
+
+    it "reads subclass attributes from hashes" do
+      expect(flavor.from_hash(fields).extra).to eq("x")
+    end
+
+    it "writes subclass attributes alongside the edition list in YAML" do
+      expect(YAML.safe_load(flavor.new(fields).to_yaml)).to eq(fields)
+    end
+
+    it "writes subclass attributes alongside the edition list in hashes" do
+      expect(flavor.new(fields).to_hash).to eq(fields)
+    end
+  end
+
   describe "ISO HTML cover from semantic XML" do
     def cover_labels(value)
       source = <<~XML
