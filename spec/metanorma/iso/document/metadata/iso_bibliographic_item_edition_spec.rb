@@ -45,6 +45,15 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
       expect(document.bibdata.edition.content).to eq("2")
     end
 
+    it "keeps the selected #{flavor} wording on the HTML cover even with a localised number" do
+      copies = xml.sub("deuxième édition", "2").sub("<edition>2</edition>",
+                                                    "<edition>2nd revised edition</edition>")
+      bibdata = root.from_xml(copies).bibdata
+      template = Liquid::Template.parse("{{ bibdata.edition_display }}")
+
+      expect(template.render("bibdata" => bibdata.to_liquid)).to eq("2nd revised edition")
+    end
+
     it "writes every copy back for #{flavor}" do
       out = root.from_xml(xml).to_xml
       editions = Nokogiri::XML(out).xpath("//*[local-name() = 'edition']")
@@ -98,6 +107,11 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
     it "uses the plain wording on the HTML cover", :aggregate_failures do
       expect(parsed.edition.content).to eq("second edition")
       expect(parsed.cover_edition_display).to eq("Second edition")
+    end
+
+    it "preserves wording that cannot be reconstructed from the number" do
+      revised = Metanorma::Iso::Document::Root.from_xml(xml.sub("second edition", "revised edition"))
+      expect(revised.bibdata.cover_edition_display).to eq("Revised edition")
     end
 
     it "numbers the DOCX cover from the localised copy" do

@@ -133,16 +133,17 @@ module Metanorma
         end
 
         def cover_edition_display
-          # isodoc renders edition[@language=en] verbatim (spelled out,
-          # e.g. "one thousand nine hundred seventy-ninth edition");
-          # fall back to ordinal synthesis for numeric-only editions.
-          english = edition_variants.find { |e| e.language == "en" }
-          localized = english&.content.to_s
-          return localized.capitalize unless localized.empty?
+          selected = edition
+          content = selected&.content.to_s.strip
+          wording = content.match?(/\D/)
+          return content.capitalize if wording && selected.language.to_s.empty?
 
-          contents = [edition, *edition_variants].compact.map { |e| e.content.to_s }
-          content = contents.find { |c| c.to_i.positive? }
-          return contents.first.to_s.empty? ? nil : contents.first.capitalize unless content
+          # Prefer the English label to synthesising an ordinal from a number.
+          english = edition_variants.find { |e| e.language == "en" }&.content.to_s
+          return english.capitalize unless english.empty?
+
+          return nil if content.empty?
+          return content.capitalize if wording || content.to_i.zero?
 
           ordinals = %w[first second third fourth fifth sixth seventh
                         eighth ninth tenth]
