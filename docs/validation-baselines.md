@@ -32,8 +32,12 @@ rules:
 
 The `flavor` key names the flavour the file belongs to. The default state
 of a flavour is declared explicitly rather than left implicit: the
-metanorma-iso baseline places every code at its natural registry severity,
-so the flavour suppresses nothing and downstream layers have a declared
+metanorma-iso baseline places every code at its registry severity, except
+that the style rules (wording, punctuation, numbers, lists, and the House
+Style advice on citing) and the codes in `PolicyDoc::WARNING_CODES` are
+`warning`:
+a document that breaks one is still valid, and an `error` stops the build.
+So the flavour suppresses nothing and downstream layers have a declared
 starting point to deviate from.
 
 ## Discovery
@@ -77,7 +81,8 @@ rule classes discovered by `Metanorma::Iso::Validation::RuleRegistry`, and
 the `LEGACY_POLICY` sidecar of the legacy checks. `Metanorma::Iso::Validation::PolicyDoc.baseline_yaml`
 renders the file, ordering the entries in the canonical policy order (model
 rules by class name, then the legacy sidecar order) and resolving each
-severity from the ISO and standoc log registries. A code that neither
+severity from the ISO and standoc log registries, with the style
+rules as `warning`. A code that neither
 registry knows takes the registry default, `severity: error`, which the
 file header documents.
 

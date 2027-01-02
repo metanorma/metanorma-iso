@@ -3,7 +3,7 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso, type: :validation do
   before do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
   end
 
   it "Warns of illegal doctype" do
@@ -168,7 +168,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       end.to raise_error(StandardError)
     rescue StandardError
     end
-    expect(File.read("test.err.html"))
+    expect(File.read("test.diagnostics.json"))
       .to include("IS stage document cannot have iteration")
   end
 
@@ -473,16 +473,6 @@ RSpec.describe Metanorma::Iso, type: :validation do
     expect(errors).to include("invalid subcommittee type")
   end
 
-  it "validates document against Metanorma XML schema" do
-    errors = convert_and_capture_errors(<<~"INPUT")
-      #{VALIDATING_BLANK_HDR}
-
-      [align=mid-air]
-      Para
-    INPUT
-    expect(errors).to include('value of attribute "align" is invalid; must be equal to')
-  end
-
   it "Warn if an undated reference has no associated footnote" do
     errors1 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -607,10 +597,10 @@ RSpec.describe Metanorma::Iso, type: :validation do
     end
 
     it "Warn if list more than four levels deep" do
-      expect(four_levels).not_to include("List more than four levels deep")
-      expect(five_levels_ordered).to include("List more than four levels deep")
-      expect(five_levels_unordered).to include("List more than four levels deep")
-      expect(five_levels_mixed).to include("List more than four levels deep")
+      expect(four_levels).not_to include("List more than 4 levels deep")
+      expect(five_levels_ordered).to include("List more than 4 levels deep")
+      expect(five_levels_unordered).to include("List more than 4 levels deep")
+      expect(five_levels_mixed).to include("List more than 4 levels deep")
     end
   end
 

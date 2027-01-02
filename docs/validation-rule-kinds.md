@@ -63,7 +63,9 @@ metanorma-standoc — which holds the category, the message template and the
 numeric severity (0 for aborts and 2 for serious findings map to `error`, 1
 to `warning`, 3 to `info`). The registries are the single source of
 severity: the rule classes read them, the policy page renders them, and the
-flavour baseline carries them forward as declared defaults.
+flavour baseline carries them forward as declared defaults. The page and
+the baseline show a style rule as `warning`, so it is reported but
+does not stop the build.
 
 ## Why suppression matches the emission
 

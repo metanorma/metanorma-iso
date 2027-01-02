@@ -164,10 +164,16 @@ module Metanorma
             item = remaining.shift
             return nil if item.nil?
 
-            unless accepted_kinds.include?(item.kind)
+            unless accepted?(item, accepted_kinds)
               emit(issues, code, item, msg)
             end
             item
+          end
+
+          # A clause that holds the terms clause takes its place.
+          def accepted?(item, accepted_kinds)
+            accepted_kinds.include?(item.kind) ||
+              (accepted_kinds.include?(:terms) && terms_inside?(item.node))
           end
 
           def step_start(remaining, issues)
@@ -230,7 +236,7 @@ module Metanorma
           def step_end(remaining, current, issues)
             while current && current.kind == :annex
               current = remaining.shift
-              if current.nil? && !remaining.empty?
+              if current.nil?
                 emit(issues, "ISO_38", current)
                 return
               end

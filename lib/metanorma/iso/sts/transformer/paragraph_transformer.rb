@@ -20,8 +20,9 @@ module Metanorma
           # inline_std: true lets a citation of a normative reference
           # come out as a [:std, model] entry (text-flow containers that
           # carry <std>); other callers keep the <xref> form.
-          def entries_for(source_para, inline_std: false)
-            @seen_nodes = {}
+          def entries_for(source_para, inline_std: false, sibling_notes: [])
+            # Ignore only the notes the caller emits as separate blocks.
+            @seen_nodes = sibling_notes.to_h { |note| [note.object_id, true] }
             @stem_mirrors = build_stem_mirror_map(source_para)
             entries = []
             current_text = nil
@@ -35,21 +36,8 @@ module Metanorma
               case kind
               when :text
                 current_text = (current_text || "") + text
-              when :bold
-                flush_text.call
-                entries << [:bold, text]
-              when :italic
-                flush_text.call
-                entries << [:italic, text]
-              when :sub
-                flush_text.call
-                entries << [:sub, text]
-              when :sup
-                flush_text.call
-                entries << [:sup, text]
-              when :tt
-                flush_text.call
-                entries << [:monospace, text]
+              when :eref, :concept
+                current_text = (current_text || "") + text if text && !text.empty?
               when :stem
                 formula = build_inline_formula(node)
                 if formula
@@ -65,39 +53,20 @@ module Metanorma
                   flush_text.call
                   entries.concat(citations)
                 end
-              when :link
-                l = build_link(node)
-                if l
-                  flush_text.call
-                  entries << [:ext_link, l]
-                end
-              when :ext_link
-                # An already-built ExtLink model (the eref+fmt-link mirror
-                # pair emits the whole link with the semantic citeas).
+              else
+                entry = inline_entry(kind, node, text)
+                next unless entry
+
                 flush_text.call
-                entries << [:ext_link, node]
-              when :eref
-                if text && !text.empty?
-                  current_text = (current_text || "") + text
-                end
-              when :concept
-                if text && !text.empty?
-                  current_text = (current_text || "") + text
-                end
-              when :fn
-                fn = build_fn(node)
-                if fn
-                  flush_text.call
-                  entries << [:fn, fn]
-                end
+                entries << entry
               end
             end
             flush_text.call
             entries
           end
 
-          def transform(source_para)
-            entries = entries_for(source_para, inline_std: true)
+          def transform(source_para, sibling_notes: [])
+            entries = entries_for(source_para, inline_std: true, sibling_notes: sibling_notes)
 
             ::Sts::NisoSts::Paragraph.new(id: id_val_of(source_para)) do |p|
               entries.each do |kind, value|
@@ -119,6 +88,16 @@ module Metanorma
           end
 
           private
+
+          def inline_entry(kind, node, text)
+            case kind
+            when :bold, :italic, :sub, :sup then [kind, text]
+            when :tt then [:monospace, text]
+            when :ext_link then [:ext_link, node] # Already built from an eref mirror.
+            when :link then build_link(node)&.then { |link| [:ext_link, link] }
+            when :fn then build_fn(node)&.then { |fn| [:fn, fn] }
+            end
+          end
 
           def id_val_of(source_para)
             source_para.id

@@ -8,7 +8,7 @@
 #
 # LIST is idx<TAB>presentation-xml path (relative to the working directory).
 # BASE_LIB, when given, is put first in the load path so that its
-# isodoc/iso/docx/*.rb files shadow those of the working copy: that is how the
+# metanorma/iso/docx/*.rb files shadow those of the working copy: that is how the
 # "before" side runs the adapter files of an older commit (see README.md).
 # LUTAML_LIB, when given, is put first too (see README.md).
 # Output: OUT_DIR/<idx>.docx, <idx>.json (full report), summary.json.
@@ -20,8 +20,8 @@ $LOAD_PATH.unshift(File.expand_path(base_lib)) if base_lib
 require "fileutils"
 require "json"
 require "metanorma-iso"
-require "isodoc/iso/docx/adapter"
-warn "using #{IsoDoc::Iso::Docx::PrefaceRenderer.instance_method(:render).source_location.first}"
+require "metanorma/iso/docx/adapter"
+warn "using #{Metanorma::Iso::Docx::PrefaceRenderer.instance_method(:render).source_location.first}"
 load ENV.fetch("CHECK_SCRIPT")
 
 list = File.expand_path(list)
@@ -34,7 +34,7 @@ File.readlines(list, chomp: true).reject(&:empty?).each do |line|
   docx = File.join(out, "#{idx}.docx")
   begin
     Dir.chdir(File.dirname(xml)) do
-      IsoDoc::Iso::Docx::Adapter.new(template: :dis).convert(File.read(xml), docx)
+      Metanorma::Iso::Docx::Adapter.new(template: :dis).convert(File.read(xml), docx)
     end
     report = DocxContentCheck.check(xml, docx)
     File.write(File.join(out, "#{idx}.json"), JSON.pretty_generate(report))

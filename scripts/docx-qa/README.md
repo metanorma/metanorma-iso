@@ -15,7 +15,7 @@ compare the adapter before and after the fixes, on one fixed set.
 - Content check: `script/docx_content_check.rb` from metanorma/metanorma lane
   1995-03 for the "before" run (no longer on disk) and 1995-04 for the "after"
   run (the one DOCX-RESULTS is said to come from is not on file).
-- Adapter: `IsoDoc::Iso::Docx::Adapter.new(template: :dis)`, as `docx.rb`.
+- Adapter: `Metanorma::Iso::Docx::Adapter.new(template: :dis)`, as `docx.rb`.
 
 ## Document set (`LIST.tsv`, 18 documents, ISO adapter only)
 
@@ -176,7 +176,7 @@ gem; `LUTAML_LIB=<lutaml 0.12.39 gem>/lib` puts that copy first.
 ```
 QA_GEMFILE=.scratch/qa-docx/Gemfile LUTAML_LIB=.../lutaml-0.12.39-arm64-darwin/lib \
   CHECK_SCRIPT=.../docx_content_check.rb ruby scripts/docx-qa/run.rb scripts/docx-qa/LIST.tsv OUT_AFTER
-# before: put the four files of 7a1861ade340 in BASE/lib/isodoc/iso/docx/... and add BASE/lib as third argument
+# before: put the four files of 7a1861ade340 in BASE/lib/metanorma/iso/docx/..., rename their module IsoDoc to Metanorma, and add BASE/lib as third argument
 ruby scripts/docx-qa/table.rb OUT_BEFORE OUT_AFTER
 # rows (paragraphs split by element) and the id list with the DOCX style found:
 CHECK_SCRIPT=.../docx_content_check.rb ruby scripts/docx-qa/rows.rb scripts/docx-qa/LIST.tsv OUT_BEFORE OUT_AFTER scripts/docx-qa/rows.tsv

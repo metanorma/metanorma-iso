@@ -1,3 +1,4 @@
+require "json"
 require "simplecov"
 SimpleCov.start do
   add_filter "/spec/"
@@ -10,6 +11,7 @@ require "rspec/matchers"
 require "canon/rspec_matchers"
 require "metanorma-core"
 require "metanorma/iso"
+require "nokogiri"
 # require "iev"
 require "canon"
 require "relaton/iso"
@@ -363,17 +365,15 @@ OPTIONS = [{ backend: :iso, header_footer: true }].freeze
 
 # Helper module for in-memory error capture in validation tests
 module ValidationTestHelpers
-  # Convert document and return errors without file I/O
+  # Convert document and return the messages of its diagnostics report
   def convert_and_capture_errors(input, options = OPTIONS)
-    # Use a StringIO to capture the error HTML content
-    error_file = "test.err.html"
-    FileUtils.rm_rf(error_file)
+    report = "test.diagnostics.json"
+    FileUtils.rm_f(report)
 
-    # Perform conversion
     Asciidoctor.convert(input, *options)
 
-    # Read and return errors if file exists
-    File.exist?(error_file) ? File.read(error_file) : ""
+    JSON.parse(File.read(report)).fetch("diagnostics")
+      .map { |d| d["message"] }.join("\n")
   end
 
   # Memoized conversion helper - converts once and caches result

@@ -16,6 +16,9 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TableTransformer do
           </tbody>
         </table>
         <table id="t2"><tbody><tr><td id="e1">only</td></tr></tbody></table>
+        <table id="with-note"><tbody><tr>
+          <td><p>Cell.<note id="note"><p>Cell note.</p></note></p></td>
+        </tr></tbody></table>
       </clause>
     XML
   end
@@ -54,6 +57,14 @@ RSpec.describe Metanorma::Iso::Sts::Transformer::TableTransformer do
 
   it "carries block paragraphs inside a cell as p" do
     expect(table("t1").at_xpath("//tbody/tr[2]/td[2]/p").text).to eq("para")
+  end
+
+  it "emits a paragraph note once after the cell text", :aggregate_failures do
+    cell = table("with-note").at_xpath("//tbody/tr/td")
+
+    expect(cell.at_xpath("p").text).to eq("Cell.")
+    expect(cell.element_children.map(&:name)).to eq(%w[p non-normative-note])
+    expect(cell.at_xpath("non-normative-note/p").text).to eq("Cell note.")
   end
 
   it "emits no label and no caption for a bare table" do

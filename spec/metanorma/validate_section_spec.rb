@@ -3,7 +3,7 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso, type: :validation do
   before do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
   end
 
   context "Warns of missing scope" do
@@ -34,7 +34,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
     end
 
     let(:amendment_errors) do
-      FileUtils.rm_f "test.err.html"
+      FileUtils.rm_f "test.diagnostics.json"
       convert_and_capture_errors(<<~INPUT)
         = Document title
         Author
@@ -62,7 +62,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
 
   context "Warns of missing normative references" do
     let(:missing_normrefs_errors) do
-      FileUtils.rm_f "test.err.html"
+      FileUtils.rm_f "test.diagnostics.json"
       convert_and_capture_errors(<<~INPUT)
         = Document title
         Author
@@ -904,6 +904,36 @@ RSpec.describe Metanorma::Iso, type: :validation do
     it "Warning if final section is not styled Bibliography false" do
       expect(amendment_bibliography_markup).not_to include("Section not marked up as [bibliography]")
     end
+  end
+
+  it "accepts the terms in a clause with the symbols" do
+    errors = convert_and_capture_errors(<<~"INPUT")
+      #{VALIDATING_BLANK_HDR}
+
+      .Foreword
+      Text
+
+      == Scope
+      Text
+
+      [bibliography]
+      == Normative references
+
+      == Terms, definitions, symbols and abbreviated terms
+
+      === Terms and definitions
+
+      ==== Term 1
+
+      === Symbols
+
+      x:: length
+
+      == Clause
+      Text
+    INPUT
+    expect(errors).not_to include("Terms & definitions missing")
+    expect(errors).not_to include("must be followed by Terms and Definitions")
   end
 
   it "Each first-level subclause must have a title" do

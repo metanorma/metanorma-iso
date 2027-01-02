@@ -276,7 +276,7 @@ RSpec.describe Metanorma::Iso::Validation::PolicyDoc do
         |===
         | Code | Rule | Summary | Severity | Citations | metanorma tag | Layer
 
-        | STANDOC_48 | list_punctuation | every list is introduced by a sentence ending with a colon or a full stop | error | ISO House Style | style | legacy
+        | STANDOC_48 | list_punctuation | every list is introduced by a sentence ending with a colon or a full stop | warning | ISO House Style | style | legacy
         |===
 
         == Lists
@@ -285,7 +285,7 @@ RSpec.describe Metanorma::Iso::Validation::PolicyDoc do
         |===
         | Code | Rule | Summary | Severity | Citations | metanorma tag | Layer
 
-        | STANDOC_48 | ListCountRule | avoid more than one numbered list in a clause/subclause | error | ISO House Style | style | model
+        | STANDOC_48 | ListCountRule | avoid more than one numbered list in a clause/subclause | warning | ISO House Style | style | model
         |===
 
         == Referencing > General

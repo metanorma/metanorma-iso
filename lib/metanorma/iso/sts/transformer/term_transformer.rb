@@ -75,19 +75,20 @@ module Metanorma
           end
 
           def build_definition(defn)
-            d = ::Sts::TbxIsoTml::Definition.new
-
-            if defn.verbal_definition
-              vd = defn.verbal_definition
-              Array(vd.p).each { |para| inline_transformer.apply_inline_content(para, d) }
+            # Walk the source collections in order and track mixed content
+            # across paragraphs, including leading formulas.
+            ::Sts::TbxIsoTml::Definition.new do |d|
+              SourceOrder.entries(defn, %i[verbal_definition p ul ol]).each do |kind, block|
+                case kind
+                when :verbal_definition
+                  Array(block.p).each { |para| inline_transformer.apply_inline_content(para, d) }
+                when :p
+                  inline_transformer.apply_inline_content(block, d)
+                when :ul, :ol
+                  d.list list_transformer.transform(block)
+                end
+              end
             end
-
-            Array(defn.p).each { |para| inline_transformer.apply_inline_content(para, d) }
-
-            Array(defn.ul).each { |ul| d.list list_transformer.transform(ul) }
-            Array(defn.ol).each { |ol| d.list list_transformer.transform(ol) }
-
-            d
           end
 
           def build_note(tn)

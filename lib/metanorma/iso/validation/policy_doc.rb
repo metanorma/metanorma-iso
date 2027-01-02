@@ -27,9 +27,10 @@ module Metanorma
       # severity map that the declarative suppression resolution chain reads
       # as the flavour layer (metanorma/metanorma-standoc#1369). v1 is
       # TYPE-ONLY — the only per-rule action is +severity+ — and the flavour
-      # baseline suppresses nothing: every code sits at its natural severity
-      # from the log registries, so documents and tastes have a declared
-      # layer to override rather than an implicit engine default.
+      # baseline suppresses nothing: every code sits at its severity from
+      # the log registries, with style rules as warnings, so documents and
+      # tastes have a declared layer to override rather than an implicit
+      # engine default.
       #
       # Layers: model rules come from {RuleRegistry} (rule classes carrying
       # +policy_metadata+); legacy entries come from {LEGACY_POLICY}, keyed
@@ -86,6 +87,16 @@ module Metanorma
         SEVERITY_NAMES = {
           0 => "error", 1 => "warning", 2 => "error", 3 => "info"
         }.freeze
+
+        # The metanorma functional tag of the rules on wording, punctuation,
+        # numbers and lists.
+        STYLE_CATEGORY = "style"
+
+        # Structure and reference rules that do not stop the build: the
+        # footnote of an unpublished reference, a title for each subclause,
+        # one symbols section, and the normative references, which documents
+        # of the flavours that use these rules can lack.
+        WARNING_CODES = %w[ISO_8 ISO_19 ISO_25 ISO_30].freeze
 
         # Citation source vocabulary to its page label.
         SOURCE_LABELS = {
@@ -146,16 +157,29 @@ module Metanorma
             code = entry[:code]
             next if rules.key?(code)
 
-            rules[code] = { "severity" => baseline_severity(code) }
+            level = severity_name(severity_for(code), entry)
+            rules[code] = { "severity" => level }
           end
         end
 
-        # Natural severity of a code as a baseline action name
-        # ({SEVERITY_NAMES} over the log registries' numeric severities);
-        # codes neither registry knows fall back to
-        # {BASELINE_DEFAULT_SEVERITY}.
-        def baseline_severity(code)
-          SEVERITY_NAMES[severity_for(code)] || BASELINE_DEFAULT_SEVERITY
+        # Baseline action name of a numeric log severity
+        # ({SEVERITY_NAMES}). Error stops the build, and a document that
+        # breaks a style rule is still valid, so a style rule is a warning
+        # unless its log severity is 0 (abort). A code neither registry
+        # knows falls back to {BASELINE_DEFAULT_SEVERITY}.
+        def severity_name(severity, entry)
+          return "warning" if severity == 2 && warning_rule?(entry)
+
+          SEVERITY_NAMES[severity] || BASELINE_DEFAULT_SEVERITY
+        end
+
+        # A rule on how to cite is style when only the House Style asks
+        # for it, such as "this document" for the current document.
+        def warning_rule?(entry)
+          WARNING_CODES.include?(entry[:code]) ||
+            entry[:mn_category] == STYLE_CATEGORY ||
+            (entry[:mn_category] == "references" &&
+              entry[:sources] == ["house_style"])
         end
 
         # Baseline document as a plain data tree (Psych-dumped into
@@ -184,11 +208,12 @@ module Metanorma
             #     > lib/metanorma/iso/validation_policy/metanorma.yml
             #
             # v1 is type-only: each rule code carries a single default
-            # severity (#{BASELINE_ACTIONS.join(", ")}), at its natural
-            # value from the ISO and standoc log registries. The flavour
-            # suppresses nothing by default; documents and tastes override
-            # this layer. A code that neither registry knows takes the
-            # registry default, severity: #{BASELINE_DEFAULT_SEVERITY}.
+            # severity (#{BASELINE_ACTIONS.join(", ")}), from the ISO and
+            # standoc log registries. Style rules are warnings, so they do
+            # not stop the build. The flavour suppresses nothing by
+            # default; documents and tastes override this layer. A code
+            # that neither registry knows takes the registry default,
+            # severity: #{BASELINE_DEFAULT_SEVERITY}.
             # Per-line, element-scoped and message-regex suppression is
             # filed for the coradoc era
             # (metanorma/metanorma-standoc#1369).
@@ -342,11 +367,17 @@ module Metanorma
             row[:code],
             row[:rule_class],
             row[:rule],
-            SEVERITY_NAMES[row[:severity]] || "unknown",
+            page_severity(row),
             citations(row),
             row[:mn_category],
             row[:layer],
           ].map { |c| escape_cell(c.to_s) }
+        end
+
+        def page_severity(row)
+          return "unknown" unless row[:severity]
+
+          severity_name(row[:severity], row)
         end
 
         def citations(row)

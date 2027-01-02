@@ -23,10 +23,7 @@ module Metanorma
           end
 
           def check(context)
-            bibliography = context.root.bibliography
-            return [] unless bibliography
-
-            refs_sections = Array(bibliography.references)
+            refs_sections = Array(context.root.bibliography&.references)
             return [] if refs_sections.any? { |section| normative?(section) }
 
             [build_issue(location: "BibliographySection[normative]",

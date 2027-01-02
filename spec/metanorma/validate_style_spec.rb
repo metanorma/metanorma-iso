@@ -3,7 +3,7 @@ require "fileutils"
 
 RSpec.describe Metanorma::Iso, type: :validation do
   before do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
   end
 
   it "warns that technical report may contain requirement" do
@@ -30,6 +30,22 @@ RSpec.describe Metanorma::Iso, type: :validation do
       The widget is required not to be larger than 15 cm.
     INPUT
     expect(errors).to include("Introduction may contain requirement")
+  end
+
+  it "accepts the patent notice in the introduction, and nothing more" do
+    notice = "ISO shall not be held responsible for identifying any or all\n" \
+             "such patent rights."
+    requirement = "The widget is required not to be larger than 15 cm."
+    errors = [notice, "#{notice} #{requirement}"].map do |text|
+      convert_and_capture_errors(<<~"INPUT")
+        #{VALIDATING_BLANK_HDR}
+        == Introduction
+
+        #{text}
+      INPUT
+    end
+    expect(errors[0]).not_to include("Introduction may contain requirement")
+    expect(errors[1]).to include("Introduction may contain requirement")
   end
 
   xit "warns that foreword may contain recommendation" do
@@ -205,7 +221,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       8.1
     INPUT
     expect(errors1).to include("possible decimal point")
-    expect(errors1.scan("possible decimal point").length).to be 1
+    expect(errors1.lines(chomp: true).grep(/possible decimal point/).uniq.length).to be 1
 
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -315,7 +331,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       5 °
     INPUT
-    expect(errors).to include("space between number and degrees/​minutes/​seconds")
+    expect(errors).to include("space between number and degrees/minutes/seconds")
   end
 
   it "Style warning if hyphen instead of minus sign" do
@@ -390,7 +406,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
     INPUT
     expect(errors).not_to include("non-standard unit")
 
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
 
@@ -610,15 +626,15 @@ RSpec.describe Metanorma::Iso, type: :validation do
     INPUT
     expect(errors).to include("List entry of broken up sentence must start with lowercase letter: Sentence.")
     expect(errors).not_to include("List entry of broken up sentence must start with lowercase letter: another broken up;.")
-    expect(errors).to include("List entry of broken up sentence must end with semicolon: this is")
-    expect(errors).to include("Final list entry of broken up sentence must end with full stop: sentence")
-    expect(errors).not_to include("Final list entry of broken up sentence must end with full stop: sentence.")
+    expect(errors).to include("List entry must end with semicolon: this is")
+    expect(errors).to include("Final list entry must end with full stop: sentence")
+    expect(errors).not_to include("Final list entry must end with full stop: sentence.")
     expect(errors).not_to include("List entry of broken up sentence must start with lowercase letter: Another broken up.")
-    expect(errors).not_to include("List entry of broken up sentence must end with semicolon: This is.")
+    expect(errors).not_to include("List entry must end with semicolon: This is.")
   end
 
   it "Warn of list punctuation after full stop" do
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
     errors1 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
 
@@ -634,13 +650,13 @@ RSpec.describe Metanorma::Iso, type: :validation do
       * <<x,b>> sentence.
 
     INPUT
-    expect(errors1).to include("List entry of separate sentences must end with full stop: This is;")
-    expect(errors1).not_to include("List entry of separate sentences must end with full stop: Another broken up.")
-    expect(errors1).to include("List entry of separate sentences must start with uppercase letter: sentence.")
-    expect(errors1).not_to include("List entry of separate sentences must start with uppercase letter: A sentence.")
-    expect(errors1).to include("List entry of separate sentences must start with uppercase letter: b sentence.")
+    expect(errors1).to include("List entry must end with full stop: This is;")
+    expect(errors1).not_to include("List entry must end with full stop: Another broken up.")
+    expect(errors1).to include("List entry must start with uppercase letter: sentence.")
+    expect(errors1).not_to include("List entry must start with uppercase letter: A sentence.")
+    expect(errors1).to include("List entry must start with uppercase letter: b sentence.")
 
-    FileUtils.rm_rf("test.err.html")
+    FileUtils.rm_rf("test.diagnostics.json")
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
 
@@ -657,7 +673,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       * <<x>> bytes.
 
     INPUT
-    expect(errors2).not_to include("List entry of separate sentences must start with uppercase letter")
+    expect(errors2).not_to include("List entry must start with uppercase letter")
   end
 
   it "Skips punctuation check for short entries in lists" do
@@ -720,7 +736,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       Might I trouble you?
     INPUT
-    expect(errors1).to include("may contain ambiguous provision")
+    expect(errors1).to include("might (ambiguous modal verb)")
 
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -728,7 +744,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       I won't trouble you.
     INPUT
-    expect(errors2).not_to include("may contain ambiguous provision")
+    expect(errors2).not_to include("(ambiguous modal verb)")
 
     errors3 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -736,7 +752,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       This is not a suite of standards, but a series.
     INPUT
-    expect(errors3).to include("may contain ambiguous provision")
+    expect(errors3).to include("'suite of standards'")
   end
 
   it "warns of misppelled term" do
@@ -746,7 +762,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       Cyber-security is important
     INPUT
-    expect(errors1).to include("dispreferred spelling")
+    expect(errors1).to include("(use 'cybersecurity')")
 
     errors2 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -755,7 +771,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       Cyber
       security is important
     INPUT
-    expect(errors2).to include("dispreferred spelling")
+    expect(errors2).to include("(use 'cybersecurity')")
 
     errors3 = convert_and_capture_errors(<<~"INPUT")
       #{VALIDATING_BLANK_HDR}
@@ -763,7 +779,7 @@ RSpec.describe Metanorma::Iso, type: :validation do
       == Clause
       This is not a suite of standards, but a series.
     INPUT
-    expect(errors3).not_to include("dispreferred spelling")
+    expect(errors3).not_to include("(use 'cybersecurity')")
   end
 
   # ISO House Style 2026-08, Referencing > Cross-references to an unnumbered

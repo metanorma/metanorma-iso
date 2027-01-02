@@ -37,6 +37,14 @@ module Metanorma
                                       source: [:house_style],
                                       section: "General",
                                       mn_category: :style },
+        "bibitem_validate" => {
+          code: "ISO_8",
+          category: "Referencing",
+          rule: "a reference to a document that is not published yet has a footnote with its status",
+          source: [:directives],
+          directives: "10.5",
+          mn_category: :references
+        },
         "scope_style" => {
           code: "ISO_123",
           category: "Plain language",

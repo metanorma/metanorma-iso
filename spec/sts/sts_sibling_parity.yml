@@ -76,7 +76,7 @@ files:
     iso: e82e9a7309c15e3ee255a621be5f8b9d33f3c65beadcf1cdccbacdaf7ef011e5
     oiml: f84db6cf1adc51f64e64926a78beb900b1a9c66fda6a1b9279d370bc91ca8211
   transformer/block_dispatcher.rb:
-    iso: 1dd16134b251447fab0970d8d96eca070cb381d8b6c5784ac456790961be3c41
+    iso: a1febb0b7a56459b056b6bc08aba9451f6226eb4c57024f401e444bb619024ca
     oiml: 561446723d6445d5a52c51be0e39e835dd5749077eef0cf6fe6e467077245288
   transformer/body_transformer.rb:
     iso: 817b13817054d37c37e9d67576b2e63276b3d89de37de510e478e4af953a30e4
@@ -113,7 +113,7 @@ files:
   transformer/iso_meta_transformer.rb:
     iso: 015b9500075f07c26a0ef4d2f248f8d3891e248b297ab45e0f67888dd22b1151
   transformer/list_transformer.rb:
-    iso: 561f47888e259bbc02dc575ea9b4b87bac9d6826f40802d827e8b4bb0aef27e9
+    iso: 197ab3a7b5ad997519445d276c87f174cbae592e5f059095ea96293d20e2d730
     oiml: 2b31f2b9b80e4e6f9e27e8d214548d76e68699bf0e3c143072a8379fcf495bb9
   transformer/model_builder.rb:
     iso: 7e8fcea43b84f660988bcddd536dff9e1c9cdcbea834fcefda4b7308b618761b
@@ -124,7 +124,7 @@ files:
     iso: ff4454e2c228d3ba9e3e9d6d09b59142471a91f50401f1649a56362bc06b8c32
     oiml: c680d5c3f4c5a8f29c0d601d645f062932d3bed24671677b19b263634dc44467
   transformer/paragraph_transformer.rb:
-    iso: 0e043413984eba8b0b7c8c67e299cc8abeefe1814a6a30eef683be22fc9657a7
+    iso: 568ec8488cd7817757916a730c5930e2dafc5451ad0938d3249cbac03357fabf
     oiml: 0b68929d89c5ce8c6c18e76b98470a8224f5c0b474d5193d7c5d8d92a98f16cb
   transformer/provision_index.rb:
     iso: daf6a6293ac39c733b98538b7793bf55a67ee102afab20f7778698ece970746e
@@ -150,10 +150,10 @@ files:
     iso: 4b2fe34fed0698a680bc5c667ef575cb76ea7d5529c48d311ca68cbfc368f2f1
     oiml: 7d2e53942e1bbdc0063436b26ff0edf51c73b08bbef562e90ece1bc355165b48
   transformer/table_transformer.rb:
-    iso: 69983d0bd4d76c0beac2d229672ec7b3ab74a895b25dfbcc0baef4c322b6b4f2
+    iso: 46d0f559d5db940fbe1527ca8eba6f00049c60718efa816fe4d385cccd7d795f
     oiml: 3d701643db560356db1dc5f324a4a96c8e2c1195bc79107c097239a21cd2e9bb
   transformer/term_transformer.rb:
-    iso: 5ecf786a0aba40e5d48f7743b725bdf9b0be23e1e80998a9cb888ca9f3b96142
+    iso: 22c6c44821a6695a89370a7f005ea8a78ed92bd621dfcc074aed9cf1bb194654
     oiml: e49b7117ad950360a366ff58d2752e025ab3f50938c04cc0a813efa46bc9d3bc
   validation_report.rb:
     iso: 95e716b1a89d9b38854662ee4c775d092add4e8e11098755c4df5e5a914f8122

@@ -11,9 +11,8 @@ module Metanorma
         #         (only terms clauses can cross-reference other terms).
         # ISO_51: a non-terms clause is referenced from a terms context.
         #
-        # Walks every paragraph; for each xref, checks whether the target
-        # is in a terms clause and whether the xref's containing clause is
-        # also a terms clause.
+        # A clause or an annex that holds a terms clause counts as one, and
+        # so does everything in it.
         class TermXrefsRule < Base
           code "ISO_50" # default; ISO_51 emitted explicitly.
 
@@ -26,69 +25,33 @@ module Metanorma
           end
 
           def check(context)
-            terms_anchors = collect_terms_anchors(context.root)
-            issues = []
-
-            context.walk_cache.paragraphs_with_parent(context.root)
-              .each do |paragraph, parent|
-              parent_is_terms = terms_container?(parent)
-              each_inline_with_preceding_text(paragraph) do |item, _|
-                next unless item.is_a?(Metanorma::Document::Components::Inline::XrefElement)
-
-                target = item.target.to_s
-                target_is_terms = terms_anchors.include?(target)
-                issues.concat(check_cross(target, target_is_terms, parent_is_terms, item))
-              end
+            cache = context.walk_cache
+            sections = terms_sections(context.root)
+            ids = terms_ids(sections, cache)
+            in_terms = Set.new.compare_by_identity
+            sections.each { |s| in_terms.merge(cache.xrefs(s)) }
+            cache.xrefs(context.root).flat_map do |xref|
+              target = xref.target.to_s
+              check_cross(target, ids.include?(target),
+                          in_terms.include?(xref), xref)
             end
-            issues
           end
 
           private
 
-          # Collect all id/anchor values from terms sections and clauses
-          # containing nested terms sections.
-          def collect_terms_anchors(root)
-            anchors = Set.new
-            return anchors unless root.sections
-
-            visit_terms_anchor_holder(root.sections, anchors)
-            Array(root.annex).each { |a| visit_terms_anchor_holder(a, anchors) }
-            anchors
+          # The terms clauses, and the clauses and annexes that hold one.
+          def terms_sections(root)
+            sections = root.sections
+            clauses = Array(sections&.clause) + Array(root.annex)
+            Array(sections&.terms) + clauses.select { |c| terms_inside?(c) }
           end
 
-          def visit_terms_anchor_holder(holder, anchors)
-            return unless holder
-
-            if holder.is_a?(Metanorma::Iso::Document::Sections::IsoTermsSection)
-              record_self_anchor(anchors, holder)
-            end
-            return unless holder.class.method_defined?(:clause)
-
-            Array(holder.clause).each { |c| visit_terms_anchor_holder(c, anchors) }
-          end
-
-          def record_self_anchor(anchors, node)
-            id = read_id_attr(node)
-            anchors << id if id
-            anchor = read_anchor_attr(node)
-            anchors << anchor if anchor
-          end
-
-          def terms_container?(node)
-            return false unless node
-
-            case node
-            when Metanorma::Iso::Document::Sections::IsoTermsSection then true
-            else
-              contained_in_terms?(node)
-            end
-          end
-
-          # Walk up via class introspection is not feasible without parent
-          # pointers; we rely on the parent passed by each_paragraph_with_parent,
-          # which is the clause/annex directly containing the paragraph.
-          def contained_in_terms?(_node)
-            false
+          # A cross-reference to a term, or to anything else in a terms
+          # clause, points to that clause.
+          def terms_ids(sections, cache)
+            sections.flat_map { |s| cache.nodes_with_id_or_anchor(s) }
+              .flat_map { |_node, id, anchor| [id, anchor] }
+              .compact.to_set
           end
 
           def check_cross(target, target_is_terms, parent_is_terms, xref)

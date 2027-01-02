@@ -152,7 +152,15 @@ module Metanorma
 
       def foreword_style(_node); end
       def scope_style(node); style_no_guidance(node, extract_text(node), "Scope", code: "ISO_123"); end
-      def introduction_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124"); end
+      # The patent notice that the ISO/IEC Directives prescribe, not a
+      # requirement of the document.
+      PATENT_NOTICE = /[^.]*\bshall\s+not\s+be\s+held\s+responsible\s+for\s+identifying\s+any\s+or\s+all\s+such\s+patent\s+rights\b/i
+
+      def introduction_style(node)
+        r = requirement_check(extract_text(node).gsub(PATENT_NOTICE, "")) or return
+        style_warning(node, "Introduction may contain requirement", r, display: false, code: "ISO_124")
+      end
+
       def definition_style(node); (r = requirement_check(extract_text(node))) and style_warning(node, "Definition may contain requirement", r, display: false, code: "ISO_125"); end
       def example_style(node)
         text = extract_text(node)
@@ -197,6 +205,16 @@ module Metanorma
         end
       end
 
+      # A dash for the year means the document is not published yet, which
+      # needs a footnote.
+      def bibitem_validate(root)
+        root.xpath("//bibitem[date/on = '–']").each do |b|
+          types = b.xpath("./note").flat_map { |n| n["type"].to_s.split(",") }
+          types.map(&:strip).include?("Unpublished-Status") or
+            @log.add("ISO_8", b)
+        end
+      end
+
       def asset_style(root)
         root.xpath("//example | //termexample").each { |e| example_style(e) }
         root.xpath("//definition/verbal-definition").each { |e| definition_style(e) }
@@ -212,11 +230,15 @@ module Metanorma
         end
       end
 
+      MATHML_PREFIX = { "m" => "http://www.w3.org/1998/Math/MathML" }.freeze
+
       def style_subscript(node)
-        node.xpath(".//sub[not(ancestor::sub)]").each do |x|
-          depth = calculate_subscript_depth(x)
-          next if depth < 2
-          style_warning(node, depth >= 3 ? "no more than 3 levels of subscript nesting allowed" : "may contain nested subscripts", x.to_xml, code: "ISO_133")
+        %w[sub m:msub].each do |tag|
+          node.xpath(".//#{tag}[not(ancestor::#{tag})]", MATHML_PREFIX).each do |x|
+            depth = calculate_subscript_depth(x, tag)
+            next if depth < 2
+            style_warning(node, depth > 3 ? "no more than 3 levels of subscript nesting allowed" : "may contain nested subscripts", x.to_xml, code: "ISO_133")
+          end
         end
       end
 
@@ -229,13 +251,14 @@ module Metanorma
       end
 
       def style_number_grouping(node, text, code:)
-        regex = @validate_year ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
-        prev = @validate_year ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
+        regex = @validate_years ? /^(?<num>-?[0-9]{4,}[,0-9]*)\Z/ : /^(?<num>-?(?:[0-9]{5,}[,0-9]*|[03-9]\d\d\d|1[0-8]\d\d|2[1-9]\d\d|20[5-9]\d))\Z/
+        prev = @validate_years ? %r{\b(ISO|IEC|IEEE|(in|January|February|March|April|May|June|August|September|October|November|December)\b)\Z} : %r{\b(ISO|IEC|IEEE|\b)\Z}
         style_two_regex_not_prev(node, text, regex, prev, "number not broken up in threes: mark up numbers with stem:[]", code: code)
       end
 
       def style_percent(node, text)
         style_regex(/\b(?<num>[0-9.,]+%)/, "no space before percent sign", node, text, code: "ISO_136")
+        style_regex(/\b(?<num>[0-9.,]+\p{Zs}±\p{Zs}[0-9,.]+\p{Zs}%)/, "unbracketed tolerance before percent sign", node, text, code: "ISO_136")
       end
 
       def style_units(node, text)
@@ -254,9 +277,9 @@ module Metanorma
         end
       end
 
-      def calculate_subscript_depth(sub)
-        return 1 if sub.xpath(".//sub").empty?
-        sub.xpath(".//sub").map { |n| 1 + calculate_subscript_depth(n) }.max
+      def calculate_subscript_depth(sub, tag)
+        inner = sub.xpath(".//#{tag}", MATHML_PREFIX)
+        1 + (inner.map { |n| calculate_subscript_depth(n, tag) }.max || 0)
       end
 
       # The list punctuation rules are bicameral-script rules; the whole
@@ -394,6 +417,7 @@ module Metanorma
         super
         root = doc.root
         normref_validate(root)
+        bibitem_validate(root)
         section_style(root)
         subclause_validate(root)
         list_punctuation(doc)
@@ -410,10 +434,13 @@ module Metanorma
       # standoc validators we HAVEN'T migrated (table, image, math, etc.).
       # TODO 34 (standoc migration) will remove these overrides.
 
-      def section_validate(_doc)
+      def section_validate(doc)
         # Migrated: SectionSequenceRule, ScopePresenceRule, TermsPresenceRule,
         # ScopeSubclausesRule, OnlyChildClauseRule, SymbolsSection*Rule,
         # VocabTermsTitlesRule, NormativeReferencesPresenceRule.
+        # These standoc checks have no rule of their own.
+        hanging_para_style(doc.root)
+        asset_title_style(doc.root)
       end
 
       def xref_validate_exists(_doc)

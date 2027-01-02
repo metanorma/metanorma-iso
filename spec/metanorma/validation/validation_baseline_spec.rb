@@ -97,10 +97,21 @@ RSpec.describe "the ISO flavour validation baseline" do
   end
 
   describe "severities" do
-    it "sits every code at its natural registry severity" do
-      baseline["rules"].each do |code, entry|
-        expect(entry["severity"]).to eq(policy_doc.baseline_severity(code))
-      end
+    it "ships the severities the generator gives" do
+      expect(baseline["rules"]).to eq(policy_doc.baseline_rules)
+    end
+
+    it "makes the style rules warnings and keeps the other errors" do
+      rules = baseline["rules"].transform_values { |e| e["severity"] }
+      expect(rules.values_at("ISO_69", "ISO_121", "ISO_50", "ISO_30",
+                          "STANDOC_48"))
+        .to all(eq("warning"))
+      expect(rules.values_at("ISO_5", "ISO_29", "ISO_49", "ISO_122"))
+        .to all(eq("error"))
+    end
+
+    it "keeps an abort-level style rule an error" do
+      expect(policy_doc.severity_name(0, mn_category: "style")).to eq("error")
     end
 
     it "resolves every shipped code from the log registries" do
@@ -111,11 +122,10 @@ RSpec.describe "the ISO flavour validation baseline" do
     end
   end
 
-  describe "baseline_severity fallback" do
+  describe "severity_name fallback" do
     it "takes the registry default for a code neither registry knows" do
-      expect(policy_doc.baseline_severity("ISO_9999"))
-        .to eq(policy_doc::BASELINE_DEFAULT_SEVERITY)
-      expect(policy_doc.baseline_severity("ISO_9999")).to eq("error")
+      unknown = policy_doc.severity_for("ISO_9999")
+      expect(policy_doc.severity_name(unknown, mn_category: "style")).to eq("error")
     end
   end
 end
