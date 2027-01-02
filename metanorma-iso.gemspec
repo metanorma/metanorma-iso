@@ -43,8 +43,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "metanorma-plugin-lutaml", "~> 0.7", ">= 0.7.74"
   spec.add_dependency "metanorma-plugin-plantuml", "~> 1.0.0"
   # The lutaml umbrella carries lutaml-model 0.12.x (the 0.8 line is retired).
-  spec.add_dependency "lutaml", "~> 0.12.48"
-  spec.add_dependency "moxml", "~> 0.6.55"
+  spec.add_dependency "lutaml", "~> 0.12"
+  spec.add_dependency "moxml", "~> 0.7"
   spec.add_dependency "omml", "~> 0.2.11"
   spec.add_dependency "plurimath"
   spec.add_dependency "pubid", "~> 2.0.3"
