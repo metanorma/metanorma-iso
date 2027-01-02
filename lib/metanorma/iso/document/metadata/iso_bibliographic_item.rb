@@ -133,18 +133,11 @@ module Metanorma
         end
 
         def cover_edition_display
-          selected = edition
-          content = selected&.content.to_s.strip
-          # When the number is a separate localised copy, the unlocalised
-          # text supplies the wording (including any revision details).
-          if selected&.language.to_s.empty? && content.match?(/\D/) && localised_number?
-            return content.capitalize
-          end
-
           # Presentation XML already applies the publisher's edition labels.
           english = edition_variants.find { |e| e.language == "en" }&.content.to_s
           return english.capitalize unless english.empty?
 
+          content = edition&.content.to_s.strip
           return nil if content.empty?
           return content.capitalize if content.match?(/\D/) || content.to_i.zero?
 
@@ -153,13 +146,6 @@ module Metanorma
           word = ordinals[content.to_i - 1] || "#{content}th"
           "#{word} edition".capitalize
         end
-
-        def localised_number?
-          edition_variants.any? do |copy|
-            !copy.language.to_s.empty? && copy.content.to_s.match?(/\A\d+\z/)
-          end
-        end
-        private :localised_number?
 
         def cover_secretariat
           subdivision_text_for("secretariat", :name)

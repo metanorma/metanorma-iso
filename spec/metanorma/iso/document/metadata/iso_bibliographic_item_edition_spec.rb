@@ -179,13 +179,36 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
       expect(document.bibdata.edition.content).to eq("2")
     end
 
-    it "keeps the selected #{flavor} wording on the HTML cover even with a localised number" do
-      copies = xml.sub("deuxième édition", "2").sub("<edition>2</edition>",
-                                                    "<edition>2nd revised edition</edition>")
-      bibdata = root.from_xml(copies).bibdata
-      template = Liquid::Template.parse("{{ bibdata.edition_display }}")
+    context "with a numeric French edition in an #{flavor} document" do
+      def render_editions(root, value, english: nil)
+        source = <<~XML
+          <metanorma xmlns="https://www.metanorma.org/ns/standoc">
+            <bibdata type="standard">
+              <edition language="fr">2</edition>
+              <edition>#{value}</edition>
+              #{%(<edition language="en">#{english}</edition>) if english}
+            </bibdata>
+          </metanorma>
+        XML
+        bibdata = root.from_xml(source).bibdata
+        template = Liquid::Template.parse("{{ bibdata.edition.content }}|{{ bibdata.edition_display }}")
+        template.render("bibdata" => bibdata.to_liquid)
+      end
 
-      expect(template.render("bibdata" => bibdata.to_liquid)).to eq("2nd revised edition")
+      it "keeps the publisher's English label for a decimal edition" do
+        expect(render_editions(root, "1.2", english: "version 1.2"))
+          .to eq("1.2|Version 1.2")
+      end
+
+      it "keeps revision details in the selected edition and the English wording on the cover" do
+        expect(render_editions(root, "2nd revised edition", english: "second edition"))
+          .to eq("2nd revised edition|Second edition")
+      end
+
+      it "uses the selected wording on the cover without an English label" do
+        expect(render_editions(root, "2nd revised edition"))
+          .to eq("2nd revised edition|2nd revised edition")
+      end
     end
 
     it "writes every copy back for #{flavor}" do
