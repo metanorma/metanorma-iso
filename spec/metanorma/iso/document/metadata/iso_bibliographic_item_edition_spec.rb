@@ -95,7 +95,7 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
   end
 
   describe "ISO HTML cover from semantic XML" do
-    def cover_labels(value)
+    def cover_labels(value, options = {})
       source = <<~XML
         <metanorma xmlns="https://www.metanorma.org/ns/iso" type="semantic">
           <bibdata type="standard">
@@ -107,7 +107,7 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
           <sections/>
         </metanorma>
       XML
-      presentation = IsoDoc::Iso::PresentationXMLConvert.new({}).convert("test", source, true)
+      presentation = IsoDoc::Iso::PresentationXMLConvert.new(options).convert("test", source, true)
       document = Metanorma::Iso::Document::Root.from_xml(presentation)
       html = Metanorma::Html::Generator.generate(document)
       Nokogiri::HTML(html).css("p.cover-doc-id").map { |node| node.text.strip }
@@ -116,6 +116,13 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
     ["1.0.0", "1.2", "2nd revised"].each do |value|
       it "uses the generated English label for #{value}" do
         expect(cover_labels(value)).to include("Edition #{value}")
+      end
+    end
+
+    { "1.2" => "Version 1.2", "2A" => "Version 2a" }.each do |value, label|
+      it "uses the customised English edition label for #{value}" do
+        expect(cover_labels(value, i18nyaml: "spec/assets/edition_cardinal.yaml"))
+          .to include(label)
       end
     end
   end
