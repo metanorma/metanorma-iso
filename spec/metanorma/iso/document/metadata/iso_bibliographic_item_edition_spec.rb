@@ -2,6 +2,7 @@
 
 require "spec_helper"
 require "metanorma/iso/docx"
+require "metanorma/iso/html"
 require "metanorma/iho/document"
 
 RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
@@ -20,6 +21,60 @@ RSpec.describe Metanorma::Iso::Document::Metadata::IsoBibliographicItem do
   let(:parsed) { Metanorma::Iso::Document::Root.from_xml(xml).bibdata }
   let(:edition) { Metanorma::Document::Relaton::Edition }
   let(:renderer) { Metanorma::Iso::Docx::CoverRenderer.new(nil, nil) }
+
+  describe "ISO HTML cover from semantic XML" do
+    def cover_labels(value)
+      source = <<~XML
+        <metanorma xmlns="https://www.metanorma.org/ns/iso" type="semantic">
+          <bibdata type="standard">
+            <title language="en">Cover example</title>
+            <docidentifier type="ISO">ISO 123</docidentifier>
+            <edition>#{value}</edition>
+            <language>en</language>
+          </bibdata>
+          <sections/>
+        </metanorma>
+      XML
+      presentation = IsoDoc::Iso::PresentationXMLConvert.new({}).convert("test", source, true)
+      document = Metanorma::Iso::Document::Root.from_xml(presentation)
+      html = Metanorma::Html::Generator.generate(document)
+      Nokogiri::HTML(html).css("p.cover-doc-id").map { |node| node.text.strip }
+    end
+
+    ["1.0.0", "1.2", "2nd revised"].each do |value|
+      it "uses the generated English label for #{value}" do
+        expect(cover_labels(value)).to include("Edition #{value}")
+      end
+    end
+  end
+
+  describe "edition collections in bibdata" do
+    let(:copies) do
+      [
+        { "language" => "fr", "content" => "deuxième édition" },
+        { "content" => "2" },
+        { "language" => "en", "content" => "second edition" },
+      ]
+    end
+
+    it "reads the edition list from YAML" do
+      bibdata = described_class.from_yaml("---\ntype: standard\nedition:\n- content: '2'\n")
+      expect(bibdata.to_xml).to include("<edition>2</edition>")
+    end
+
+    it "reads the edition list from a hash" do
+      attributes = { "type" => "standard", "edition" => [{ "content" => "2" }] }
+      expect(described_class.from_hash(attributes).to_xml).to include("<edition>2</edition>")
+    end
+
+    it "writes all copies under the original edition key in YAML" do
+      expect(YAML.safe_load(parsed.to_yaml)).to eq("type" => "standard", "edition" => copies)
+    end
+
+    it "writes all copies under the original edition key in a hash" do
+      expect(parsed.to_hash).to eq("type" => "standard", "edition" => copies)
+    end
+  end
 
   roots = { "ISO" => Metanorma::Iso::Document::Root,
             "IHO" => Metanorma::Iho::Document::Root }

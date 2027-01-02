@@ -135,11 +135,14 @@ module Metanorma
         def cover_edition_display
           selected = edition
           content = selected&.content.to_s.strip
+          english = edition_variants.find { |e| e.language == "en" }&.content.to_s
+          # Presentation XML prefixes non-integer values with "edition".
+          return english.capitalize if english.casecmp?("edition #{content}")
+
           wording = content.match?(/\D/)
           return content.capitalize if wording && selected.language.to_s.empty?
 
           # Prefer the English label to synthesising an ordinal from a number.
-          english = edition_variants.find { |e| e.language == "en" }&.content.to_s
           return english.capitalize unless english.empty?
 
           return nil if content.empty?
@@ -222,6 +225,16 @@ module Metanorma
           map_element "series", to: :series
           map_element "editorial-group", to: :editorialgroup
           map_attribute "semx-id", to: :semx_id
+        end
+
+        # YAML and hashes carry the original list under edition. The scalar
+        # reader is for covers and must not become a second serialised field.
+        attributes.each_key do |name|
+          next if name == :edition
+
+          key = name == :edition_variants ? "edition" : name.to_s
+          yaml { map key, to: name }
+          hsh { map key, to: name }
         end
 
         json do
