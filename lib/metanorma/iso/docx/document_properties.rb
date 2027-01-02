@@ -180,6 +180,9 @@ module Metanorma
         def ident_edition
           edition = @bib&.edition if @bib&.class&.attributes&.key?(:edition)
           return nil unless edition
+          # the first element read, which is the numbered one, not the one
+          # picked for covers
+          edition = @bib.edition_variants if @bib.respond_to?(:edition_variants)
           edition_val = edition.is_a?(Array) ? edition.first : edition
           return nil unless edition_val
           extract_value(edition_val).to_s.to_i

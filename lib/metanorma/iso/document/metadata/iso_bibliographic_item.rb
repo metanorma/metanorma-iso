@@ -13,8 +13,10 @@ module Metanorma
         attribute :docnumber, :string
         attribute :contributor, Metanorma::Document::Relaton::ContributionInfo,
                   collection: true
+        attribute :edition_variants, Metanorma::Document::Relaton::Edition,
+                  collection: true, initialize_empty: true
         attribute :edition, Metanorma::Document::Relaton::Edition,
-                  collection: true
+                  method: :unlocalised_edition
         attribute :version, Metanorma::Document::Relaton::VersionInfo
         attribute :note, Metanorma::Document::Relaton::TypedNote,
                   collection: true
@@ -100,15 +102,44 @@ module Metanorma
           end
         end
 
-        def cover_edition_display
-          # isodoc renders edition[@language=en] verbatim (spelled out,
-          # e.g. "one thousand nine hundred seventy-ninth edition");
-          # fall back to ordinal synthesis for numeric-only editions.
-          localized = Array(edition).find { |e| e.language == "en" }&.content.to_s
-          return localized.capitalize unless localized.empty?
+        # Keep the XML collection in source order. Callers can still supply
+        # either one edition or the whole list through edition:.
+        def initialize(attributes = {}, _options = {})
+          key = attributes.key?(:edition) ? :edition : "edition"
+          if attributes.key?(key)
+            attributes = attributes.dup
+            attributes[:edition_variants] = editions_list(attributes.delete(key))
+          end
+          super
+        end
 
-          content = Array(edition).first&.content.to_s
+        def edition=(value)
+          self.edition_variants = editions_list(value)
+        end
+
+        def editions_list(value)
+          value.is_a?(Array) ? value : [value].compact
+        end
+        private :editions_list
+
+        def unlocalised_edition
+          plain = edition_variants.select { |e| e.language.to_s.empty? }
+          plain.find { |e| !number_only?(e) } || plain.first || edition_variants.first
+        end
+
+        # Released metanorma editions have no numberonly attribute.
+        def number_only?(edition)
+          edition.respond_to?(:numberonly) && edition.numberonly == "true"
+        end
+
+        def cover_edition_display
+          # Presentation XML already applies the publisher's edition labels.
+          english = edition_variants.find { |e| e.language == "en" }&.content.to_s
+          return english.capitalize unless english.empty?
+
+          content = edition&.content.to_s.strip
           return nil if content.empty?
+          return content.capitalize if content.match?(/\D/) || content.to_i.zero?
 
           ordinals = %w[first second third fourth fifth sixth seventh
                         eighth ninth tenth]
@@ -132,7 +163,6 @@ module Metanorma
           subdivision_text_for("committee", :identifier_full) ||
             subdivision_text_for("committee", :identifier)
         end
-
 
         def subdivision_text_for(role_description, kind)
           Array(contributor).each do |entry|
@@ -171,7 +201,7 @@ module Metanorma
           map_element "docidentifier", to: :doc_identifier
           map_element "docnumber", to: :docnumber
           map_element "contributor", to: :contributor
-          map_element "edition", to: :edition
+          map_element "edition", to: :edition_variants
           map_element "version", to: :version
           map_element "note", to: :note
           map_element "language", to: :language
@@ -188,6 +218,17 @@ module Metanorma
           map_element "series", to: :series
           map_element "editorial-group", to: :editorialgroup
           map_attribute "semx-id", to: :semx_id
+        end
+
+        # Keep each flavor's default fields, but store the full edition list
+        # under the original key instead of serialising the cover reader.
+        def self.default_mappings(format)
+          mapping = super
+          return mapping unless %i[yaml hash].include?(format)
+
+          mapping.mappings_hash.delete("edition_variants")
+          mapping.map "edition", to: :edition_variants
+          mapping
         end
 
         json do

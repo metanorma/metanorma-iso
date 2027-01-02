@@ -510,7 +510,11 @@ module Metanorma
         def edition_text(bib)
           return nil unless bib.class.attributes.key?(:edition)
 
-          editions = Array(bib.edition)
+          editions = if bib.respond_to?(:edition_variants)
+                       Array(bib.edition_variants)
+                     else
+                       Array(bib.edition)
+                     end
           language = language_code(bib) || "en"
           localized = editions.find { |entry| entry.language == language }
           text = extract_value(localized).to_s.strip
@@ -518,7 +522,8 @@ module Metanorma
             return text.sub(/\A[[:lower:]]/, &:upcase)
           end
 
-          num = text.empty? ? extract_value(editions.first).to_s.to_i : text.to_i
+          numbers = [bib.edition, *editions].map { |e| extract_value(e).to_s.to_i }
+          num = text.empty? ? numbers.find(&:positive?).to_i : text.to_i
           return nil if num.zero?
 
           suffix = ORDINAL_SUFFIXES[num % 100] || ORDINAL_SUFFIXES[num % 10] || "th"

@@ -8,6 +8,7 @@ gem "guard", "~> 2.14"
 gem "guard-rspec", "~> 4.7"
 gem "kaleidl", "~> 0.1"
 gem "leptris", "!= 1.9.466.0"
+gem "metanorma-iho", "~> 1.4", ">= 1.4.25", group: :test
 gem "metanorma-plugin-lutaml", "~> 0.7"
 gem "nokogiri", group: :test
 gem "openssl"
